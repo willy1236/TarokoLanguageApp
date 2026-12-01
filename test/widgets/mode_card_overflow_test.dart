@@ -16,6 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_application_1/screens/home/home_screen.dart';
 import 'package:flutter_application_1/services/display_mode_controller.dart';
 
+import '../helpers/display_mode_test_helpers.dart';
+
 Widget _home({double textScale = 1.0}) => MaterialApp(
   home: MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
@@ -55,6 +57,38 @@ void main() {
       ]) {
         expect(find.text(truku), findsOneWidget, reason: '$truku 不見了');
       }
+    });
+  }
+
+  // 兒童模式文案較長（「跟 rudan（老人家）聊聊天」「每天學一句，先從打招呼開始」），
+  // 版面與一般模式相同，窄螢幕也不該 overflow。
+  for (final (width, height) in [
+    (414.0, 1000.0),
+    (360.0, 1000.0),
+    (360.0, 640.0),
+  ]) {
+    testWidgets('兒童模式在 ${width.toInt()}x${height.toInt()} 不會 overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, height);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await pumpWithDisplayMode(
+        tester,
+        HomeScreen(onNavigateToTab: (index, {subTab}) {}),
+        DisplayMode.kids,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('學族語'), findsOneWidget);
+      expect(find.text('跟 rudan（老人家）聊聊天'), findsOneWidget);
+
+      final scrollable = find.byType(SingleChildScrollView);
+      if (scrollable.evaluate().isNotEmpty) {
+        await tester.drag(scrollable.first, const Offset(0, -600));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
     });
   }
 
