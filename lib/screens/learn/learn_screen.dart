@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../models/level_info.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/learn_refresh_notifier.dart';
 import '../../services/learn_service.dart';
 import '../../services/user_service.dart';
@@ -110,9 +111,9 @@ class _LearnScreenState extends State<LearnScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => level != null
+        builder: (routeContext) => level != null
             ? PlacementDoneScreen(
-                title: '單字分級測驗',
+                title: routeContext.modeText('單字分級測驗', kids: '單字關卡挑戰'),
                 suggestedLevel: level,
                 levelOf: (user) => user.quizSuggestedLevel,
               )
@@ -127,9 +128,9 @@ class _LearnScreenState extends State<LearnScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => level != null
+        builder: (routeContext) => level != null
             ? PlacementDoneScreen(
-                title: '聽力分級測驗',
+                title: routeContext.modeText('聽力分級測驗', kids: '聽力關卡挑戰'),
                 suggestedLevel: level,
                 levelOf: (user) => user.listeningSuggestedLevel,
               )
@@ -155,7 +156,7 @@ class _LearnScreenState extends State<LearnScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '選擇分級測驗',
+                  sheetContext.modeText('選擇分級測驗', kids: '要先找哪一種關卡？'),
                   style: AppTypography.serif(
                     fontSize: AppTypography.subtitle,
                     fontWeight: FontWeight.w600,
@@ -165,8 +166,11 @@ class _LearnScreenState extends State<LearnScreen> {
                 const SizedBox(height: 16),
                 LearnPlacementOptionTile(
                   icon: Icons.menu_book,
-                  title: '單字分級測驗',
-                  subtitle: '測驗詞彙量，找出合適起始等級',
+                  title: sheetContext.modeText('單字分級測驗', kids: '單字關卡'),
+                  subtitle: sheetContext.modeText(
+                    '測驗詞彙量，找出合適起始等級',
+                    kids: '看看你認識多少單字',
+                  ),
                   done: _quizSuggestedLevel != null,
                   onTap: () {
                     Navigator.pop(sheetContext);
@@ -176,8 +180,11 @@ class _LearnScreenState extends State<LearnScreen> {
                 const SizedBox(height: 12),
                 LearnPlacementOptionTile(
                   icon: Icons.headphones,
-                  title: '聽力分級測驗',
-                  subtitle: '測驗聽力理解，找出合適起始等級',
+                  title: sheetContext.modeText('聽力分級測驗', kids: '聽力關卡'),
+                  subtitle: sheetContext.modeText(
+                    '測驗聽力理解，找出合適起始等級',
+                    kids: '看看你聽得懂多少',
+                  ),
                   done: _listeningSuggestedLevel != null,
                   onTap: () {
                     Navigator.pop(sheetContext);
@@ -220,7 +227,11 @@ class _LearnScreenState extends State<LearnScreen> {
             return const TrukuLoadingView();
           }
           if (snapshot.hasError) {
-            return TrukuErrorView(error: snapshot.error, onRetry: _reload);
+            return TrukuErrorView(
+              error: snapshot.error,
+              onRetry: _reload,
+              kidsCopy: context.isKidsMode,
+            );
           }
           final levels = snapshot.data ?? const [];
           // 頭卡片跟著內容一起捲，膠囊切換已移到外層固定在頂部。
@@ -228,7 +239,7 @@ class _LearnScreenState extends State<LearnScreen> {
             controller: _scrollController,
             padding: EdgeInsets.zero,
             children: [
-              _buildHero(levels),
+              _buildHero(context, levels),
               // 卡片區自帶奶油底，捲動後才不會透出頂端墊的紅條。
               Container(
                 color: AppColors.creamLight,
@@ -266,8 +277,8 @@ class _LearnScreenState extends State<LearnScreen> {
                     const SizedBox(height: 12),
                     LearnQuizEntryCard(
                       icon: Icons.history,
-                      title: '測驗紀錄',
-                      subtitle: '查看歷史測驗結果',
+                      title: context.modeText('測驗紀錄', kids: '我的練習'),
+                      subtitle: context.modeText('查看歷史測驗結果', kids: '看看以前做過的練習'),
                       tone: LearnCardTone.primary,
                       onTap: () => Navigator.push(
                         context,
@@ -286,7 +297,7 @@ class _LearnScreenState extends State<LearnScreen> {
     );
   }
 
-  Widget _buildHero(List<LevelInfo> levels) {
+  Widget _buildHero(BuildContext context, List<LevelInfo> levels) {
     final totalWords = levels.fold<int>(0, (sum, l) => sum + l.wordCount);
     // 織紋會多畫一排到邊界外，不裁切會溢到下方奶油底色上。
     return ClipRect(
@@ -324,7 +335,7 @@ class _LearnScreenState extends State<LearnScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '一句一句，把話說回來',
+                    context.modeText('一句一句，把話說回來', kids: '一句一句，學說族語'),
                     style: AppTypography.serif(
                       fontSize: AppTypography.display28,
                       fontWeight: FontWeight.w600,
@@ -347,7 +358,7 @@ class _LearnScreenState extends State<LearnScreen> {
                               ),
                             ),
                             TextSpan(
-                              text: '　可學單字',
+                              text: context.modeText('　可學單字', kids: '　個單字可以學'),
                               style: AppTypography.serif(
                                 fontSize: AppTypography.body,
                                 color: AppColors.creamLight.withValues(
@@ -371,7 +382,7 @@ class _LearnScreenState extends State<LearnScreen> {
                               ),
                             ),
                             TextSpan(
-                              text: '　個級別',
+                              text: context.modeText('　個級別', kids: '　個關卡'),
                               style: AppTypography.serif(
                                 fontSize: AppTypography.body,
                                 color: AppColors.creamLight.withValues(
