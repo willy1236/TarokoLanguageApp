@@ -82,28 +82,57 @@ void main() {
       }
     });
 
-    for (final mode in [DisplayMode.standard, DisplayMode.senior]) {
-      testWidgets('given ${mode.name} 模式 when 顯示首頁 then 維持原文', (tester) async {
-        await _pumpHome(tester, mode);
+    testWidgets('given standard 模式 when 顯示首頁 then 維持原文', (tester) async {
+      await _pumpHome(tester, DisplayMode.standard);
 
-        for (final text in [
-          '族語學習',
-          '一天一句·從問候開始',
-          '文化影音',
-          '部落故事與傳統知識',
-          '視訊',
-          '和 rudan 一對一',
-          '族人的動態',
-          '部落聚會與走讀',
-          'Yudaw，今天學什麼？',
-        ]) {
-          expect(find.text(text), findsOneWidget, reason: '${mode.name} 缺少原文「$text」');
-        }
-        for (final text in ['學族語', '看影片', '跟 rudan（老人家）聊聊天']) {
-          expect(find.text(text), findsNothing, reason: '${mode.name} 不該出現兒童版「$text」');
-        }
-      });
-    }
+      for (final text in [
+        '族語學習',
+        '一天一句·從問候開始',
+        '文化影音',
+        '部落故事與傳統知識',
+        '視訊',
+        '和 rudan 一對一',
+        '族人的動態',
+        '部落聚會與走讀',
+        'Yudaw，今天學什麼？',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: 'standard 缺少原文「$text」');
+      }
+      expect(find.text('學族語'), findsNothing);
+    });
+
+    // 改版前（96b9fd2）精簡首頁只排「廣場、活動、視訊、文化影音」四張卡，
+    // 不含「族語學習」，卡片只顯示中文名、不顯示副標。
+    testWidgets('given senior 模式 when 顯示首頁 then 維持改版前精簡首頁的文字', (tester) async {
+      await _pumpHome(tester, DisplayMode.senior);
+
+      for (final text in ['廣場', '活動', '視訊', '文化影音', 'Yudaw，今天學什麼？']) {
+        expect(find.text(text), findsOneWidget, reason: 'senior 缺少原文「$text」');
+      }
+      expect(find.text('族語學習'), findsNothing, reason: '精簡首頁沒有族語學習卡');
+      for (final text in [
+        '一天一句·從問候開始',
+        '部落故事與傳統知識',
+        '和 rudan 一對一',
+        '族人的動態',
+        '部落聚會與走讀',
+      ]) {
+        expect(find.text(text), findsNothing, reason: '精簡卡片不顯示副標「$text」');
+      }
+      for (final text in [
+        '學族語',
+        '每天學一句，先從打招呼開始',
+        '看影片',
+        '聽部落的故事',
+        '視訊聊天',
+        '跟 rudan（老人家）聊聊天',
+        '看看大家在做什麼',
+        '一起去部落玩',
+        'Yudaw，今天想學什麼呢？',
+      ]) {
+        expect(find.text(text), findsNothing, reason: 'senior 不該出現兒童版「$text」');
+      }
+    });
 
     testWidgets('given 已開著的首頁 when 一般切到兒童再切回 then 文案立即跟著換', (tester) async {
       await _pumpHome(tester, DisplayMode.standard);
