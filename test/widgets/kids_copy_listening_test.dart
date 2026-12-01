@@ -141,6 +141,9 @@ void _expectCopy(_Copy copy, {required bool kids}) {
 /// 先確認要點的文字剛好一個，失敗時停在斷言而不是 tap 的內部錯誤。
 Future<void> _tapText(WidgetTester tester, String text) async {
   expect(find.text(text), findsOneWidget, reason: '找不到要點的「$text」');
+  // 題卡加了語速轉盤後，窄螢幕上按鈕可能在畫面外，先捲到看得見再點。
+  await tester.ensureVisible(find.text(text));
+  await tester.pump();
   await tester.tap(find.text(text));
 }
 

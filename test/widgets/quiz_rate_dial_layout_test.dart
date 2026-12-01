@@ -1,4 +1,4 @@
-// 題卡播放列（播放鍵＋語速滾輪）在窄螢幕與放大系統字級下不溢出。
+// 題卡播放鍵與語速轉盤在窄螢幕與放大系統字級下不溢出。
 // 預設字級的 360dp 已由 quiz_playback_rate_test 涵蓋，這裡補放大字級：
 // 精簡模式的字級上限是 1.5，一般與兒童模式是 1.15（見 AppTypography.clampTextScaler）。
 import 'package:flutter/material.dart';
@@ -52,7 +52,7 @@ void main() {
     (DisplayMode.kids, 1.15),
   ]) {
     testWidgets(
-      'given ${mode.name} 模式 字級 $scale when 360dp 寬顯示題卡 then 播放列不溢出且播放鍵與滾輪都在',
+      'given ${mode.name} 模式 字級 $scale when 360dp 寬顯示題卡 then 題卡不溢出且播放鍵與轉盤都在',
       (tester) async {
         usePhoneSurface(tester, size: const Size(360, 800));
         tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -74,7 +74,7 @@ void main() {
         await c.load();
         await tester.pump();
 
-        expect(tester.takeException(), isNull, reason: '播放列溢出');
+        expect(tester.takeException(), isNull, reason: '題卡溢出');
         final kids = mode == DisplayMode.kids;
         expect(find.text(kids ? '聽發音' : '播放發音'), findsOneWidget);
         expect(find.text(kids ? '說話快慢' : '語速'), findsOneWidget);

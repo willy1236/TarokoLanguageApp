@@ -170,6 +170,9 @@ void _installTabsMock() {
 /// 先確認要點的文字剛好一個，失敗時停在斷言而不是 tap 的內部錯誤。
 Future<void> _tapText(WidgetTester tester, String text) async {
   expect(find.text(text), findsOneWidget, reason: '找不到要點的「$text」');
+  // 題卡加了語速轉盤後，窄螢幕上按鈕可能在畫面外，先捲到看得見再點。
+  await tester.ensureVisible(find.text(text));
+  await tester.pump();
   await tester.tap(find.text(text));
 }
 
@@ -889,7 +892,7 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('given 兒童模式 最後一題 when 作答 then 按鈕「做完了 →」、播放鍵「聽發音」、滾輪「說話快慢」', (
+    testWidgets('given 兒童模式 最後一題 when 作答 then 按鈕「做完了 →」、播放鍵「聽發音」、轉盤「說話快慢」', (
       tester,
     ) async {
       final c = controller(questions: 1);
@@ -903,7 +906,7 @@ void main() {
       expect(find.text('語速'), findsNothing);
     });
 
-    testWidgets('given 一般模式 最後一題 when 作答 then 維持「完成測驗 →」「播放發音」、滾輪「語速」', (
+    testWidgets('given 一般模式 最後一題 when 作答 then 維持「完成測驗 →」「播放發音」、轉盤「語速」', (
       tester,
     ) async {
       final c = controller(questions: 1);
