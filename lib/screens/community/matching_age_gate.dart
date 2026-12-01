@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../friends/friends_list_screen.dart';
 
 /// 配對被年齡限制擋下時處理並回 true；其他錯誤回 false 交給呼叫端。
@@ -32,9 +32,9 @@ Future<void> showUnderageSheet(BuildContext context) =>
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       builder: (sheetContext) => ListenableBuilder(
-        listenable: seniorModeController,
+        listenable: displayModeController,
         builder: (_, _) => _UnderageSheet(
-          seniorMode: seniorModeController.enabled,
+          seniorMode: displayModeController.isSenior,
           onOpenFriends: () {
             Navigator.pop(sheetContext);
             Navigator.of(context).push(

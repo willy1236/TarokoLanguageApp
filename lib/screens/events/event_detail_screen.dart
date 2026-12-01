@@ -14,7 +14,7 @@ import '../../services/account_lock_controller.dart';
 import '../../services/admin_service.dart';
 import '../../services/event_service.dart';
 import '../../services/fcm_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../admin/admin_error.dart';
@@ -546,9 +546,9 @@ class _EventDetailScreenState extends State<EventDetailScreen>
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) =>
-          _buildScaffold(context, seniorModeController.enabled),
+          _buildScaffold(context, displayModeController.isSenior),
     );
   }
 

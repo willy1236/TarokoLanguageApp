@@ -8,7 +8,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/friend_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/user_service.dart';
 import '../../shared/widgets/app_back_button.dart';
 
@@ -107,8 +107,8 @@ class _AddFriendScreenState extends State<AddFriendScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildScaffold(displayModeController.isSenior),
   );
 
   Widget _buildScaffold(bool seniorMode) => Scaffold(

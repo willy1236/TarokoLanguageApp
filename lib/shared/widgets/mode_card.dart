@@ -24,6 +24,17 @@ class ModeData {
     required this.accent,
     required this.icon,
   });
+
+  ModeData withText({required String zh, required String sub}) => ModeData(
+    key: key,
+    zh: zh,
+    truku: truku,
+    sub: sub,
+    bg: bg,
+    fg: fg,
+    accent: accent,
+    icon: icon,
+  );
 }
 
 class ModeCard extends StatelessWidget {

@@ -18,7 +18,7 @@ import '../../services/chat_socket_service.dart';
 import '../../services/fcm_service.dart';
 import '../../services/friend_service.dart';
 import '../../services/notification_summary_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../shared/widgets/truku_empty_state.dart';
 import '../../shared/widgets/user_avatar.dart';
@@ -270,8 +270,8 @@ class _FriendsListScreenState extends State<FriendsListScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildScaffold(displayModeController.isSenior),
   );
 
   Widget _buildScaffold(bool seniorMode) => Scaffold(

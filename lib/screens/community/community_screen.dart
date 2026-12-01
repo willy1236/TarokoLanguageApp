@@ -12,7 +12,7 @@ import '../../models/user_model.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/block_refresh_notifier.dart';
 import '../../services/friend_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../../services/video_call_service.dart';
@@ -105,8 +105,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildScaffold(displayModeController.isSenior),
   );
 
   Widget _buildScaffold(bool seniorMode) {

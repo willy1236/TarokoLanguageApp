@@ -9,7 +9,7 @@ import '../../models/video_models.dart';
 import '../../services/article_refresh_notifier.dart';
 import '../../services/article_service.dart';
 import '../../services/category_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/video_service.dart';
 import 'article_detail_screen.dart';
 import 'article_search_screen.dart';
@@ -218,8 +218,8 @@ class _CultureScreenState extends State<CultureScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
-      builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+      listenable: displayModeController,
+      builder: (context, _) => _buildScaffold(displayModeController.isSenior),
     );
   }
 

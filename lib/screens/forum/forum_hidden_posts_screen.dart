@@ -8,7 +8,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
 import '../../models/forum_models.dart';
 import '../../services/forum_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/app_toast.dart';
 import 'forum_board_view.dart';
@@ -64,7 +64,7 @@ class _ForumHiddenPostsScreenState extends State<ForumHiddenPostsScreen> {
     child: Text(
       '取消隱藏',
       style: AppTypography.captionStyle(
-        seniorMode: seniorModeController.enabled,
+        seniorMode: displayModeController.isSenior,
         color: AppColors.primary,
       ),
     ),

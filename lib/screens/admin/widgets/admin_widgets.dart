@@ -7,7 +7,7 @@ import '../../../core/constants/app_radius.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../services/admin_service.dart';
-import '../../../services/senior_mode_controller.dart';
+import '../../../services/display_mode_controller.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../admin_error.dart';
@@ -31,9 +31,9 @@ class AdminScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
+    listenable: displayModeController,
     builder: (context, _) {
-      final senior = seniorModeController.enabled;
+      final senior = displayModeController.isSenior;
       return Theme(
         data: _lightTheme(Theme.of(context)),
         child: Scaffold(

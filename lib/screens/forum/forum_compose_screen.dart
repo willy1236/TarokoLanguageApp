@@ -18,7 +18,7 @@ import '../../models/shop_item.dart';
 import '../../models/tribe_model.dart';
 import '../../models/user_model.dart';
 import '../../services/forum_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/upload_image.dart';
@@ -231,9 +231,9 @@ class _ForumComposeScreenState extends State<ForumComposeScreen> {
   Widget build(BuildContext context) => Theme(
     data: forumTheme(context),
     child: ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) =>
-          _buildScaffold(context, seniorModeController.enabled),
+          _buildScaffold(context, displayModeController.isSenior),
     ),
   );
 

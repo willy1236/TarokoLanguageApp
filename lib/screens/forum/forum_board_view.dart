@@ -13,7 +13,7 @@ import '../../models/forum_models.dart';
 import '../../models/shop_item.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/block_refresh_notifier.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../shared/widgets/truku_empty_state.dart';
 import 'widgets/forum_post_card.dart';
@@ -323,7 +323,7 @@ class ForumBoardViewState extends State<ForumBoardView> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
+    listenable: displayModeController,
     builder: (context, _) => RefreshIndicator(
       color: AppColors.primary,
       onRefresh: refresh,
@@ -343,7 +343,7 @@ class ForumBoardViewState extends State<ForumBoardView> {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 100),
                     child: Center(
-                      child: _buildEmptyState(seniorModeController.enabled),
+                      child: _buildEmptyState(displayModeController.isSenior),
                     ),
                   ),
                 ),
@@ -353,7 +353,7 @@ class ForumBoardViewState extends State<ForumBoardView> {
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 100),
-              children: _buildBody(seniorModeController.enabled),
+              children: _buildBody(displayModeController.isSenior),
             ),
     ),
   );

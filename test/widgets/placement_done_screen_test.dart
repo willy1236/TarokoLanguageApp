@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_1/screens/learn/placement_done_screen.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/shared/widgets/app_back_button.dart';
 
 Widget _screen() => PlacementDoneScreen(
@@ -63,8 +63,8 @@ void main() {
   });
 
   group('精簡模式', () {
-    setUp(() => seniorModeController.setEnabled(true));
-    tearDown(() => seniorModeController.setEnabled(false));
+    setUp(() => displayModeController.setMode(DisplayMode.senior));
+    tearDown(() => displayModeController.setMode(DisplayMode.standard));
 
     testWidgets('字級放大', (tester) async {
       await tester.pumpWidget(MaterialApp(home: _screen()));

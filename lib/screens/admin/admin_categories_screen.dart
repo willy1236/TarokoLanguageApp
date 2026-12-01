@@ -16,7 +16,7 @@ import '../../core/network/api_client.dart';
 import '../../models/content_category.dart';
 import '../../services/admin_service.dart';
 import '../../services/category_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/utils/utf16_length_limit.dart';
 import '../../shared/widgets/async_state_view.dart';
 import '../../shared/widgets/truku_empty_state.dart';
@@ -508,7 +508,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final senior = seniorModeController.enabled;
+    final senior = displayModeController.isSenior;
     final fieldStyle = AppTypography.bodyLargeStyle(
       seniorMode: senior,
       color: AppColors.ink,

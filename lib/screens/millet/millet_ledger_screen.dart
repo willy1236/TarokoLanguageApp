@@ -4,7 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../models/millet_transaction.dart';
 import '../../services/millet_service.dart';
 import 'widgets/millet_transaction_row.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/async_state_view.dart';
 import '../../shared/widgets/truku_empty_state.dart';
 import '../../core/constants/app_typography.dart';
@@ -74,7 +74,7 @@ class _MilletLedgerScreenState extends State<MilletLedgerScreen> {
         ),
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([seniorModeController, _pager]),
+        listenable: Listenable.merge([displayModeController, _pager]),
         builder: (context, _) => _buildBody(),
       ),
     );
@@ -87,7 +87,7 @@ class _MilletLedgerScreenState extends State<MilletLedgerScreen> {
       return TrukuErrorView(
         error: _pager.error,
         onRetry: _pager.refresh,
-        seniorMode: seniorModeController.enabled,
+        seniorMode: displayModeController.isSenior,
       );
     }
     if (transactions.isEmpty) {
@@ -95,7 +95,7 @@ class _MilletLedgerScreenState extends State<MilletLedgerScreen> {
         icon: Icons.receipt_long_outlined,
         message: '目前沒有小米幣明細',
         subtitle: '每日簽到、兌換商品的收支會記錄在這裡。',
-        seniorMode: seniorModeController.enabled,
+        seniorMode: displayModeController.isSenior,
       );
     }
     return RefreshIndicator(
@@ -110,7 +110,7 @@ class _MilletLedgerScreenState extends State<MilletLedgerScreen> {
               return LoadMoreRetry(
                 onRetry: _pager.retryLoadMore,
                 color: AppColors.primary,
-                seniorMode: seniorModeController.enabled,
+                seniorMode: displayModeController.isSenior,
               );
             }
             if (!_pager.loadingMore) return const SizedBox.shrink();

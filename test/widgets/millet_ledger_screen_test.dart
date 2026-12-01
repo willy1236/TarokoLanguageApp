@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_1/core/network/api_client.dart';
 import 'package:flutter_application_1/screens/millet/millet_ledger_screen.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/shared/widgets/async_state_view.dart';
 import 'package:flutter_application_1/shared/widgets/load_more_retry.dart';
 import 'package:flutter_application_1/shared/widgets/truku_empty_state.dart';
@@ -131,10 +131,10 @@ void main() {
 
   group('切換長輩模式時畫面跟著變', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
-    tearDown(() => seniorModeController.setEnabled(false));
+    tearDown(() => displayModeController.setMode(DisplayMode.standard));
 
     Future<void> toggleSenior(WidgetTester tester) async {
-      await seniorModeController.setEnabled(true);
+      await displayModeController.setMode(DisplayMode.senior);
       await tester.pump();
     }
 
