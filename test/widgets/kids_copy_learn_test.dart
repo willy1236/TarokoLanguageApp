@@ -176,6 +176,12 @@ Future<void> _tapText(WidgetTester tester, String text) async {
   await tester.tap(find.text(text));
 }
 
+/// 轉盤收在語速小按鈕的彈出面板裡，點小按鈕把面板打開。
+Future<void> _openRateSheet(WidgetTester tester) async {
+  await tester.tap(find.text('1.0x'));
+  await tester.pumpAndSettle();
+}
+
 /// 依 request path 分派假回應。值是 [Exception] 時丟出去（非 ApiException 的錯誤），
 /// 是 [http.Response] 時原樣回，其餘當 JSON body 回 200。
 void _installApi(Map<String, Object?> routes) {
@@ -696,6 +702,7 @@ void main() {
 
       expect(find.text('聽一聽，選一選'), findsOneWidget);
       expect(find.text('聽發音'), findsOneWidget);
+      await _openRateSheet(tester);
       expect(find.text('說話快慢'), findsOneWidget);
       expect(find.text('做完了 →'), findsOneWidget);
       for (final original in ['聆聽 · 選出正確答案', '播放發音', '語速', '完成測驗 →']) {
@@ -708,6 +715,7 @@ void main() {
 
       expect(find.text('聆聽 · 選出正確答案'), findsOneWidget);
       expect(find.text('播放發音'), findsOneWidget);
+      await _openRateSheet(tester);
       expect(find.text('語速'), findsOneWidget);
       expect(find.text('完成測驗 →'), findsOneWidget);
       expect(find.text('聽發音'), findsNothing);
@@ -900,6 +908,7 @@ void main() {
 
       expect(find.text('做完了 →'), findsOneWidget);
       expect(find.text('聽發音'), findsOneWidget);
+      await _openRateSheet(tester);
       expect(find.text('說話快慢'), findsOneWidget);
       expect(find.text('完成測驗 →'), findsNothing);
       expect(find.text('播放發音'), findsNothing);
@@ -914,6 +923,7 @@ void main() {
 
       expect(find.text('完成測驗 →'), findsOneWidget);
       expect(find.text('播放發音'), findsOneWidget);
+      await _openRateSheet(tester);
       expect(find.text('語速'), findsOneWidget);
     });
 
