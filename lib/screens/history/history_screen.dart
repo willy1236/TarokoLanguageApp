@@ -149,8 +149,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (record.isListening) {
       final mode = record.mode;
       if (mode == null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('測驗資料異常，請重新開始聽力測驗')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              pickModeText('測驗資料異常，請重新開始聽力測驗', kids: '這次練習出了問題，重新開始一次吧'),
+            ),
+          ),
+        );
         return;
       }
       Navigator.push(
@@ -179,7 +184,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.ink),
         title: Text(
-          '測驗紀錄',
+          context.modeText('測驗紀錄', kids: '我的練習'),
           style: AppTypography.serif(
             fontSize: AppTypography.subtitle,
             fontWeight: FontWeight.w600,
@@ -199,8 +204,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _buildFilterChips() {
     final options = [
       (label: '全部', value: null),
-      (label: '單字學習', value: 'quiz'),
-      (label: '聽力測驗', value: 'listening'),
+      (label: context.modeText('單字學習', kids: '單字'), value: 'quiz'),
+      (label: context.modeText('聽力測驗', kids: '聽力'), value: 'listening'),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -222,13 +227,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _buildBody() {
     if (_initialLoading) return const TrukuLoadingView();
     if (_error != null) {
-      return TrukuErrorView(error: _error, onRetry: _loadFirstPage);
+      return TrukuErrorView(
+        error: _error,
+        onRetry: _loadFirstPage,
+        kidsCopy: context.isKidsMode,
+      );
     }
     if (_records.isEmpty) {
       return TrukuEmptyState(
         icon: Icons.history,
-        message: '目前沒有測驗紀錄',
-        subtitle: '完成測驗或練習後，紀錄會出現在這裡。',
+        message: context.modeText('目前沒有測驗紀錄', kids: '還沒有練習'),
+        subtitle: context.modeText('完成測驗或練習後，紀錄會出現在這裡。', kids: '做完練習，就會出現在這裡'),
         seniorMode: displayModeController.isSenior,
       );
     }
@@ -268,11 +277,14 @@ class _HistoryRow extends StatelessWidget {
 
   const _HistoryRow({required this.record, required this.onTap});
 
-  String _scoreLabel() {
+  String _scoreLabel(BuildContext context) {
     if (record.isCompleted) {
       return '${record.score ?? 0} / ${record.totalQuestions}';
     }
-    return '已答 ${record.answeredCount}/${record.totalQuestions}';
+    return context.modeText(
+      '已答 ${record.answeredCount}/${record.totalQuestions}',
+      kids: '做到第 ${record.answeredCount} 題／共 ${record.totalQuestions} 題',
+    );
   }
 
   String _timeLabel() {
@@ -329,7 +341,7 @@ class _HistoryRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  _scoreLabel(),
+                  _scoreLabel(context),
                   style: AppTypography.serif(
                     fontSize: AppTypography.bodyLarge,
                     fontWeight: FontWeight.w700,

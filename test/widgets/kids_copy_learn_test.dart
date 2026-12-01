@@ -271,7 +271,7 @@ void main() {
         reason: '頂部「可學單字」的數字後綴',
       );
       expect(
-        find.textContaining('個關卡', findRichText: true),
+        find.textContaining('　個關卡', findRichText: true),
         findsOneWidget,
         reason: '頂部「個級別」的數字後綴',
       );
