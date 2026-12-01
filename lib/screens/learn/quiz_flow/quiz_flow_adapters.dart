@@ -3,6 +3,7 @@
 import '../../../core/network/api_client.dart';
 import '../../../models/listening_models.dart';
 import '../../../models/quiz_models.dart';
+import '../../../services/display_mode_controller.dart';
 import 'quiz_flow_controller.dart';
 
 List<QuizFlowQuestion> quizQuestionsToFlow(List<QuizQuestion> questions) => [
@@ -37,4 +38,4 @@ bool isAlreadyPlaced(Object? e) =>
     e is ApiException && e.code == 'ALREADY_PLACED';
 
 String? placementErrorMessage(Object? e) =>
-    isAlreadyPlaced(e) ? '你已經完成過分級測驗了' : null;
+    isAlreadyPlaced(e) ? pickModeText('你已經完成過分級測驗了', kids: '你已經找過你的關卡了') : null;

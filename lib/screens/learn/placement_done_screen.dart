@@ -109,7 +109,7 @@ class _PlacementDoneViewState extends State<PlacementDoneView> {
                   const Spacer(),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: _buildContent(seniorMode),
+                    child: _buildContent(context, seniorMode),
                   ),
                   const Spacer(),
                   Padding(
@@ -130,7 +130,7 @@ class _PlacementDoneViewState extends State<PlacementDoneView> {
     );
   }
 
-  Widget _buildContent(bool seniorMode) {
+  Widget _buildContent(BuildContext context, bool seniorMode) {
     final level = _level;
     final badgeSize = seniorMode ? 88.0 : 76.0;
     return Column(
@@ -164,7 +164,7 @@ class _PlacementDoneViewState extends State<PlacementDoneView> {
         ),
         const SizedBox(height: 6),
         Text(
-          '已完成',
+          context.modeText('已完成', kids: '完成了！'),
           textAlign: TextAlign.center,
           style: AppTypography.serif(
             fontSize: AppTypography.display36,
@@ -184,7 +184,7 @@ class _PlacementDoneViewState extends State<PlacementDoneView> {
             child: Column(
               children: [
                 Text(
-                  '建議起始等級',
+                  context.modeText('建議起始等級', kids: '建議你從這關開始'),
                   style: AppTypography.bodyStyle(
                     seniorMode: seniorMode,
                     color: AppColors.inkMuted,
@@ -209,7 +209,10 @@ class _PlacementDoneViewState extends State<PlacementDoneView> {
         ],
         const SizedBox(height: 16),
         Text(
-          '分級測驗每個帳號只做一次。建議等級只是參考，你隨時可以手動選擇其他等級開始測驗。',
+          context.modeText(
+            '分級測驗每個帳號只做一次。建議等級只是參考，你隨時可以手動選擇其他等級開始測驗。',
+            kids: '這個挑戰只能玩一次。你也可以自己選別的關卡來玩。',
+          ),
           textAlign: TextAlign.center,
           style: AppTypography.bodyStyle(
             seniorMode: seniorMode,

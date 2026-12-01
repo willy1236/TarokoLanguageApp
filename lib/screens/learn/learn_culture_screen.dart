@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/pill_segmented_toggle.dart';
 import '../../shared/widgets/swipe_segment_switcher.dart';
 import '../../shared/widgets/truku_painters.dart';
@@ -67,7 +68,7 @@ class _LearnCultureScreenState extends State<LearnCultureScreen> {
         backgroundColor: isLearn ? AppColors.primary : AppColors.midnight,
         body: Column(
           children: [
-            _buildHeader(isLearn),
+            _buildHeader(context, isLearn),
             Expanded(
               child: SwipeSegmentSwitcher(
                 index: _tabIndex,
@@ -100,7 +101,7 @@ class _LearnCultureScreenState extends State<LearnCultureScreen> {
 
   // 底色跟著分頁走（學習紅、文化深色），膠囊本身的位置與大小三頁完全一致。
   // 學習分頁的織紋從螢幕頂端起算，下方頭卡以本區高度為位移接續，兩塊接成一片。
-  Widget _buildHeader(bool isLearn) {
+  Widget _buildHeader(BuildContext context, bool isLearn) {
     return AnimatedContainer(
       key: _headerKey,
       duration: const Duration(milliseconds: 200),
@@ -137,10 +138,16 @@ class _LearnCultureScreenState extends State<LearnCultureScreen> {
                   selectedColor: AppColors.gold,
                   selectedTextColor: AppColors.ink,
                   unselectedTextColor: AppColors.creamLight,
-                  items: const [
-                    PillSegmentedItem(label: '學習', subtitle: 'SLHAYAN'),
-                    PillSegmentedItem(label: '影音', subtitle: 'LNGLUNGAN'),
-                    PillSegmentedItem(label: '文章', subtitle: 'PATAS KARI'),
+                  items: [
+                    const PillSegmentedItem(label: '學習', subtitle: 'SLHAYAN'),
+                    PillSegmentedItem(
+                      label: context.modeText('影音', kids: '影片'),
+                      subtitle: 'LNGLUNGAN',
+                    ),
+                    PillSegmentedItem(
+                      label: context.modeText('文章', kids: '故事'),
+                      subtitle: 'PATAS KARI',
+                    ),
                   ],
                 ),
               ),

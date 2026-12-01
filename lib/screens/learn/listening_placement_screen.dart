@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/placement_models.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/placement_service.dart';
 import 'placement_done_screen.dart';
 import 'placement_result_screen.dart';
@@ -47,8 +48,11 @@ class _ListeningPlacementScreenState extends State<ListeningPlacementScreen> {
         ]),
     onSaveFailed: (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('儲存答案失敗，請稍後再試')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(pickModeText('儲存答案失敗，請稍後再試', kids: '答案沒有存起來，等一下再試試')),
+        ),
+      );
     },
   );
 
@@ -71,7 +75,10 @@ class _ListeningPlacementScreenState extends State<ListeningPlacementScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => PlacementResultScreen(result: result, title: '聽力分級測驗'),
+        builder: (routeContext) => PlacementResultScreen(
+          result: result,
+          title: routeContext.modeText('聽力分級測驗', kids: '聽力關卡挑戰'),
+        ),
       ),
     );
   }
@@ -81,17 +88,23 @@ class _ListeningPlacementScreenState extends State<ListeningPlacementScreen> {
     return QuizFlowView(
       controller: _flow,
       audio: _audio,
-      unitCaption: 'PLACEMENT · 聽力分級測驗',
-      unitTitle: '橫跨四個等級，找出最適合你的起點',
+      unitCaption: context.modeText(
+        'PLACEMENT · 聽力分級測驗',
+        kids: 'PLACEMENT · 聽力關卡挑戰',
+      ),
+      unitTitle: context.modeText(
+        '橫跨四個等級，找出最適合你的起點',
+        kids: '從簡單到難都有，看看你該從哪一關開始',
+      ),
       unitTitleSize: 16,
-      cardCaption: '聆聽 · 選出正確答案',
+      cardCaption: context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
       onRetry: _flow.load,
       onConfirm: _confirm,
       errorMessageOf: placementErrorMessage,
       retryable: (e) => !isAlreadyPlaced(e),
       errorBuilder: (context, e) => isAlreadyPlaced(e)
           ? PlacementDoneView(
-              title: '聽力分級測驗',
+              title: context.modeText('聽力分級測驗', kids: '聽力關卡挑戰'),
               levelOf: (user) => user.listeningSuggestedLevel,
             )
           : null,

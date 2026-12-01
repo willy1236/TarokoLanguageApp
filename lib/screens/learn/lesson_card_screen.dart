@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../models/quiz_models.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/learn_service.dart';
 import '../history/history_screen.dart';
 import '../../shared/widgets/app_toast.dart';
@@ -43,10 +44,10 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
       for (final a in answers)
         QuizAnswer(questionId: a.questionId, selectedOptionId: a.optionId),
     ]),
-    emptyMessage: '此級別目前沒有可用的題目，請稍後再試',
+    emptyMessage: pickModeText('此級別目前沒有可用的題目，請稍後再試', kids: '這一關還沒有題目，等一下再來看看'),
     confirmConflict: (oldLevel, wantedLevel) => showQuizConflictDialog(
       context,
-      title: '有未完成的測驗',
+      title: pickModeText('有未完成的測驗', kids: '你有還沒做完的練習'),
       subject: '測驗',
       oldLevel: oldLevel,
       wantedLevel: wantedLevel,
@@ -58,8 +59,11 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
     onSaveFailed: (e) {
       debugPrint('LessonCardScreen: 儲存答案失敗：$e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('儲存答案失敗，請稍後再試')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(pickModeText('儲存答案失敗，請稍後再試', kids: '答案沒有存起來，等一下再試試')),
+        ),
+      );
     },
   );
 
@@ -94,7 +98,7 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
         audio: _audio,
         unitCaption: 'LEVEL · ${_displayLevel.toUpperCase()}',
         unitTitle: _displayLevel,
-        cardCaption: '聆聽 · 選出正確答案',
+        cardCaption: context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
         onRetry: _load,
         onConfirm: _flow.confirmAndNext,
         doneBuilder: _buildResult,
@@ -111,7 +115,10 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '$_displayLevel · 測驗完成',
+              context.modeText(
+                '$_displayLevel · 測驗完成',
+                kids: '$_displayLevel 完成了！',
+              ),
               style: AppTypography.latin(
                 fontSize: AppTypography.caption,
                 fontStyle: FontStyle.italic,
@@ -132,10 +139,14 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                QuizBottomButton(label: '重新測驗', primary: false, onTap: _load),
+                QuizBottomButton(
+                  label: context.modeText('重新測驗', kids: '再玩一次'),
+                  primary: false,
+                  onTap: _load,
+                ),
                 const SizedBox(width: 10),
                 QuizBottomButton(
-                  label: '返回 →',
+                  label: context.modeText('返回 →', kids: '回去 →'),
                   primary: true,
                   onTap: () => Navigator.pop(context),
                 ),
@@ -148,7 +159,7 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
                 MaterialPageRoute(builder: (_) => const HistoryScreen()),
               ),
               child: Text(
-                '查看測驗紀錄 →',
+                context.modeText('查看測驗紀錄 →', kids: '看看我答得怎麼樣 →'),
                 style: AppTypography.serif(
                   fontSize: AppTypography.body,
                   fontWeight: FontWeight.w500,

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/audio_url.dart';
+import '../../../services/display_mode_controller.dart';
 import '../../../shared/widgets/async_state_view.dart';
 import '../../../shared/widgets/truku_painters.dart';
 import '../../../shared/widgets/truku_widgets.dart';
@@ -121,6 +122,7 @@ class QuizFlowView extends StatelessWidget {
             error: error,
             message: errorMessageOf?.call(error),
             onRetry: canRetry ? onRetry : null,
+            kidsCopy: context.isKidsMode,
           ),
         ),
       ],
@@ -153,7 +155,11 @@ class QuizFlowView extends StatelessWidget {
                     onError: () {
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('發音播放失敗，請稍後再試')),
+                        SnackBar(
+                          content: Text(
+                            pickModeText('發音播放失敗，請稍後再試', kids: '聲音放不出來，等一下再試試'),
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -171,7 +177,9 @@ class QuizFlowView extends StatelessWidget {
                 Row(
                   children: [
                     QuizBottomButton(
-                      label: controller.isLast ? '完成測驗 →' : '下一題 →',
+                      label: controller.isLast
+                          ? context.modeText('完成測驗 →', kids: '做完了 →')
+                          : '下一題 →',
                       primary: true,
                       onTap: controller.selectedOptionId == null
                           ? null
@@ -422,7 +430,7 @@ class _PlayButton extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            '播放發音',
+            context.modeText('播放發音', kids: '聽發音'),
             style: AppTypography.serif(
               fontSize: AppTypography.bodyLarge,
               fontWeight: FontWeight.w600,
@@ -444,7 +452,7 @@ class _SlowButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: '慢速播放發音',
+    label: context.modeText('慢速播放發音', kids: '慢慢聽'),
     child: GestureDetector(
       onTap: onTap,
       child: Container(
@@ -460,7 +468,7 @@ class _SlowButton extends StatelessWidget {
             const CustomPaint(size: Size(20, 20), painter: SlowIconPainter()),
             const SizedBox(width: 8),
             Text(
-              '慢速',
+              context.modeText('慢速', kids: '慢慢聽'),
               style: AppTypography.serif(
                 fontSize: AppTypography.body,
                 fontWeight: FontWeight.w600,
