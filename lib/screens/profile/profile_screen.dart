@@ -16,6 +16,7 @@ import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/export_my_data.dart';
+import '../../shared/widgets/filter_pill.dart';
 import '../account/account_delete_screen.dart';
 import '../admin/admin_error.dart';
 import '../admin/admin_home_screen.dart';
@@ -515,12 +516,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildAppSettingsSection({required bool seniorMode}) {
     return profileSection('PUSU · App 設定', [
-      profileSwitchRow(
-        '精簡模式',
-        seniorMode,
-        seniorMode: seniorMode,
-        onChanged: (v) => displayModeController.setMode(
-          v ? DisplayMode.senior : DisplayMode.standard,
+      Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: seniorMode ? AppSpacing.lg : 14,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '顯示模式',
+              style: AppTypography.serif(
+                fontSize: AppTypography.size(
+                  AppTypography.body,
+                  seniorMode: seniorMode,
+                ),
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilterPillRow(
+              labels: [for (final m in DisplayMode.values) m.label],
+              selectedIndex: displayModeController.mode.index,
+              onSelected: (i) =>
+                  displayModeController.setMode(DisplayMode.values[i]),
+              seniorMode: seniorMode,
+              padding: EdgeInsets.zero,
+            ),
+          ],
         ),
       ),
     ], seniorMode: seniorMode);

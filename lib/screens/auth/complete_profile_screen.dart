@@ -12,6 +12,7 @@ import '../../services/display_mode_controller.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/utf16_length_limit.dart';
 import '../../shared/widgets/birth_date_field.dart';
+import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/truku_painters.dart';
 import '../../shared/widgets/tribe_picker_sheet.dart';
 import '../../core/constants/app_typography.dart';
@@ -291,7 +292,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                               ),
                             ],
                             const SizedBox(height: 16),
-                            _buildSeniorModeRow(),
+                            _buildDisplayModeRow(),
                             const SizedBox(height: 28),
                             SizedBox(
                               width: double.infinity,
@@ -475,48 +476,80 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     );
   }
 
-  Widget _buildSeniorModeRow() {
+  Widget _buildDisplayModeRow() {
     final seniorMode = displayModeController.isSenior;
+    final current = displayModeController.mode;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.creamLight.withValues(alpha: 0.08),
         border: Border.all(color: AppColors.cream.withValues(alpha: 0.18)),
         borderRadius: BorderRadius.circular(12),
       ),
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            '顯示模式',
+            style: TextStyle(
+              fontSize: AppTypography.size(
+                AppTypography.body,
+                seniorMode: seniorMode,
+              ),
+              color: AppColors.creamLight,
+            ),
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  '精簡模式',
-                  style: TextStyle(
-                    fontSize: AppTypography.size(
-                      AppTypography.body,
-                      seniorMode: seniorMode,
+              for (final mode in DisplayMode.values) ...[
+                if (mode != DisplayMode.values.first) const SizedBox(width: 8),
+                Expanded(
+                  child: Pressable(
+                    selected: mode == current,
+                    onTap: () => displayModeController.setMode(mode),
+                    child: Container(
+                      constraints: BoxConstraints(
+                        minHeight: seniorMode ? 52 : 44,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        color: mode == current
+                            ? AppColors.gold.withValues(alpha: 0.18)
+                            : Colors.transparent,
+                        border: Border.all(
+                          color: mode == current
+                              ? AppColors.gold
+                              : AppColors.cream.withValues(alpha: 0.3),
+                          width: mode == current ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Text(
+                        mode.label,
+                        style: TextStyle(
+                          fontSize: AppTypography.size(
+                            AppTypography.body,
+                            seniorMode: seniorMode,
+                          ),
+                          fontWeight: mode == current
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                          color: mode == current
+                              ? AppColors.gold
+                              : AppColors.creamLight,
+                        ),
+                      ),
                     ),
-                    color: AppColors.creamLight,
                   ),
                 ),
-              ),
-              Switch(
-                value: seniorMode,
-                activeThumbColor: AppColors.gold,
-                inactiveThumbColor: AppColors.fog,
-                inactiveTrackColor: AppColors.inkSoft,
-                trackOutlineColor: const WidgetStatePropertyAll(AppColors.fog),
-                onChanged: (v) => displayModeController.setMode(
-                  v ? DisplayMode.senior : DisplayMode.standard,
-                ),
-              ),
+              ],
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 4),
+            padding: const EdgeInsets.only(top: 8, bottom: 2),
             child: Text(
-              '放大文字與簡化畫面，適合長輩或視力不便使用者',
+              '之後可在個人頁更改',
               style: TextStyle(
                 fontSize: AppTypography.size(
                   AppTypography.caption,

@@ -80,3 +80,11 @@ extension DisplayModeContext on BuildContext {
 /// [DisplayModeContext.modeText]。
 String pickModeText(String standard, {required String kids}) =>
     displayModeController.isKids ? kids : standard;
+
+extension DisplayModeLabel on DisplayMode {
+  String get label => switch (this) {
+    DisplayMode.standard => '一般',
+    DisplayMode.senior => '精簡',
+    DisplayMode.kids => '兒童',
+  };
+}
