@@ -1,8 +1,10 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../models/history_models.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/history_service.dart';
 import 'history_review_card.dart';
 import '../../core/constants/app_typography.dart';
@@ -70,7 +72,8 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
         Stack(
           children: [
             ScoreHeader(
-              title: '${widget.level} · 單字學習測驗',
+              title:
+                  '${widget.level} · ${context.modeText('單字學習測驗', kids: '單字練習')}',
               score: detail.score,
               total: detail.total,
             ),
@@ -115,10 +118,12 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
     final isSessionNotCompleted =
         error is ApiException && error.isSessionNotCompleted;
     final message = isSessionNotFound
-        ? '找不到此測驗紀錄'
+        ? context.modeText('找不到此測驗紀錄', kids: '找不到這次練習')
         : isSessionNotCompleted
-        ? '此測驗仍進行中，請至測驗紀錄續接'
-        : (error is ApiException ? error.message : '載入失敗，請稍後再試');
+        ? context.modeText('此測驗仍進行中，請至測驗紀錄續接', kids: '這次練習還沒做完，回「我的練習」繼續玩')
+        : (error is ApiException
+              ? error.message
+              : context.modeText('載入失敗，請稍後再試', kids: '載入不出來，等一下再試試'));
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),

@@ -1,9 +1,11 @@
 // 測驗紀錄詳解共用的逐題卡片，供 quiz / listening 詳解畫面共用。
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/audio_url.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/history_service.dart';
 import '../../shared/widgets/report_sheet.dart';
 import '../../core/constants/app_typography.dart';
@@ -44,11 +46,11 @@ class ReviewCard extends StatelessWidget {
 
   Future<void> _report(BuildContext context) => showReportSheet(
     context,
-    title: '回報問題',
-    description: '請說明題目或答案哪裡有誤，我們會再確認。',
-    hintText: '例如：正確答案有誤、發音與題目不符',
-    submitLabel: '送出回報',
-    successMessage: '已送出回報，感謝您的協助',
+    title: pickModeText('回報問題', kids: '這題怪怪的'),
+    description: pickModeText('請說明題目或答案哪裡有誤，我們會再確認。', kids: '哪裡怪怪的？告訴我們'),
+    hintText: pickModeText('例如：正確答案有誤、發音與題目不符', kids: '例如：答案不對、聲音跟題目不一樣'),
+    submitLabel: pickModeText('送出回報', kids: '送出'),
+    successMessage: pickModeText('已送出回報，感謝您的協助', kids: '謝謝你告訴我們！'),
     maxLength: 1000,
     onSubmit: (message) => HistoryService.reportQuestion(
       questionType: questionType,
@@ -57,8 +59,10 @@ class ReviewCard extends StatelessWidget {
       message: message,
     ),
     errorMessage: (e) => e is ApiException
-        ? (e.isQuestionNotFound ? '找不到此題目，可能資料已異動' : e.message)
-        : '回報失敗，請稍後再試',
+        ? (e.isQuestionNotFound
+              ? pickModeText('找不到此題目，可能資料已異動', kids: '找不到這一題')
+              : e.message)
+        : pickModeText('回報失敗，請稍後再試', kids: '沒有送出去，等一下再試試'),
   );
 
   /// 兩顆播放鍵播的是同一個音檔（目前單字與聽力都是）時只留題目列那顆，
@@ -74,9 +78,11 @@ class ReviewCard extends StatelessWidget {
     } catch (e) {
       debugPrint('HistoryReviewCard._play failed: $e');
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('發音播放失敗，請稍後再試')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(pickModeText('發音播放失敗，請稍後再試', kids: '聲音放不出來，等一下再試試')),
+        ),
+      );
     }
   }
 
@@ -120,7 +126,9 @@ class ReviewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  isCorrect ? '答對' : '答錯',
+                  isCorrect
+                      ? context.modeText('答對', kids: '答對了')
+                      : context.modeText('答錯', kids: '答錯了'),
                   style: TextStyle(
                     fontSize: AppTypography.caption,
                     fontWeight: FontWeight.w600,
@@ -169,7 +177,9 @@ class ReviewCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        _singleAudio ? '發音' : '原題發音',
+                        _singleAudio
+                            ? '發音'
+                            : context.modeText('原題發音', kids: '題目的聲音'),
                         style: TextStyle(
                           fontSize: AppTypography.caption,
                           color: AppColors.inkMuted,
@@ -182,7 +192,7 @@ class ReviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _answerRow(
-            '你的作答',
+            context.modeText('你的作答', kids: '你選的'),
             yourAnswerText,
             isCorrect ? AppColors.moss : AppColors.danger,
           ),
@@ -254,9 +264,9 @@ class ReviewCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
-                        '標準發音',
-                        style: TextStyle(
+                      Text(
+                        context.modeText('標準發音', kids: '正確的念法'),
+                        style: const TextStyle(
                           fontSize: AppTypography.caption,
                           color: AppColors.inkMuted,
                         ),
@@ -281,9 +291,9 @@ class ReviewCard extends StatelessWidget {
                 size: 14,
                 color: AppColors.inkMuted,
               ),
-              label: const Text(
-                '回報問題',
-                style: TextStyle(
+              label: Text(
+                context.modeText('回報問題', kids: '這題怪怪的'),
+                style: const TextStyle(
                   fontSize: AppTypography.caption,
                   color: AppColors.inkMuted,
                 ),
