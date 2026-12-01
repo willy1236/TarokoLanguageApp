@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../models/listening_models.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/truku_painters.dart';
 import '../history/history_review_card.dart';
 import '../../core/constants/app_typography.dart';
@@ -45,7 +46,10 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
             children: [
               _buildHeader(),
               ScoreHeader(
-                title: '${widget.level} · 聽力測驗訂正',
+                title: context.modeText(
+                  '${widget.level} · 聽力測驗訂正',
+                  kids: '${widget.level} · 看看哪裡答錯了',
+                ),
                 score: result.score,
                 total: result.total,
               ),
@@ -73,7 +77,7 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
                         questionType: 'listening',
                       ),
                     const SizedBox(height: 8),
-                    _buildBottomButtons(),
+                    _buildBottomButtons(context),
                   ],
                 ),
               ),
@@ -101,17 +105,17 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
     );
   }
 
-  Widget _buildBottomButtons() {
+  Widget _buildBottomButtons(BuildContext context) {
     return Row(
       children: [
         _buildBottomButton(
-          label: '重新測驗',
+          label: context.modeText('重新測驗', kids: '再玩一次'),
           primary: false,
           onTap: () => Navigator.pop(context),
         ),
         const SizedBox(width: 10),
         _buildBottomButton(
-          label: '返回 →',
+          label: context.modeText('返回 →', kids: '回去 →'),
           primary: true,
           onTap: () => Navigator.popUntil(context, (r) => r.isFirst),
         ),
