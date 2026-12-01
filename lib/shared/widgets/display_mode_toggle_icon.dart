@@ -8,12 +8,6 @@ import 'pressable.dart';
 
 const _label = '切換顯示模式';
 
-IconData _iconOf(DisplayMode mode) => switch (mode) {
-  DisplayMode.standard => Icons.grid_view_rounded,
-  DisplayMode.senior => Icons.accessibility_new_rounded,
-  DisplayMode.kids => Icons.child_care_rounded,
-};
-
 class DisplayModeToggleIcon extends StatelessWidget {
   const DisplayModeToggleIcon({super.key});
 
@@ -62,7 +56,7 @@ class DisplayModeToggleIcon extends StatelessWidget {
                 child: FadeTransition(opacity: animation, child: child),
               ),
               child: Icon(
-                _iconOf(mode),
+                mode.icon,
                 key: ValueKey(mode),
                 size: 22,
                 color: highlighted ? AppColors.gold : AppColors.inkMuted,
@@ -99,7 +93,7 @@ class _DisplayModeSheet extends StatelessWidget {
                   child: Row(
                     children: [
                       Icon(
-                        _iconOf(mode),
+                        mode.icon,
                         size: senior ? 28 : 24,
                         color: mode == current
                             ? AppColors.primary

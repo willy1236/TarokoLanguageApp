@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -86,5 +87,11 @@ extension DisplayModeLabel on DisplayMode {
     DisplayMode.standard => '一般',
     DisplayMode.senior => '精簡',
     DisplayMode.kids => '兒童',
+  };
+
+  IconData get icon => switch (this) {
+    DisplayMode.standard => Icons.grid_view_rounded,
+    DisplayMode.senior => Icons.accessibility_new_rounded,
+    DisplayMode.kids => Icons.child_care_rounded,
   };
 }

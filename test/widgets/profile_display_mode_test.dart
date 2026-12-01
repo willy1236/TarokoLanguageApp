@@ -1,4 +1,4 @@
-// 個人頁「App 設定」的顯示模式三選一：選中標示正確、點選會切換。
+// 個人頁「App 設定」的顯示模式分段切換：選中標示正確、點選會切換。
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -8,7 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_application_1/screens/profile/profile_screen.dart';
 import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/services/user_service.dart';
-import 'package:flutter_application_1/shared/widgets/filter_pill.dart';
+import 'package:flutter_application_1/screens/profile/widgets/display_mode_segmented.dart';
+import 'package:flutter_application_1/shared/widgets/pressable.dart';
 
 import '../helpers/display_mode_test_helpers.dart';
 import '../helpers/widget_test_helpers.dart';
@@ -38,8 +39,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder pill(String label) =>
-      find.widgetWithText(FilterPill, label, skipOffstage: false);
+  Finder pill(String label) => find.descendant(
+    of: find.byType(DisplayModeSegmented),
+    matching: find.widgetWithText(Pressable, label, skipOffstage: false),
+  );
 
   bool isSelected(WidgetTester tester, String label) =>
       tester
@@ -94,4 +97,24 @@ void main() {
       handle.dispose();
     });
   }
+
+  testWidgets('given 一般模式 when 顯示 then 每格有對應圖示、觸控高度 40', (tester) async {
+    await open(tester, DisplayMode.standard);
+
+    for (final m in DisplayMode.values) {
+      expect(
+        find.descendant(of: pill(m.label), matching: find.byIcon(m.icon)),
+        findsOneWidget,
+        reason: '「${m.label}」缺圖示',
+      );
+    }
+    expect(find.byIcon(Icons.grid_view_rounded), findsWidgets);
+    expect(tester.getSize(pill('一般')).height, 40);
+  });
+
+  testWidgets('given 精簡模式 when 顯示 then 觸控高度 48', (tester) async {
+    await open(tester, DisplayMode.senior);
+
+    expect(tester.getSize(pill('精簡')).height, 48);
+  });
 }

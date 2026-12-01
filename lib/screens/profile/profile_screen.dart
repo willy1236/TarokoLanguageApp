@@ -18,12 +18,12 @@ import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/export_my_data.dart';
-import '../../shared/widgets/filter_pill.dart';
 import '../account/account_delete_screen.dart';
 import '../admin/admin_error.dart';
 import '../admin/admin_home_screen.dart';
 import 'about_app_screen.dart';
 import 'profile_info_screen.dart';
+import 'widgets/display_mode_segmented.dart';
 import 'widgets/profile_hero.dart';
 import 'widgets/profile_logout_button.dart';
 import 'widgets/profile_rows.dart';
@@ -536,13 +536,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            FilterPillRow(
-              labels: [for (final m in DisplayMode.values) m.label],
-              selectedIndex: displayModeController.mode.index,
-              onSelected: (i) =>
-                  displayModeController.setMode(DisplayMode.values[i]),
+            DisplayModeSegmented(
+              value: displayModeController.mode,
+              onChanged: displayModeController.setMode,
               seniorMode: seniorMode,
-              padding: EdgeInsets.zero,
             ),
           ],
         ),
