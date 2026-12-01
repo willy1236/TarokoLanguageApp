@@ -1,4 +1,4 @@
-// 四支測驗畫面共用的版面：進度條、單元標籤、深色題卡（題幹＋播放／慢速）、
+// 四支測驗畫面共用的版面：進度條、單元標籤、深色題卡（題幹＋播放與語速滾輪）、
 // 選項、下一題按鈕與錯誤畫面。畫面差異只剩標籤文字、題卡說明與錯誤文案，
 // 由 [QuizFlowView] 的參數帶入。
 
@@ -8,10 +8,12 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/audio_url.dart';
 import '../../../services/display_mode_controller.dart';
+import '../../../services/playback_rate_controller.dart';
 import '../../../shared/widgets/async_state_view.dart';
 import '../../../shared/widgets/truku_painters.dart';
 import '../../../shared/widgets/truku_widgets.dart';
 import 'quiz_flow_controller.dart';
+import 'quiz_rate_wheel.dart';
 import '../../../core/constants/app_typography.dart';
 
 /// 題目發音播放。失敗時呼叫 [onError]（畫面顯示 SnackBar）。
@@ -149,9 +151,9 @@ class QuizFlowView extends StatelessWidget {
                 _QuestionCard(
                   caption: cardCaption,
                   question: question,
-                  onPlay: (rate) => audio.play(
+                  onPlay: () => audio.play(
                     question.audioUrl,
-                    rate: rate,
+                    rate: playbackRateController.rate,
                     onError: () {
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -303,11 +305,11 @@ class QuizUnitLabel extends StatelessWidget {
 }
 
 /// 深色題卡：有題幹就顯示題幹，聽力題（無題幹）留同高度空白；
-/// 有音檔才顯示播放／慢速按鈕。
+/// 有音檔才顯示播放鍵與語速滾輪。
 class _QuestionCard extends StatelessWidget {
   final String caption;
   final QuizFlowQuestion question;
-  final void Function(double rate) onPlay;
+  final VoidCallback onPlay;
 
   const _QuestionCard({
     required this.caption,
@@ -392,9 +394,9 @@ class _QuestionCard extends StatelessWidget {
                   if (prompt != null) const SizedBox(height: 20),
                   Row(
                     children: [
-                      Expanded(child: _PlayButton(onTap: () => onPlay(1.0))),
+                      Expanded(child: _PlayButton(onTap: onPlay)),
                       const SizedBox(width: 10),
-                      _SlowButton(onTap: () => onPlay(0.6)),
+                      const QuizRateWheel(),
                     ],
                   ),
                 ],
@@ -439,45 +441,6 @@ class _PlayButton extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    ),
-  );
-}
-
-class _SlowButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _SlowButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: context.modeText('慢速播放發音', kids: '慢慢聽'),
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.gold, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CustomPaint(size: Size(20, 20), painter: SlowIconPainter()),
-            const SizedBox(width: 8),
-            Text(
-              context.modeText('慢速', kids: '慢慢聽'),
-              style: AppTypography.serif(
-                fontSize: AppTypography.body,
-                fontWeight: FontWeight.w600,
-                color: AppColors.gold,
-                letterSpacing: 1.2,
-              ),
-            ),
-          ],
-        ),
       ),
     ),
   );

@@ -693,9 +693,9 @@ void main() {
 
       expect(find.text('聽一聽，選一選'), findsOneWidget);
       expect(find.text('聽發音'), findsOneWidget);
-      expect(find.text('慢慢聽'), findsOneWidget);
+      expect(find.text('說話快慢'), findsOneWidget);
       expect(find.text('做完了 →'), findsOneWidget);
-      for (final original in ['聆聽 · 選出正確答案', '播放發音', '慢速', '完成測驗 →']) {
+      for (final original in ['聆聽 · 選出正確答案', '播放發音', '語速', '完成測驗 →']) {
         expect(find.text(original), findsNothing, reason: '不該出現原文「$original」');
       }
     });
@@ -705,7 +705,7 @@ void main() {
 
       expect(find.text('聆聽 · 選出正確答案'), findsOneWidget);
       expect(find.text('播放發音'), findsOneWidget);
-      expect(find.text('慢速'), findsOneWidget);
+      expect(find.text('語速'), findsOneWidget);
       expect(find.text('完成測驗 →'), findsOneWidget);
       expect(find.text('聽發音'), findsNothing);
       expect(find.text('做完了 →'), findsNothing);
@@ -720,33 +720,6 @@ void main() {
 
       expect(find.text('下一題 →'), findsOneWidget);
       expect(find.text('做完了 →'), findsNothing);
-    });
-
-    testWidgets('given 兒童模式 when 慢速鍵 then Semantics 是「慢慢聽」而不是「慢速播放發音」', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      try {
-        await pumpLesson(tester, DisplayMode.kids);
-
-        expect(find.bySemanticsLabel(RegExp('慢慢聽')), findsWidgets);
-        expect(find.bySemanticsLabel(RegExp('慢速播放發音')), findsNothing);
-      } finally {
-        handle.dispose();
-      }
-    });
-
-    testWidgets('given 一般模式 when 慢速鍵 then Semantics 維持「慢速播放發音」', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      try {
-        await pumpLesson(tester, DisplayMode.standard);
-
-        expect(find.bySemanticsLabel(RegExp('慢速播放發音')), findsWidgets);
-      } finally {
-        handle.dispose();
-      }
     });
 
     testWidgets('given 兒童模式 when 交卷完成 then 結果頁是「初級 完成了！」與兒童版按鈕', (
@@ -916,7 +889,7 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('given 兒童模式 最後一題 when 作答 then 按鈕「做完了 →」、播放鍵「聽發音」「慢慢聽」', (
+    testWidgets('given 兒童模式 最後一題 when 作答 then 按鈕「做完了 →」、播放鍵「聽發音」、滾輪「說話快慢」', (
       tester,
     ) async {
       final c = controller(questions: 1);
@@ -924,13 +897,13 @@ void main() {
 
       expect(find.text('做完了 →'), findsOneWidget);
       expect(find.text('聽發音'), findsOneWidget);
-      expect(find.text('慢慢聽'), findsOneWidget);
+      expect(find.text('說話快慢'), findsOneWidget);
       expect(find.text('完成測驗 →'), findsNothing);
       expect(find.text('播放發音'), findsNothing);
-      expect(find.text('慢速'), findsNothing);
+      expect(find.text('語速'), findsNothing);
     });
 
-    testWidgets('given 一般模式 最後一題 when 作答 then 維持「完成測驗 →」「播放發音」「慢速」', (
+    testWidgets('given 一般模式 最後一題 when 作答 then 維持「完成測驗 →」「播放發音」、滾輪「語速」', (
       tester,
     ) async {
       final c = controller(questions: 1);
@@ -938,7 +911,7 @@ void main() {
 
       expect(find.text('完成測驗 →'), findsOneWidget);
       expect(find.text('播放發音'), findsOneWidget);
-      expect(find.text('慢速'), findsOneWidget);
+      expect(find.text('語速'), findsOneWidget);
     });
 
     testWidgets('given 兒童模式 when 非最後一題 then 「下一題 →」不變', (tester) async {
