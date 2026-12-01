@@ -25,7 +25,7 @@ import 'package:flutter_application_1/screens/events/event_search_screen.dart';
 import 'package:flutter_application_1/screens/events/my_events_screen.dart';
 import 'package:flutter_application_1/screens/shop/shop_screen.dart';
 import 'package:flutter_application_1/services/category_service.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/shared/widgets/truku_bottom_tab.dart';
 
 import '../helpers/fixtures.dart';
@@ -47,13 +47,13 @@ void main() {
     stubCommonChannels(token: 'test-token');
     resetGlobals();
     CategoryService.reset();
-    await seniorModeController.setEnabled(false);
+    await displayModeController.setMode(DisplayMode.standard);
   });
 
   tearDown(() async {
     restoreHttp();
     resetGlobals();
-    await seniorModeController.setEnabled(false);
+    await displayModeController.setMode(DisplayMode.standard);
   });
 
   /// fixture 清單的每一筆 title 都換成 [_longTitle]。
@@ -173,7 +173,11 @@ void main() {
   // 系統字級開到上限 1.3：首頁改為可捲動，其他頁面放大後也不能 overflow。
   for (final senior in [false, true]) {
     group('${senior ? '精簡模式' : '一般模式'} 系統字級 1.3', () {
-      setUp(() => seniorModeController.setEnabled(senior));
+      setUp(
+        () => displayModeController.setMode(
+          senior ? DisplayMode.senior : DisplayMode.standard,
+        ),
+      );
 
       testWidgets('五個分頁與常用子頁面都不 overflow', (tester) async {
         await startApp(tester, size: const Size(360, 740), textScale: 1.3);
@@ -199,10 +203,14 @@ void main() {
     final mode = senior ? '精簡模式' : '一般模式';
     group(mode, () {
       // 在 testWidgets 的 FakeAsync 內切換會卡住，改在 setUp 切。
-      setUp(() => seniorModeController.setEnabled(senior));
+      setUp(
+        () => displayModeController.setMode(
+          senior ? DisplayMode.senior : DisplayMode.standard,
+        ),
+      );
 
       testWidgets('320dp 寬度下廣場的頁首標題完整顯示', (tester) async {
-        expect(seniorModeController.enabled, senior);
+        expect(displayModeController.isSenior, senior);
         await startApp(tester);
 
         await tapText(tester, '廣場活動', within: find.byType(TrukuBottomTab));
@@ -213,7 +221,7 @@ void main() {
       });
 
       testWidgets('320dp 寬度下五個分頁（含長標題資料）都不 overflow', (tester) async {
-        expect(seniorModeController.enabled, senior);
+        expect(displayModeController.isSenior, senior);
         await startApp(tester);
 
         for (final label in ['學習影音', '廣場活動', '好友', '我的', '首頁']) {
@@ -224,7 +232,7 @@ void main() {
       // 文章分頁的標題列原本是 Row，排序字放大後放不下會溢位；改 Wrap 後換行。
       // 清單用真實 fixture（標題換成超長字串），確認大圖卡也不會撐爆版面。
       testWidgets('320dp 寬度下文章分頁（標題列與長標題大圖卡）不 overflow', (tester) async {
-        expect(seniorModeController.enabled, senior);
+        expect(displayModeController.isSenior, senior);
         await startApp(tester);
 
         await tapText(tester, '學習影音', within: find.byType(TrukuBottomTab));
@@ -235,7 +243,7 @@ void main() {
       });
 
       testWidgets('320dp 寬度下影音分頁的長標題大圖卡不 overflow', (tester) async {
-        expect(seniorModeController.enabled, senior);
+        expect(displayModeController.isSenior, senior);
         await startApp(tester);
 
         await tapText(tester, '學習影音', within: find.byType(TrukuBottomTab));
@@ -244,7 +252,7 @@ void main() {
       });
 
       testWidgets('320dp 寬度下常用子頁面都不 overflow', (tester) async {
-        expect(seniorModeController.enabled, senior);
+        expect(displayModeController.isSenior, senior);
         await startApp(tester);
 
         // 影片詳情頁不測：better_player 在測試環境解析 HLS 會丟 RangeError。

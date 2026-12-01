@@ -18,7 +18,7 @@ import '../../models/shop_item.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/admin_service.dart';
 import '../../services/friend_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/widgets/truku_empty_state.dart';
@@ -134,8 +134,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildScaffold(displayModeController.isSenior),
   );
 
   Widget _buildScaffold(bool seniorMode) => Scaffold(
@@ -160,7 +160,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             !UserService.isMe(_profile!.friendCode) &&
             _relationship != null)
           PopupMenuButton<_ProfileAction>(
-            iconSize: AppIconSize.action(seniorModeController.enabled),
+            iconSize: AppIconSize.action(displayModeController.isSenior),
             icon: const Icon(Icons.more_vert, color: AppColors.ink),
             onSelected: _handleAction,
             itemBuilder: (context) => [

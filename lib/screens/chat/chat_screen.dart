@@ -25,7 +25,7 @@ import '../../services/chat_socket_service.dart';
 import '../../services/directed_call_service.dart';
 import '../../services/fcm_service.dart';
 import '../../services/friend_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/truku_empty_state.dart';
 import '../../models/shop_item.dart';
 import '../../services/shop_service.dart';
@@ -397,8 +397,11 @@ class _ChatScreenState extends State<ChatScreen>
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([seniorModeController, accountLockController]),
-    builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+    listenable: Listenable.merge([
+      displayModeController,
+      accountLockController,
+    ]),
+    builder: (context, _) => _buildScaffold(displayModeController.isSenior),
   );
 
   Widget _buildScaffold(bool seniorMode) => Scaffold(

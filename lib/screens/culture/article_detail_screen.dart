@@ -14,7 +14,7 @@ import '../../services/user_service.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../admin/admin_article_form_screen.dart';
 import '../admin/admin_error.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/engagement_icon_button.dart';
 import '../../shared/widgets/app_back_button.dart';
 import 'widgets/article_markdown.dart';
@@ -163,8 +163,8 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
-      builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+      listenable: displayModeController,
+      builder: (context, _) => _buildScaffold(displayModeController.isSenior),
     );
   }
 

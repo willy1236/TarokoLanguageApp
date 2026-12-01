@@ -15,7 +15,7 @@ import '../../core/network/api_client.dart';
 import '../../core/utils/date_format.dart';
 import '../../models/moderation_case_models.dart';
 import '../../services/moderation_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/utils/utf16_length_limit.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/async_state_view.dart';
@@ -132,10 +132,10 @@ class _ModerationCaseScreenState extends State<ModerationCaseScreen>
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
+    listenable: displayModeController,
     builder: (context, _) => Theme(
       data: forumTheme(context),
-      child: _buildScaffold(seniorModeController.enabled),
+      child: _buildScaffold(displayModeController.isSenior),
     ),
   );
 

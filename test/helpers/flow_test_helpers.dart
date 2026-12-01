@@ -25,7 +25,7 @@ import 'package:flutter_application_1/screens/splash/splash_screen.dart';
 import 'package:flutter_application_1/screens/terms/terms_consent_screen.dart';
 import 'package:flutter_application_1/services/account_lock_controller.dart';
 import 'package:flutter_application_1/services/notification_summary_service.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/services/user_service.dart';
 
 /// 唯讀橫幅的文字。與 main.dart 的 _ReadOnlyBannerFrame 同一份字串。
@@ -55,14 +55,17 @@ Widget buildTestApp({
     // 與 lib/main.dart 的 MaterialApp.builder 一樣限制系統字級。
     builder: (context, child) {
       final mediaQuery = MediaQuery.of(context);
-      return MediaQuery(
-        data: mediaQuery.copyWith(
-          textScaler: AppTypography.clampTextScaler(
-            mediaQuery.textScaler,
-            seniorMode: seniorModeController.enabled,
+      return DisplayModeScope(
+        notifier: displayModeController,
+        child: MediaQuery(
+          data: mediaQuery.copyWith(
+            textScaler: AppTypography.clampTextScaler(
+              mediaQuery.textScaler,
+              seniorMode: displayModeController.isSenior,
+            ),
           ),
+          child: TestReadOnlyBannerFrame(child: child!),
         ),
-        child: TestReadOnlyBannerFrame(child: child!),
       );
     },
     initialRoute: initialRoute,
