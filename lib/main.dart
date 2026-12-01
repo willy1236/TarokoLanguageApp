@@ -39,6 +39,7 @@ import 'services/app_update/app_update_service.dart';
 import 'services/fcm_service.dart';
 import 'services/notification_summary_service.dart';
 import 'services/display_mode_controller.dart';
+import 'services/playback_rate_controller.dart';
 import 'services/shop_service.dart';
 import 'services/user_service.dart';
 import 'services/video_call_service.dart';
@@ -131,6 +132,13 @@ Future<void> main() async {
     await displayModeController.load();
   } catch (e) {
     debugPrint('DisplayModeController.load 失敗（不影響 App 啟動）：$e');
+  }
+
+  // 還原作答畫面的發音語速；失敗不阻斷啟動，維持預設 1.0 倍。
+  try {
+    await playbackRateController.load();
+  } catch (e) {
+    debugPrint('PlaybackRateController.load 失敗（不影響 App 啟動）：$e');
   }
 
   runApp(const KariTrukuApp());
