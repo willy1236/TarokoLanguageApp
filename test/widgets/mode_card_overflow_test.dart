@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_1/screens/home/home_screen.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 
 Widget _home({double textScale = 1.0}) => MaterialApp(
   home: MediaQuery(
@@ -26,7 +26,7 @@ Widget _home({double textScale = 1.0}) => MaterialApp(
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    await seniorModeController.setEnabled(false);
+    await displayModeController.setMode(DisplayMode.standard);
   });
 
   // 414 = iPhone 14/15；360 = Android 常見的最窄邏輯寬度。

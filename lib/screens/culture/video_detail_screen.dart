@@ -9,7 +9,7 @@ import '../../core/network/api_client.dart';
 import '../../core/platform/platform_features.dart';
 import '../../models/video_models.dart';
 import '../../services/account_lock_controller.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/video_service.dart';
 import '../../shared/widgets/engagement_icon_button.dart';
 import '../../shared/widgets/hls_web_player/hls_web_player.dart';
@@ -204,8 +204,8 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
-      builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+      listenable: displayModeController,
+      builder: (context, _) => _buildScaffold(displayModeController.isSenior),
     );
   }
 

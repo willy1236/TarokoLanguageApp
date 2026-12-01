@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/placement_models.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/truku_widgets.dart';
 import '../history/history_review_card.dart';
@@ -39,9 +39,9 @@ class PlacementResultScreen extends StatelessWidget {
         if (!didPop) _backToLearn(context);
       },
       child: ListenableBuilder(
-        listenable: seniorModeController,
+        listenable: displayModeController,
         builder: (context, _) =>
-            _buildScaffold(context, seniorModeController.enabled),
+            _buildScaffold(context, displayModeController.isSenior),
       ),
     );
   }

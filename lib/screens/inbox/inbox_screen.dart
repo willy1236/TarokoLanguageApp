@@ -19,7 +19,7 @@ import '../../models/inbox_models.dart';
 import '../../models/shop_item.dart';
 import '../../services/inbox_service.dart';
 import '../../services/notification_summary_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/widgets/app_back_button.dart';
@@ -126,10 +126,10 @@ class _InboxScreenState extends State<InboxScreen>
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
+    listenable: displayModeController,
     builder: (context, _) => Theme(
       data: forumTheme(context),
-      child: _buildScaffold(seniorModeController.enabled),
+      child: _buildScaffold(displayModeController.isSenior),
     ),
   );
 

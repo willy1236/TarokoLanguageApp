@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../utils/utf16_length_limit.dart';
 import 'app_toast.dart';
 
@@ -144,8 +144,8 @@ class _ReportSheetState extends State<_ReportSheet> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
-      builder: (context, _) => _build(context, seniorModeController.enabled),
+      listenable: displayModeController,
+      builder: (context, _) => _build(context, displayModeController.isSenior),
     );
   }
 

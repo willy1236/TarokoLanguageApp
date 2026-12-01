@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_1/core/network/api_client.dart';
 import 'package:flutter_application_1/screens/profile/about_app_screen.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 
 import '../helpers/fixtures.dart';
 import '../helpers/flow_test_helpers.dart';
@@ -162,11 +162,15 @@ void main() {
   for (final senior in [false, true]) {
     group(senior ? '長輩模式' : '一般模式', () {
       // 在 testWidgets 的 FakeAsync 內切換會卡住，改在 setUp 切。
-      setUp(() => seniorModeController.setEnabled(senior));
-      tearDown(() => seniorModeController.setEnabled(false));
+      setUp(
+        () => displayModeController.setMode(
+          senior ? DisplayMode.senior : DisplayMode.standard,
+        ),
+      );
+      tearDown(() => displayModeController.setMode(DisplayMode.standard));
 
       testWidgets('320dp 寬度顯示完整區塊不 overflow', (tester) async {
-        expect(seniorModeController.enabled, senior);
+        expect(displayModeController.isSenior, senior);
         installMockClient({_path: json});
         await pumpAbout(tester);
         expect(find.text(sources.last['name'] as String), findsOneWidget);

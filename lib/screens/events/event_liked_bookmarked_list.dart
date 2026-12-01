@@ -7,7 +7,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/utils/date_format.dart';
 import '../../models/event_model.dart';
 import '../../services/event_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/truku_empty_state.dart';
 import 'event_detail_screen.dart';
 import 'widgets/event_cover.dart';
@@ -28,9 +28,9 @@ class EventLikedBookmarkedList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) {
-        final seniorMode = seniorModeController.enabled;
+        final seniorMode = displayModeController.isSenior;
         return PagedEventList(
           seniorMode: seniorMode,
           loadPage: _fetch,

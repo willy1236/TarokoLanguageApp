@@ -22,7 +22,7 @@ import '../../models/forum_models.dart';
 import '../../models/page_info.dart';
 import '../../services/forum_service.dart';
 import '../../services/admin_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/user_service.dart';
 import '../admin/admin_error.dart';
 import '../admin/widgets/admin_reason_dialog.dart';
@@ -881,12 +881,12 @@ class _ForumDetailScreenState extends State<ForumDetailScreen>
     data: forumTheme(context),
     child: ListenableBuilder(
       listenable: Listenable.merge([
-        seniorModeController,
+        displayModeController,
         accountLockController,
         UserService.userNotifier,
       ]),
       builder: (context, _) =>
-          _buildScaffold(context, seniorModeController.enabled),
+          _buildScaffold(context, displayModeController.isSenior),
     ),
   );
 

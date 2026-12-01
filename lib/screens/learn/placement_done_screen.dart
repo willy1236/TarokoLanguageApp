@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/user_model.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/user_service.dart';
 import '../../shared/widgets/app_back_button.dart';
 
@@ -85,9 +85,9 @@ class _PlacementDoneViewState extends State<PlacementDoneView> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) {
-        final seniorMode = seniorModeController.enabled;
+        final seniorMode = displayModeController.isSenior;
         // 內容不多，整頁置中、按鈕貼底；字放大或螢幕矮時可捲動。
         return CustomScrollView(
           slivers: [

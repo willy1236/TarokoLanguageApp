@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/video_models.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/video_service.dart';
 import '../../shared/utils/cursor_pager.dart';
 import '../../shared/utils/pager_scroll_loader.dart';
@@ -59,8 +59,8 @@ class _VideoLikedBookmarkedListState extends State<VideoLikedBookmarkedList> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([seniorModeController, _pager]),
-      builder: (context, _) => _buildBody(seniorModeController.enabled),
+      listenable: Listenable.merge([displayModeController, _pager]),
+      builder: (context, _) => _buildBody(displayModeController.isSenior),
     );
   }
 

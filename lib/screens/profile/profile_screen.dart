@@ -12,7 +12,7 @@ import '../../core/platform/platform_features.dart';
 import '../../models/shop_item.dart';
 import '../../models/user_model.dart';
 import '../../services/notification_summary_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/export_my_data.dart';
@@ -116,8 +116,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
-      builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+      listenable: displayModeController,
+      builder: (context, _) => _buildScaffold(displayModeController.isSenior),
     );
   }
 
@@ -519,7 +519,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         '精簡模式',
         seniorMode,
         seniorMode: seniorMode,
-        onChanged: (v) => seniorModeController.setEnabled(v),
+        onChanged: (v) => displayModeController.setMode(
+          v ? DisplayMode.senior : DisplayMode.standard,
+        ),
       ),
     ], seniorMode: seniorMode);
   }

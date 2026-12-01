@@ -4,7 +4,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/date_format.dart';
 import '../../services/event_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/utils/pick_date_time.dart';
 import '../../shared/utils/utf16_length_limit.dart';
 import '../../shared/widgets/app_back_button.dart';
@@ -164,9 +164,9 @@ class _ReminderComposeScreenState extends State<ReminderComposeScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) =>
-          _buildScaffold(context, seniorModeController.enabled),
+          _buildScaffold(context, displayModeController.isSenior),
     );
   }
 

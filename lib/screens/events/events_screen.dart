@@ -8,7 +8,7 @@ import '../../services/account_lock_controller.dart';
 import '../../services/category_service.dart';
 import '../../services/event_service.dart';
 import '../../services/notification_summary_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/user_service.dart';
 import 'event_compose_screen.dart';
 import 'widgets/event_cards.dart';
@@ -182,8 +182,8 @@ class _EventsScreenState extends State<EventsScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([seniorModeController, _pager]),
-      builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+      listenable: Listenable.merge([displayModeController, _pager]),
+      builder: (context, _) => _buildScaffold(displayModeController.isSenior),
     );
   }
 

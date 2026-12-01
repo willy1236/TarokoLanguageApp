@@ -8,7 +8,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../models/tribe_model.dart';
 import '../../models/user_model.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/utf16_length_limit.dart';
 import '../../shared/widgets/birth_date_field.dart';
@@ -198,10 +198,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             ),
             SafeArea(
               child: ListenableBuilder(
-                listenable: seniorModeController,
+                listenable: displayModeController,
                 builder: (context, _) => LayoutBuilder(
                   builder: (context, constraints) {
-                    final seniorMode = seniorModeController.enabled;
+                    final seniorMode = displayModeController.isSenior;
                     return SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
                       child: ConstrainedBox(
@@ -476,7 +476,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   }
 
   Widget _buildSeniorModeRow() {
-    final seniorMode = seniorModeController.enabled;
+    final seniorMode = displayModeController.isSenior;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.creamLight.withValues(alpha: 0.08),
@@ -507,7 +507,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 inactiveThumbColor: AppColors.fog,
                 inactiveTrackColor: AppColors.inkSoft,
                 trackOutlineColor: const WidgetStatePropertyAll(AppColors.fog),
-                onChanged: (v) => seniorModeController.setEnabled(v),
+                onChanged: (v) => displayModeController.setMode(
+                  v ? DisplayMode.senior : DisplayMode.standard,
+                ),
               ),
             ],
           ),

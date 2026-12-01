@@ -11,7 +11,7 @@ import '../../models/picked_location.dart';
 import '../../models/tribe_model.dart';
 import '../../services/category_service.dart';
 import '../../services/event_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/pick_date_time.dart';
 import '../../shared/utils/utf16_length_limit.dart';
@@ -447,9 +447,9 @@ class _EventComposeScreenState extends State<EventComposeScreen> {
     return PopScope(
       canPop: !_submitting,
       child: ListenableBuilder(
-        listenable: seniorModeController,
+        listenable: displayModeController,
         builder: (context, _) =>
-            _buildScaffold(context, seniorModeController.enabled),
+            _buildScaffold(context, displayModeController.isSenior),
       ),
     );
   }
@@ -1252,7 +1252,7 @@ class _EventComposeScreenState extends State<EventComposeScreen> {
     final input = await showDialog<String>(
       context: context,
       builder: (_) =>
-          _NewCategoryDialog(seniorMode: seniorModeController.enabled),
+          _NewCategoryDialog(seniorMode: displayModeController.isSenior),
     );
     if (input == null || !mounted) return;
     final existing = _categoryOptions

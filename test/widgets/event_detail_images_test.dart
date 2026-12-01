@@ -16,7 +16,7 @@ import 'package:flutter_application_1/screens/events/event_detail_screen.dart';
 import 'package:flutter_application_1/screens/events/widgets/event_detail_hero.dart';
 import 'package:flutter_application_1/screens/forum/widgets/forum_image_grid.dart';
 import 'package:flutter_application_1/services/account_lock_controller.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/shared/utils/pick_images.dart';
 
 import '../helpers/widget_test_helpers.dart';
@@ -361,8 +361,8 @@ void main() {
 
   testWidgets('精簡模式 320dp 寬：滿 6 張、長分類的發起人頂端不 overflow', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await seniorModeController.setEnabled(true);
-    addTearDown(() => seniorModeController.setEnabled(false));
+    await displayModeController.setMode(DisplayMode.senior);
+    addTearDown(() => displayModeController.setMode(DisplayMode.standard));
     await tester.binding.setSurfaceSize(const Size(320, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     installMockClient(

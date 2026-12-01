@@ -5,7 +5,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_density.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/shop_item.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/truku_painters.dart';
 import '../../shared/widgets/truku_widgets.dart';
 import '../../shared/widgets/mode_card.dart';
@@ -129,8 +129,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildPage(context, seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) =>
+        _buildPage(context, displayModeController.isSenior),
   );
 
   // 一般模式首頁一頁完整顯示（見 _buildFittedPage）。精簡模式字放大後可能塞不下，2x2 模式卡

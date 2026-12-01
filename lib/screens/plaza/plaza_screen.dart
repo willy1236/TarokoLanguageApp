@@ -9,7 +9,7 @@ import '../../services/event_service.dart';
 import '../../services/forum_feed_refresh_notifier.dart';
 import '../../services/forum_service.dart';
 import '../../services/notification_summary_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../forum/forum_board_view.dart';
 import '../forum/forum_compose_screen.dart';
 import '../forum/forum_detail_screen.dart';
@@ -196,8 +196,8 @@ class _PlazaScreenState extends State<PlazaScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildScaffold(displayModeController.isSenior),
   );
 
   Widget _buildScaffold(bool seniorMode) => Theme(

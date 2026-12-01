@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../services/notification_settings_service.dart';
-import '../../../services/senior_mode_controller.dart';
+import '../../../services/display_mode_controller.dart';
 import '../../../shared/widgets/async_state_view.dart';
 
 Future<void> showTribeEventPushSheet(BuildContext context) =>
@@ -77,8 +77,8 @@ class _TribeEventPushSheetState extends State<TribeEventPushSheet> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _build(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _build(displayModeController.isSenior),
   );
 
   Widget _build(bool seniorMode) {

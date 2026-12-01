@@ -7,7 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/forum_models.dart';
 import '../../services/forum_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/utils/cursor_pager.dart';
 import '../../shared/utils/pager_scroll_loader.dart';
 import '../../shared/widgets/load_more_retry.dart';
@@ -54,8 +54,8 @@ class _ForumLikedPostsListState extends State<ForumLikedPostsList> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([seniorModeController, _pager]),
-      builder: (context, _) => _buildBody(seniorModeController.enabled),
+      listenable: Listenable.merge([displayModeController, _pager]),
+      builder: (context, _) => _buildBody(displayModeController.isSenior),
     );
   }
 

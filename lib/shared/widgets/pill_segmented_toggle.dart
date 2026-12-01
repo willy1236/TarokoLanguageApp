@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 
 /// 膠囊分段切換的單一選項：中文主標題 + 英文/羅馬拼音副標題。
 class PillSegmentedItem {
@@ -40,8 +40,8 @@ class PillSegmentedToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildToggle(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildToggle(displayModeController.isSenior),
   );
 
   Widget _buildToggle(bool seniorMode) {
