@@ -226,11 +226,11 @@ void main() {
 
     testWidgets('given 任一模式 when 顯示首頁 then 圖示的 Tooltip 與 Semantics 是「切換顯示模式」', (tester) async {
       final handle = tester.ensureSemantics();
-      addTearDown(handle.dispose);
       await _pumpHome(tester, DisplayMode.standard);
 
       expect(find.byTooltip('切換顯示模式'), findsOneWidget);
       expect(find.bySemanticsLabel('切換顯示模式'), findsWidgets);
+      handle.dispose();
     });
 
     testWidgets('given 一般模式 when 按下模式圖示 then 出現一般／精簡／兒童三選一面板', (tester) async {
