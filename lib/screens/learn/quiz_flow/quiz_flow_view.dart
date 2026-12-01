@@ -431,13 +431,19 @@ class _PlayButton extends StatelessWidget {
             painter: SpeakerIconPainter(color: AppColors.ink),
           ),
           const SizedBox(width: 10),
-          Text(
-            context.modeText('播放發音', kids: '聽發音'),
-            style: AppTypography.serif(
-              fontSize: AppTypography.bodyLarge,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink,
-              letterSpacing: 1.5,
+          // 系統字級放大、螢幕又窄時，滾輪佔掉的寬度會讓文字放不下，這時縮小而不溢出。
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                context.modeText('播放發音', kids: '聽發音'),
+                style: AppTypography.serif(
+                  fontSize: AppTypography.bodyLarge,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                  letterSpacing: 1.5,
+                ),
+              ),
             ),
           ),
         ],

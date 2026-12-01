@@ -52,6 +52,9 @@ class _QuizRateWheelState extends State<QuizRateWheel> {
   void _nudge(int delta) =>
       playbackRateController.setRate(playbackRateController.rate + delta * 0.1);
 
+  /// 讀屏念的目前值，例如「目前 1.0 倍」。
+  static String _said(double rate) => '目前 ${rate.toStringAsFixed(1)} 倍';
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -62,19 +65,22 @@ class _QuizRateWheelState extends State<QuizRateWheel> {
       builder: (context, _) {
         final senior = displayModeController.isSenior;
         final rate = playbackRateController.rate;
-        final rateText = rate.toStringAsFixed(1);
+        final canIncrease = rate < PlaybackRateController.max - 0.05;
+        final canDecrease = rate > PlaybackRateController.min + 0.05;
         final label = context.modeText('語速', kids: '說話快慢');
         final height = senior ? 64.0 : 56.0;
         final itemExtent = senior ? 34.0 : 28.0;
         return Semantics(
           container: true,
           excludeSemantics: true,
-          label: context.modeText(
-            '調整語速，目前 $rateText 倍',
-            kids: '調整說話快慢，目前 $rateText 倍',
-          ),
-          onIncrease: () => _nudge(1),
-          onDecrease: () => _nudge(-1),
+          label: context.modeText('調整語速', kids: '調整說話快慢'),
+          value: _said(rate),
+          // 平台在 increase／decrease 時會直接念 increasedValue／decreasedValue，
+          // 到邊界就不提供該方向，報讀器也不會說還能調。
+          increasedValue: canIncrease ? _said(rate + 0.1) : null,
+          decreasedValue: canDecrease ? _said(rate - 0.1) : null,
+          onIncrease: canIncrease ? () => _nudge(1) : null,
+          onDecrease: canDecrease ? () => _nudge(-1) : null,
           child: Container(
             height: height,
             padding: const EdgeInsets.only(left: 12, right: 6),
