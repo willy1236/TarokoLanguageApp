@@ -60,7 +60,7 @@ void main() {
     });
   }
 
-  // 兒童模式文案較長（「跟 rudan（老人家）聊聊天」「每天學一句，先從打招呼開始」），
+  // 兒童模式文案較長（「跟 rudan 聊聊天」「每天學一句，先從打招呼開始」），
   // 版面與一般模式相同，窄螢幕也不該 overflow。
   for (final (width, height) in [
     (414.0, 1000.0),
@@ -81,7 +81,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('學族語'), findsOneWidget);
-      expect(find.text('跟 rudan（老人家）聊聊天'), findsOneWidget);
+      expect(find.text('跟 rudan 聊聊天'), findsOneWidget);
 
       final scrollable = find.byType(SingleChildScrollView);
       if (scrollable.evaluate().isNotEmpty) {

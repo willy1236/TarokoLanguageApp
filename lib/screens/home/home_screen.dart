@@ -73,7 +73,7 @@ const List<ModeData> _modes = [
 const Map<String, (String, String)> _kidsModeText = {
   'learn': ('學族語', '每天學一句，先從打招呼開始'),
   'culture': ('看影片', '聽部落的故事'),
-  'video': ('視訊聊天', '跟 rudan（老人家）聊聊天'),
+  'video': ('視訊聊天', '跟 rudan 聊聊天'),
   'plaza': ('廣場', '看看大家在做什麼'),
   'event': ('活動', '一起去部落玩'),
 };
