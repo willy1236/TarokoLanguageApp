@@ -55,14 +55,17 @@ Widget buildTestApp({
     // 與 lib/main.dart 的 MaterialApp.builder 一樣限制系統字級。
     builder: (context, child) {
       final mediaQuery = MediaQuery.of(context);
-      return MediaQuery(
-        data: mediaQuery.copyWith(
-          textScaler: AppTypography.clampTextScaler(
-            mediaQuery.textScaler,
-            seniorMode: displayModeController.isSenior,
+      return DisplayModeScope(
+        notifier: displayModeController,
+        child: MediaQuery(
+          data: mediaQuery.copyWith(
+            textScaler: AppTypography.clampTextScaler(
+              mediaQuery.textScaler,
+              seniorMode: displayModeController.isSenior,
+            ),
           ),
+          child: TestReadOnlyBannerFrame(child: child!),
         ),
-        child: TestReadOnlyBannerFrame(child: child!),
       );
     },
     initialRoute: initialRoute,

@@ -165,19 +165,22 @@ class KariTrukuApp extends StatelessWidget {
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
         final seniorMode = displayModeController.isSenior;
-        return MediaQuery(
-          data: mediaQuery.copyWith(
-            textScaler: AppTypography.clampTextScaler(
-              mediaQuery.textScaler,
-              seniorMode: seniorMode,
+        return DisplayModeScope(
+          notifier: displayModeController,
+          child: MediaQuery(
+            data: mediaQuery.copyWith(
+              textScaler: AppTypography.clampTextScaler(
+                mediaQuery.textScaler,
+                seniorMode: seniorMode,
+              ),
             ),
-          ),
-          // 全域預設的狀態列樣式放在樹的最外層：畫面上沒有任何 StatusBarScope 時
-          // （例如從深色頂端的分頁切到米白底分頁），才會落回這個預設；不放的話
-          // Flutter 不會重設，上一個畫面的圖示顏色會一直殘留。
-          child: StatusBarScope.onLight(
-            child: AppUpdatePromptLayer(
-              child: _ReadOnlyBannerFrame(child: child!),
+            // 全域預設的狀態列樣式放在樹的最外層：畫面上沒有任何 StatusBarScope 時
+            // （例如從深色頂端的分頁切到米白底分頁），才會落回這個預設；不放的話
+            // Flutter 不會重設，上一個畫面的圖示顏色會一直殘留。
+            child: StatusBarScope.onLight(
+              child: AppUpdatePromptLayer(
+                child: _ReadOnlyBannerFrame(child: child!),
+              ),
             ),
           ),
         );

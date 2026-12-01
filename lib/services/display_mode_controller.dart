@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 顯示模式：一般、精簡（放大字級與簡化版面）、兒童（沿用一般版面，文案換成口語版）。
@@ -50,3 +50,33 @@ class DisplayModeController extends ChangeNotifier {
 }
 
 final displayModeController = DisplayModeController();
+
+/// 讓 route 裡的 widget 透過 context 讀模式時自動訂閱重建。
+/// 放在 `MaterialApp.builder` 最外層，這樣 Navigator 推出的 route 也在它底下。
+class DisplayModeScope extends InheritedNotifier<DisplayModeController> {
+  const DisplayModeScope({
+    super.key,
+    required DisplayModeController super.notifier,
+    required super.child,
+  });
+}
+
+extension DisplayModeContext on BuildContext {
+  DisplayModeController get _displayMode =>
+      dependOnInheritedWidgetOfExactType<DisplayModeScope>()?.notifier ??
+      displayModeController;
+
+  bool get isKidsMode => _displayMode.isKids;
+
+  /// 兒童模式回 [kids]，其他模式回 [standard]，模式切換時呼叫端自動重建。
+  /// 只能在 `build` 期間呼叫：`initState`、欄位初始化式與 callback 要改用
+  /// [pickModeText]，`initState` 期間註冊依賴會觸發 Flutter 的 assert。
+  String modeText(String standard, {required String kids}) =>
+      isKidsMode ? kids : standard;
+}
+
+/// 不註冊依賴的讀法，文字在呼叫當下決定，之後切換模式不會更新已產生的文字。
+/// 給 `initState`、欄位初始化式、callback 與 SnackBar 使用；`build` 中用
+/// [DisplayModeContext.modeText]。
+String pickModeText(String standard, {required String kids}) =>
+    displayModeController.isKids ? kids : standard;
