@@ -1,5 +1,6 @@
 // T-05 驗收測試：作答畫面題卡上的語速滾輪。
-// 只透過畫面行為驗證：文字、Semantics（label 與 increase／decrease 動作）、
+// 只透過畫面行為驗證：文字、Semantics（label、value、increasedValue、decreasedValue 與
+// increase／decrease 動作）、
 // 以替身 QuizAudio 觀察按播放時傳入的 rate。不引用尚未存在的類別、檔案或 key；
 // 語速是全域狀態，每個測試開頭先用滾輪把它調回 1.0。
 // 文案依 docs/tickets/2026-12-01_兒童模式_文案對照.md「測驗共用流程」段。
@@ -78,27 +79,40 @@ Widget _view(QuizFlowController<String> c, QuizAudio audio) => QuizFlowView(
   onConfirm: () async => c.confirmAndNext(),
 );
 
-final _rateLabel = RegExp(r'目前 \d\.\d 倍');
+final _wheelLabel = RegExp(r'調整(語速|說話快慢)');
+final _rateValue = RegExp(r'^目前 (\d\.\d) 倍$');
 
-/// 找出帶 increase 動作的語意節點（滾輪）。找不到回 null。
+/// 找出語速滾輪的語意節點：label 是「調整…」、value 是「目前 N 倍」、帶 increase 或 decrease 動作。
+/// 找不到回 null。
 Finder? _wheel(WidgetTester tester) {
-  final candidates = find.bySemanticsLabel(_rateLabel);
+  final candidates = find.bySemanticsLabel(_wheelLabel);
   for (var i = 0; i < candidates.evaluate().length; i++) {
-    final node = tester.getSemantics(candidates.at(i));
-    if (node.getSemanticsData().hasAction(SemanticsAction.increase)) {
+    final data = tester.getSemantics(candidates.at(i)).getSemanticsData();
+    if (_rateValue.hasMatch(data.value) &&
+        (data.hasAction(SemanticsAction.increase) ||
+            data.hasAction(SemanticsAction.decrease))) {
       return candidates.at(i);
     }
   }
   return null;
 }
 
+SemanticsData _wheelData(WidgetTester tester) {
+  final wheel = _wheel(tester);
+  expect(wheel, isNotNull, reason: '畫面上找不到語速滾輪');
+  return tester.getSemantics(wheel!).getSemanticsData();
+}
+
 /// 目前滾輪的 Semantics 所報的語速。畫面上沒有滾輪時回 null。
 double? _semanticRate(WidgetTester tester) {
   final wheel = _wheel(tester);
   if (wheel == null) return null;
-  final label = tester.getSemantics(wheel).label;
-  return double.parse(RegExp(r'目前 (\d\.\d) 倍').firstMatch(label)!.group(1)!);
+  final value = tester.getSemantics(wheel).getSemanticsData().value;
+  return double.parse(_rateValue.firstMatch(value)!.group(1)!);
 }
+
+/// 一格的讀屏文字，例如 0.9 → 「目前 0.9 倍」。
+String _said(double rate) => '目前 ${rate.toStringAsFixed(1)} 倍';
 
 Future<void> _pumpWheel(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
@@ -112,9 +126,11 @@ Future<void> _step(
   int times = 1,
 ]) async {
   for (var i = 0; i < times; i++) {
-    final wheel = _wheel(tester);
-    expect(wheel, isNotNull, reason: '畫面上找不到可 ${action.name} 的語速滾輪');
-    tester.semantics.performAction(find.semantics.byAction(action), action);
+    expect(_wheel(tester), isNotNull, reason: '畫面上找不到語速滾輪');
+    // 到邊界時實作可以拿掉該方向的動作，此時什麼都不做。
+    final target = find.semantics.byAction(action);
+    if (target.evaluate().isEmpty) return;
+    tester.semantics.performAction(target, action);
     await _pumpWheel(tester);
   }
 }
@@ -215,7 +231,7 @@ void main() {
       });
 
       testWidgets(
-        'given 預設 when 顯示 then 滾輪顯示「1.0x」且 Semantics 是「${copy.semanticsPrefix}，目前 1.0 倍」',
+        'given 預設 when 顯示 then 滾輪顯示「1.0x」，Semantics label 是「${copy.semanticsPrefix}」、value 是「目前 1.0 倍」',
         (tester) async {
           await _withSemantics(tester, () async {
             await _pump(tester, mode);
@@ -224,12 +240,16 @@ void main() {
             for (final bad in ['1x', '1.00x', '1.0X', '1.0 x']) {
               expect(find.text(bad), findsNothing, reason: '格式不該是「$bad」');
             }
-            final wheel = _wheel(tester);
-            expect(wheel, isNotNull, reason: '畫面上找不到語速滾輪');
+            final data = _wheelData(tester);
+            expect(data.label, contains(copy.semanticsPrefix));
             expect(
-              tester.getSemantics(wheel!).label,
-              contains('${copy.semanticsPrefix}，目前 1.0 倍'),
+              data.label,
+              isNot(contains('目前')),
+              reason: '「目前 N 倍」要放在 value，不在 label',
             );
+            expect(data.value, _said(1.0));
+            expect(data.increasedValue, _said(1.1));
+            expect(data.decreasedValue, _said(0.9));
           });
         },
       );
@@ -289,17 +309,18 @@ void main() {
       });
 
       testWidgets(
-        'given 改值後 when 看標籤 then 數值同步為「${copy.semanticsPrefix}，目前 0.9 倍」且顯示「0.9x」',
+        'given 改值後 when 看標籤 then value 同步為「目前 0.9 倍」、increasedValue 為 1.0、decreasedValue 為 0.8，且顯示「0.9x」',
         (tester) async {
           await _withSemantics(tester, () async {
             await _pump(tester, mode);
 
             await _step(tester, SemanticsAction.decrease);
 
-            expect(
-              tester.getSemantics(_wheel(tester)!).label,
-              contains('${copy.semanticsPrefix}，目前 0.9 倍'),
-            );
+            final data = _wheelData(tester);
+            expect(data.label, contains(copy.semanticsPrefix));
+            expect(data.value, _said(0.9));
+            expect(data.increasedValue, _said(1.0));
+            expect(data.decreasedValue, _said(0.8));
             expect(find.text('0.9x'), findsWidgets);
           });
         },
@@ -311,6 +332,10 @@ void main() {
 
           await _step(tester, SemanticsAction.increase, 5);
           expect(_semanticRate(tester), closeTo(1.5, 1e-9));
+          final atMax = _wheelData(tester);
+          expect(atMax.value, _said(1.5));
+          expect(atMax.increasedValue, isEmpty, reason: '上限沒有更大的值可念');
+          expect(atMax.decreasedValue, _said(1.4));
           await _step(tester, SemanticsAction.increase, 2);
 
           expect(_semanticRate(tester), closeTo(1.5, 1e-9));
@@ -323,6 +348,10 @@ void main() {
 
           await _step(tester, SemanticsAction.decrease, 5);
           expect(_semanticRate(tester), closeTo(0.5, 1e-9));
+          final atMin = _wheelData(tester);
+          expect(atMin.value, _said(0.5));
+          expect(atMin.decreasedValue, isEmpty, reason: '下限沒有更小的值可念');
+          expect(atMin.increasedValue, _said(0.6));
           await _step(tester, SemanticsAction.decrease, 2);
 
           expect(_semanticRate(tester), closeTo(0.5, 1e-9));
@@ -426,10 +455,12 @@ void main() {
 
         expect(find.text('語速'), findsOneWidget);
         expect(find.text('說話快慢'), findsNothing);
-        expect(
-          tester.getSemantics(_wheel(tester)!).label,
-          contains('調整語速，目前 1.2 倍'),
-        );
+        final data = _wheelData(tester);
+        expect(data.label, contains('調整語速'));
+        expect(data.label, isNot(contains('說話快慢')));
+        expect(data.value, _said(1.2));
+        expect(data.increasedValue, _said(1.3));
+        expect(data.decreasedValue, _said(1.1));
       });
     });
   });
