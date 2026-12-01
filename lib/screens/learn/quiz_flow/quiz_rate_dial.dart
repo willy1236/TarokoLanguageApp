@@ -1,4 +1,5 @@
-// 題卡上的發音語速刻度轉盤：11 個刻度（0.5x～1.5x）橫向排開，金色指針固定在中間，
+// 題卡上的發音語速：播放鍵旁的小按鈕 [QuizRateButton] 顯示目前值，點了從下方彈出
+// 面板，面板裡是刻度轉盤 [QuizRateDial]。轉盤：11 個刻度（0.5x～1.5x）橫向排開，金色指針固定在中間，
 // 左右滑動讓刻度移動、放開吸附到最近的 0.1 格點，也可直接點刻度，或用
 // TalkBack／VoiceOver 的 increase／decrease 逐格調整。選中值存在全域的
 // [playbackRateController]。往左滑＝較大的刻度來到指針下＝加快。
@@ -8,6 +9,108 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../services/display_mode_controller.dart';
 import '../../../services/playback_rate_controller.dart';
+import '../../../shared/widgets/pressable.dart';
+
+/// 播放鍵旁的語速小按鈕，顯示目前值（例如「1.0x」），點了彈出 [QuizRateDial] 面板。
+/// 面板開在呼叫端 context 的 Navigator 上，所以要放在 `MaterialApp.builder` 之下，
+/// 面板內容才吃得到 `DisplayModeScope`。按鈕離開畫面（換成載入中、答題結束）時
+/// 面板跟著收起，不留下一個沒有題卡的轉盤。
+class QuizRateButton extends StatefulWidget {
+  const QuizRateButton({super.key});
+
+  @override
+  State<QuizRateButton> createState() => _QuizRateButtonState();
+}
+
+class _QuizRateButtonState extends State<QuizRateButton> {
+  NavigatorState? _navigator;
+  ModalBottomSheetRoute<void>? _route;
+
+  void _openSheet() {
+    final navigator = Navigator.of(context);
+    final route = ModalBottomSheetRoute<void>(
+      builder: (_) => const SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 24, 20, 20),
+          child: QuizRateDial(),
+        ),
+      ),
+      backgroundColor: AppColors.ink,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      isScrollControlled: false,
+      capturedThemes: InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      ),
+      barrierLabel: MaterialLocalizations.of(context).scrimLabel,
+    );
+    _navigator = navigator;
+    _route = route;
+    navigator.push(route);
+  }
+
+  @override
+  void dispose() {
+    final navigator = _navigator;
+    final route = _route;
+    if (navigator != null && route != null && route.isActive) {
+      // dispose 時 Navigator 可能正在重建樹，延到這一幀之後再移除。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive && navigator.mounted) navigator.removeRoute(route);
+      });
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        playbackRateController,
+        displayModeController,
+      ]),
+      builder: (context, _) {
+        final senior = displayModeController.isSenior;
+        final rate = playbackRateController.rate;
+        final open = _openSheet;
+        return Semantics(
+          button: true,
+          excludeSemantics: true,
+          label: context.modeText('調整語速', kids: '調整說話快慢'),
+          value: _QuizRateDialState._said(rate),
+          onTap: open,
+          child: Pressable(
+            onTap: open,
+            child: Container(
+              height: 56,
+              constraints: const BoxConstraints(minWidth: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.creamLight.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.gold),
+              ),
+              child: Text(
+                '${rate.toStringAsFixed(1)}x',
+                style: AppTypography.serif(
+                  fontSize: AppTypography.size(
+                    AppTypography.bodyLarge,
+                    seniorMode: senior,
+                  ),
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.gold,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
 class QuizRateDial extends StatefulWidget {
   const QuizRateDial({super.key});

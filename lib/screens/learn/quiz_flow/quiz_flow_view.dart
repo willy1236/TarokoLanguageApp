@@ -1,4 +1,4 @@
-// 四支測驗畫面共用的版面：進度條、單元標籤、深色題卡（題幹＋播放與語速刻度轉盤）、
+// 四支測驗畫面共用的版面：進度條、單元標籤、深色題卡（題幹＋播放鍵與語速小按鈕）、
 // 選項、下一題按鈕與錯誤畫面。畫面差異只剩標籤文字、題卡說明與錯誤文案，
 // 由 [QuizFlowView] 的參數帶入。
 
@@ -305,7 +305,7 @@ class QuizUnitLabel extends StatelessWidget {
 }
 
 /// 深色題卡：有題幹就顯示題幹，聽力題（無題幹）留同高度空白；
-/// 有音檔才顯示播放鍵與語速刻度轉盤。
+/// 有音檔才顯示播放鍵與語速小按鈕。
 class _QuestionCard extends StatelessWidget {
   final String caption;
   final QuizFlowQuestion question;
@@ -392,9 +392,13 @@ class _QuestionCard extends StatelessWidget {
                   ),
                 if (question.audioUrl != null) ...[
                   if (prompt != null) const SizedBox(height: 20),
-                  _PlayButton(onTap: onPlay),
-                  const SizedBox(height: 12),
-                  const QuizRateDial(),
+                  Row(
+                    children: [
+                      Expanded(child: _PlayButton(onTap: onPlay)),
+                      const SizedBox(width: 10),
+                      const QuizRateButton(),
+                    ],
+                  ),
                 ],
               ],
             ),
@@ -427,7 +431,7 @@ class _PlayButton extends StatelessWidget {
             painter: SpeakerIconPainter(color: AppColors.ink),
           ),
           const SizedBox(width: 10),
-          // 系統字級放大、螢幕又窄時，轉盤區塊放大後文字會放不下，這時縮小而不溢出。
+          // 系統字級放大、螢幕又窄時，文字會放不下，這時縮小而不溢出。
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
