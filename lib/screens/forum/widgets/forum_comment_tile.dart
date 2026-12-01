@@ -10,7 +10,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../models/forum_models.dart';
 import '../../../models/shop_item.dart';
-import '../../../services/senior_mode_controller.dart';
+import '../../../services/display_mode_controller.dart';
 import '../../../shared/widgets/user_avatar.dart';
 import '../../friends/public_profile_screen.dart';
 import '../../../core/utils/date_format.dart';
@@ -49,9 +49,9 @@ class ForumCommentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) {
-        final seniorMode = seniorModeController.enabled;
+        final seniorMode = displayModeController.isSenior;
         if (comment.isDeleted) return _deletedPlaceholder(seniorMode);
         return _tile(seniorMode);
       },

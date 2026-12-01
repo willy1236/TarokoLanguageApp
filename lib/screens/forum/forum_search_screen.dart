@@ -11,7 +11,7 @@ import '../../core/constants/app_typography.dart';
 import '../../models/forum_models.dart';
 import '../../models/tribe_model.dart';
 import '../../services/forum_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/search_assist_service.dart';
 import '../../shared/widgets/module_search_bar.dart';
 import '../../shared/widgets/search_suggestions.dart';
@@ -76,10 +76,10 @@ class _ForumSearchScreenState extends State<ForumSearchScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
+    listenable: displayModeController,
     builder: (context, _) => Theme(
       data: forumTheme(context),
-      child: _buildScaffold(context, seniorModeController.enabled),
+      child: _buildScaffold(context, displayModeController.isSenior),
     ),
   );
 

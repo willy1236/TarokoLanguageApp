@@ -13,7 +13,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/data_source_models.dart';
 import '../../services/data_source_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/truku_painters.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/status_bar_scope.dart';
@@ -23,9 +23,9 @@ class AboutAppScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
+    listenable: displayModeController,
     builder: (context, _) =>
-        _buildScaffold(context, seniorModeController.enabled),
+        _buildScaffold(context, displayModeController.isSenior),
   );
 
   Widget _buildScaffold(BuildContext context, bool seniorMode) {

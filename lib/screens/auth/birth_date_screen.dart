@@ -10,7 +10,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
 import '../../models/user_model.dart';
 import '../../services/fcm_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/session_service.dart';
 import '../../services/terms_service.dart';
 import '../../services/user_service.dart';
@@ -136,7 +136,7 @@ class _BirthDateScreenState extends State<BirthDateScreen> {
               ),
               SafeArea(
                 child: ListenableBuilder(
-                  listenable: seniorModeController,
+                  listenable: displayModeController,
                   builder: (context, _) => LayoutBuilder(
                     builder: (context, constraints) => SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
@@ -144,7 +144,7 @@ class _BirthDateScreenState extends State<BirthDateScreen> {
                         constraints: BoxConstraints(
                           minHeight: constraints.maxHeight - 64, // 扣掉上下 padding
                         ),
-                        child: _buildForm(seniorModeController.enabled),
+                        child: _buildForm(displayModeController.isSenior),
                       ),
                     ),
                   ),

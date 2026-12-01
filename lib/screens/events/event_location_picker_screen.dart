@@ -10,7 +10,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/picked_location.dart';
 import '../../services/places_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/app_back_button.dart';
 
 class EventLocationPickerScreen extends StatefulWidget {
@@ -246,8 +246,8 @@ class _EventLocationPickerScreenState extends State<EventLocationPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
-      builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+      listenable: displayModeController,
+      builder: (context, _) => _buildScaffold(displayModeController.isSenior),
     );
   }
 
