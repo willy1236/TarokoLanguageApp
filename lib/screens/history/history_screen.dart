@@ -312,13 +312,14 @@ class _HistoryRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  // 兒童模式右側分數字串較長，左欄變窄時徽章要能換行。
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
                     children: [
                       _badge(record.typeLabel, AppColors.primary),
-                      if (record.modeLabel != null) ...[
-                        const SizedBox(width: 6),
+                      if (record.modeLabel != null)
                         _badge(record.modeLabel!, AppColors.moss),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 6),
