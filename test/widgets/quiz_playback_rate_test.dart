@@ -1,8 +1,12 @@
-// T-05 驗收測試：作答畫面題卡上的語速滾輪。
+// T-05 驗收測試：作答畫面題卡上的語速刻度轉盤（使用者實機檢視後由垂直轉盤改成橫向刻度轉盤）。
+// 版面：播放鍵獨佔一列；其下一整列寬的轉盤，上方一行左側標籤、右側目前值「1.0x」，
+// 中間是 11 個刻度（0.5～1.5，每格 0.1），金色指針固定在中間，刻度下方左「慢」右「快」。
+// 滑動方向：往左滑＝刻度往左移＝右側較大的刻度來到指針下＝語速變大（加快）；
+// 往右滑＝語速變小（放慢）；放開時吸附到最近刻度；點刻度可直接選該值（點指針右側選較大值、左側選較小值）。
 // 只透過畫面行為驗證：文字、Semantics（label、value、increasedValue、decreasedValue 與
 // increase／decrease 動作）、
 // 以替身 QuizAudio 觀察按播放時傳入的 rate。不引用尚未存在的類別、檔案或 key；
-// 語速是全域狀態，每個測試開頭先用滾輪把它調回 1.0。
+// 語速是全域狀態，每個測試開頭先用轉盤把它調回 1.0。
 // 文案依 docs/tickets/2026-12-01_兒童模式_文案對照.md「測驗共用流程」段。
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -80,9 +84,30 @@ Widget _view(QuizFlowController<String> c, QuizAudio audio) => QuizFlowView(
 );
 
 final _wheelLabel = RegExp(r'調整(語速|說話快慢)');
+
+/// 畫面上形如「1.0x」的語速數字，轉盤只該顯示指針上方那一個。
+int _rateTextCount(WidgetTester tester) => find
+    .byWidgetPredicate(
+      (w) => w is Text && RegExp(r'^\d\.\dx$').hasMatch(w.data ?? ''),
+    )
+    .evaluate()
+    .length;
+
+/// 刻度列的中心：x 取「慢」「快」小字的中點（也就是指針所在），
+/// y 取標籤列與「慢」「快」小字之間（刻度列在這兩者之間）。
+Offset _dialCenter(WidgetTester tester, DisplayMode mode) {
+  for (final text in [_copy(mode).label, '慢', '快']) {
+    expect(find.text(text), findsOneWidget, reason: '畫面上找不到轉盤的「$text」');
+  }
+  final label = tester.getCenter(find.text(_copy(mode).label));
+  final slow = tester.getCenter(find.text('慢'));
+  final fast = tester.getCenter(find.text('快'));
+  return Offset((slow.dx + fast.dx) / 2, (label.dy + slow.dy) / 2);
+}
+
 final _rateValue = RegExp(r'^目前 (\d\.\d) 倍$');
 
-/// 找出語速滾輪的語意節點：label 是「調整…」、value 是「目前 N 倍」、帶 increase 或 decrease 動作。
+/// 找出語速轉盤的語意節點：label 是「調整…」、value 是「目前 N 倍」、帶 increase 或 decrease 動作。
 /// 找不到回 null。
 Finder? _wheel(WidgetTester tester) {
   final candidates = find.bySemanticsLabel(_wheelLabel);
@@ -99,11 +124,11 @@ Finder? _wheel(WidgetTester tester) {
 
 SemanticsData _wheelData(WidgetTester tester) {
   final wheel = _wheel(tester);
-  expect(wheel, isNotNull, reason: '畫面上找不到語速滾輪');
+  expect(wheel, isNotNull, reason: '畫面上找不到語速轉盤');
   return tester.getSemantics(wheel!).getSemanticsData();
 }
 
-/// 目前滾輪的 Semantics 所報的語速。畫面上沒有滾輪時回 null。
+/// 目前轉盤的 Semantics 所報的語速。畫面上沒有轉盤時回 null。
 double? _semanticRate(WidgetTester tester) {
   final wheel = _wheel(tester);
   if (wheel == null) return null;
@@ -126,7 +151,7 @@ Future<void> _step(
   int times = 1,
 ]) async {
   for (var i = 0; i < times; i++) {
-    expect(_wheel(tester), isNotNull, reason: '畫面上找不到語速滾輪');
+    expect(_wheel(tester), isNotNull, reason: '畫面上找不到語速轉盤');
     // 到邊界時實作可以拿掉該方向的動作，此時什麼都不做。
     final target = find.semantics.byAction(action);
     if (target.evaluate().isEmpty) return;
@@ -135,7 +160,7 @@ Future<void> _step(
   }
 }
 
-/// 全域語速會跨測試保留，開頭先調回 1.0；沒有滾輪時什麼都不做。
+/// 全域語速會跨測試保留，開頭先調回 1.0；沒有轉盤時什麼都不做。
 Future<void> _resetRate(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
     final rate = _semanticRate(tester);
@@ -218,7 +243,7 @@ void main() {
         });
       });
 
-      testWidgets('given 作答中 when 顯示題卡 then 滾輪標籤是「${copy.label}」', (
+      testWidgets('given 作答中 when 顯示題卡 then 轉盤標籤是「${copy.label}」', (
         tester,
       ) async {
         await _withSemantics(tester, () async {
@@ -231,12 +256,13 @@ void main() {
       });
 
       testWidgets(
-        'given 預設 when 顯示 then 滾輪顯示「1.0x」，Semantics label 是「${copy.semanticsPrefix}」、value 是「目前 1.0 倍」',
+        'given 預設 when 顯示 then 轉盤顯示「1.0x」，Semantics label 是「${copy.semanticsPrefix}」、value 是「目前 1.0 倍」',
         (tester) async {
           await _withSemantics(tester, () async {
             await _pump(tester, mode);
 
-            expect(find.text('1.0x'), findsWidgets);
+            expect(find.text('1.0x'), findsOneWidget);
+            expect(_rateTextCount(tester), 1, reason: '只顯示指針上方那一個語速數字，不顯示相鄰值');
             for (final bad in ['1x', '1.00x', '1.0X', '1.0 x']) {
               expect(find.text(bad), findsNothing, reason: '格式不該是「$bad」');
             }
@@ -254,14 +280,14 @@ void main() {
         },
       );
 
-      testWidgets('given 滾輪 when 讀 Semantics then 同時提供 increase 與 decrease', (
+      testWidgets('given 轉盤 when 讀 Semantics then 同時提供 increase 與 decrease', (
         tester,
       ) async {
         await _withSemantics(tester, () async {
           await _pump(tester, mode);
 
           final wheel = _wheel(tester);
-          expect(wheel, isNotNull, reason: '畫面上找不到可 increase 的語速滾輪');
+          expect(wheel, isNotNull, reason: '畫面上找不到可 increase 的語速轉盤');
           final data = tester.getSemantics(wheel!).getSemanticsData();
           expect(data.hasAction(SemanticsAction.increase), isTrue);
           expect(data.hasAction(SemanticsAction.decrease), isTrue);
@@ -280,7 +306,7 @@ void main() {
         });
       });
 
-      testWidgets('given 滾輪 increase 兩次 when 按播放 then 以 1.2 倍播放', (
+      testWidgets('given 轉盤 increase 兩次 when 按播放 then 以 1.2 倍播放', (
         tester,
       ) async {
         await _withSemantics(tester, () async {
@@ -294,7 +320,7 @@ void main() {
         });
       });
 
-      testWidgets('given 滾輪 decrease 三次 when 按播放 then 以 0.7 倍播放', (
+      testWidgets('given 轉盤 decrease 三次 when 按播放 then 以 0.7 倍播放', (
         tester,
       ) async {
         await _withSemantics(tester, () async {
@@ -321,7 +347,8 @@ void main() {
             expect(data.value, _said(0.9));
             expect(data.increasedValue, _said(1.0));
             expect(data.decreasedValue, _said(0.8));
-            expect(find.text('0.9x'), findsWidgets);
+            expect(find.text('0.9x'), findsOneWidget);
+            expect(_rateTextCount(tester), 1, reason: '只顯示指針上方那一個語速數字，不顯示相鄰值');
           });
         },
       );
@@ -358,7 +385,7 @@ void main() {
         });
       });
 
-      testWidgets('given 調成 0.7 when 換到下一題 then 滾輪仍是 0.7，按播放用 0.7', (
+      testWidgets('given 調成 0.7 when 換到下一題 then 轉盤仍是 0.7，按播放用 0.7', (
         tester,
       ) async {
         await _withSemantics(tester, () async {
@@ -378,7 +405,7 @@ void main() {
         });
       });
 
-      testWidgets('given 調成 1.3 when 離開作答畫面再重新進入 then 滾輪仍是 1.3', (
+      testWidgets('given 調成 1.3 when 離開作答畫面再重新進入 then 轉盤仍是 1.3', (
         tester,
       ) async {
         await _withSemantics(tester, () async {
@@ -400,45 +427,208 @@ void main() {
     });
   }
 
-  group('滑動滾輪', () {
-    testWidgets('given 預設 1.0 when 往上滑 then 選中的語速即時改變且仍在 0.5～1.5', (
-      tester,
-    ) async {
-      await _withSemantics(tester, () async {
-        final audio = await _pump(tester, DisplayMode.standard);
-        final wheel = _wheel(tester);
-        expect(wheel, isNotNull, reason: '畫面上找不到語速滾輪');
+  group('橫向轉盤', () {
+    for (final mode in _modes) {
+      group('${mode.name} 模式', () {
+        testWidgets('given 預設 1.0 when 往左大幅滑動 then 加快到上限 1.5，按播放用 1.5', (
+          tester,
+        ) async {
+          await _withSemantics(tester, () async {
+            final audio = await _pump(tester, mode);
 
-        await tester.drag(wheel!, const Offset(0, -60));
-        await _pumpWheel(tester);
+            await tester.dragFrom(
+              _dialCenter(tester, mode),
+              const Offset(-600, 0),
+            );
+            await _pumpWheel(tester);
 
-        final rate = _semanticRate(tester)!;
-        expect(rate, isNot(closeTo(1.0, 1e-9)), reason: '滑動後語速應該改變');
-        expect(rate, inInclusiveRange(0.5, 1.5));
-        expect(
-          (rate * 10 - (rate * 10).roundToDouble()).abs(),
-          lessThan(1e-6),
-          reason: '應停在 0.1 的格點上',
+            expect(_semanticRate(tester), closeTo(1.5, 1e-9));
+            expect(find.text('1.5x'), findsOneWidget);
+            await _tapPlay(tester, mode);
+            expect(audio.plays.single.rate, closeTo(1.5, 1e-9));
+          });
+        });
+
+        testWidgets('given 預設 1.0 when 往右大幅滑動 then 放慢到下限 0.5，按播放用 0.5', (
+          tester,
+        ) async {
+          await _withSemantics(tester, () async {
+            final audio = await _pump(tester, mode);
+
+            await tester.dragFrom(
+              _dialCenter(tester, mode),
+              const Offset(600, 0),
+            );
+            await _pumpWheel(tester);
+
+            expect(_semanticRate(tester), closeTo(0.5, 1e-9));
+            expect(find.text('0.5x'), findsOneWidget);
+            await _tapPlay(tester, mode);
+            expect(audio.plays.single.rate, closeTo(0.5, 1e-9));
+          });
+        });
+
+        testWidgets(
+          'given 預設 1.0 when 往左小幅滑動後放開 then 吸附在 0.1 的格點、比 1.0 大、且顯示與 Semantics 一致',
+          (tester) async {
+            await _withSemantics(tester, () async {
+              await _pump(tester, mode);
+
+              await tester.dragFrom(
+                _dialCenter(tester, mode),
+                const Offset(-45, 0),
+              );
+              await _pumpWheel(tester);
+
+              final rate = _semanticRate(tester)!;
+              expect(rate, greaterThan(1.0), reason: '往左滑應該加快');
+              expect(rate, lessThanOrEqualTo(1.5));
+              expect(
+                (rate * 10 - (rate * 10).roundToDouble()).abs(),
+                lessThan(1e-6),
+                reason: '放開後應吸附在 0.1 的格點',
+              );
+              expect(find.text('${rate.toStringAsFixed(1)}x'), findsOneWidget);
+              expect(_rateTextCount(tester), 1);
+            });
+          },
         );
-        await _tapPlay(tester, DisplayMode.standard);
-        expect(audio.plays.single.rate, closeTo(rate, 1e-9));
+
+        testWidgets('given 預設 1.0 when 往右小幅滑動後放開 then 吸附在格點且比 1.0 小', (
+          tester,
+        ) async {
+          await _withSemantics(tester, () async {
+            await _pump(tester, mode);
+
+            await tester.dragFrom(
+              _dialCenter(tester, mode),
+              const Offset(45, 0),
+            );
+            await _pumpWheel(tester);
+
+            final rate = _semanticRate(tester)!;
+            expect(rate, lessThan(1.0), reason: '往右滑應該放慢');
+            expect(rate, greaterThanOrEqualTo(0.5));
+            expect(
+              (rate * 10 - (rate * 10).roundToDouble()).abs(),
+              lessThan(1e-6),
+            );
+          });
+        });
+
+        testWidgets('given 往左滑到底 when 往右大幅滑回 then 回到下限，來回都停在範圍內', (
+          tester,
+        ) async {
+          await _withSemantics(tester, () async {
+            await _pump(tester, mode);
+            final center = _dialCenter(tester, mode);
+
+            await tester.dragFrom(center, const Offset(-600, 0));
+            await _pumpWheel(tester);
+            expect(_semanticRate(tester), closeTo(1.5, 1e-9));
+            await tester.dragFrom(center, const Offset(600, 0));
+            await _pumpWheel(tester);
+
+            expect(_semanticRate(tester), closeTo(0.5, 1e-9));
+          });
+        });
+
+        testWidgets('given 預設 1.0 when 點指針右側的刻度 then 直接選到較大的值', (tester) async {
+          await _withSemantics(tester, () async {
+            final audio = await _pump(tester, mode);
+
+            await tester.tapAt(_dialCenter(tester, mode) + const Offset(60, 0));
+            await _pumpWheel(tester);
+
+            final rate = _semanticRate(tester)!;
+            expect(rate, greaterThan(1.0));
+            expect(rate, lessThanOrEqualTo(1.5));
+            expect(
+              (rate * 10 - (rate * 10).roundToDouble()).abs(),
+              lessThan(1e-6),
+              reason: '點刻度應該選到格點上的值',
+            );
+            await _tapPlay(tester, mode);
+            expect(audio.plays.single.rate, closeTo(rate, 1e-9));
+          });
+        });
+
+        testWidgets('given 預設 1.0 when 點指針左側的刻度 then 直接選到較小的值', (tester) async {
+          await _withSemantics(tester, () async {
+            await _pump(tester, mode);
+
+            await tester.tapAt(_dialCenter(tester, mode) - const Offset(60, 0));
+            await _pumpWheel(tester);
+
+            final rate = _semanticRate(tester)!;
+            expect(rate, lessThan(1.0));
+            expect(rate, greaterThanOrEqualTo(0.5));
+          });
+        });
+
+        testWidgets('given 點越遠的刻度 when 比較 then 離指針越遠選到的值越極端', (tester) async {
+          await _withSemantics(tester, () async {
+            await _pump(tester, mode);
+            final center = _dialCenter(tester, mode);
+
+            await tester.tapAt(center + const Offset(40, 0));
+            await _pumpWheel(tester);
+            final near = _semanticRate(tester)!;
+            await _resetRate(tester);
+            await tester.tapAt(center + const Offset(120, 0));
+            await _pumpWheel(tester);
+            final far = _semanticRate(tester)!;
+
+            expect(near, greaterThan(1.0));
+            expect(far, greaterThanOrEqualTo(near));
+          });
+        });
+
+        testWidgets('given 作答中 when 看版面 then 播放鍵獨佔一列、其下是轉盤，且只有一個語速數字', (
+          tester,
+        ) async {
+          await _withSemantics(tester, () async {
+            await _pump(tester, mode);
+            final copy = _copy(mode);
+            for (final text in [copy.playLabel, copy.label, '1.0x', '慢', '快']) {
+              expect(find.text(text), findsOneWidget, reason: '畫面上找不到「$text」');
+            }
+
+            final play = tester.getRect(find.text(copy.playLabel));
+            final label = tester.getRect(find.text(copy.label));
+            final value = tester.getRect(find.text('1.0x'));
+            final slow = tester.getRect(find.text('慢'));
+            final fast = tester.getRect(find.text('快'));
+
+            expect(
+              label.top,
+              greaterThan(play.bottom),
+              reason: '轉盤的標籤列在播放鍵下方，兩者不同一列',
+            );
+            expect(value.top, greaterThan(play.bottom));
+            expect(
+              (value.center.dy - label.center.dy).abs(),
+              lessThan(label.height),
+              reason: '標籤與目前值同一行',
+            );
+            expect(value.left, greaterThan(label.right), reason: '標籤在左、目前值在右');
+            expect(slow.top, greaterThan(label.bottom), reason: '「慢」「快」在刻度下方');
+            expect(fast.top, greaterThan(label.bottom));
+            expect(slow.center.dx, lessThan(fast.center.dx), reason: '左慢右快');
+            expect(_rateTextCount(tester), 1);
+          });
+        });
+
+        testWidgets('given 作答中 when 看刻度下方 then 有「慢」「快」小字，各一個', (tester) async {
+          await _withSemantics(tester, () async {
+            await _pump(tester, mode);
+
+            expect(find.text('慢'), findsOneWidget);
+            expect(find.text('快'), findsOneWidget);
+          });
+        });
       });
-    });
-
-    testWidgets('given 往上滑改值 when 往下滑同樣距離 then 回到 1.0', (tester) async {
-      await _withSemantics(tester, () async {
-        await _pump(tester, DisplayMode.standard);
-        final wheel = _wheel(tester);
-        expect(wheel, isNotNull, reason: '畫面上找不到語速滾輪');
-
-        await tester.drag(wheel!, const Offset(0, -60));
-        await _pumpWheel(tester);
-        await tester.drag(wheel, const Offset(0, 60));
-        await _pumpWheel(tester);
-
-        expect(_semanticRate(tester), closeTo(1.0, 1e-9));
-      });
-    });
+    }
   });
 
   group('模式切換', () {
@@ -466,11 +656,11 @@ void main() {
   });
 
   group('精簡模式尺寸', () {
-    testWidgets('given 精簡模式 when 量滾輪 then 觸控高度至少 48', (tester) async {
+    testWidgets('given 精簡模式 when 量轉盤 then 觸控高度至少 48', (tester) async {
       await _withSemantics(tester, () async {
         await _pump(tester, DisplayMode.senior);
         final wheel = _wheel(tester);
-        expect(wheel, isNotNull, reason: '畫面上找不到語速滾輪');
+        expect(wheel, isNotNull, reason: '畫面上找不到語速轉盤');
 
         expect(tester.getSize(wheel!).height, greaterThanOrEqualTo(48));
       });
@@ -499,24 +689,39 @@ void main() {
 
   group('360dp 寬不溢出', () {
     for (final mode in _modes) {
-      testWidgets('given ${mode.name} 模式 when 360dp 寬顯示作答畫面並改值 then 不溢出', (
-        tester,
-      ) async {
-        await _withSemantics(tester, () async {
-          await _pump(tester, mode, size: const Size(360, 640));
-          expect(
-            find.text(_copy(mode).label),
-            findsOneWidget,
-            reason: '確認滾輪標籤在畫面上',
-          );
-          expect(tester.takeException(), isNull);
+      for (final scale in [1.0, 1.5]) {
+        testWidgets(
+          'given ${mode.name} 模式、系統字級 $scale when 360dp 寬顯示作答畫面並改值 then 不溢出',
+          (tester) async {
+            await _withSemantics(tester, () async {
+              tester.platformDispatcher.textScaleFactorTestValue = scale;
+              addTearDown(
+                tester.platformDispatcher.clearTextScaleFactorTestValue,
+              );
+              await _pump(tester, mode, size: const Size(360, 640));
+              expect(
+                find.text(_copy(mode).label),
+                findsOneWidget,
+                reason: '確認轉盤標籤在畫面上',
+              );
+              expect(find.text('慢'), findsOneWidget);
+              expect(find.text('快'), findsOneWidget);
+              expect(tester.takeException(), isNull);
 
-          await _step(tester, SemanticsAction.increase, 5);
-          expect(tester.takeException(), isNull);
-          await _step(tester, SemanticsAction.decrease, 10);
-          expect(tester.takeException(), isNull);
-        });
-      });
+              await _step(tester, SemanticsAction.increase, 5);
+              expect(tester.takeException(), isNull);
+              await _step(tester, SemanticsAction.decrease, 10);
+              expect(tester.takeException(), isNull);
+              await tester.dragFrom(
+                _dialCenter(tester, mode),
+                const Offset(-300, 0),
+              );
+              await _pumpWheel(tester);
+              expect(tester.takeException(), isNull);
+            });
+          },
+        );
+      }
     }
   });
 }
