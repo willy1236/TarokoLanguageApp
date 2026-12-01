@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/network/api_client.dart';
 import '../../models/listening_models.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/listening_service.dart';
 import '../../shared/widgets/app_toast.dart';
 import 'listening_correction_screen.dart';
@@ -12,19 +13,23 @@ import 'quiz_flow/quiz_flow_view.dart';
 
 /// 已知的聽力測驗模組專屬錯誤碼 → 繁中提示文字
 /// 規格參考：說明文件/API/聽力測驗.md §0 模組專屬錯誤碼
+///
+/// 由 [QuizFlowView] 與 SnackBar 在 build 以外呼叫，所以用 [pickModeText]。
+const _kidsSessionError = '這次練習出了問題，重新開始一次吧';
+
 String? _listeningErrorMessage(Object? e) {
   if (e is! ApiException) return null;
   switch (e.code) {
     case 'ANSWER_COUNT_MISMATCH':
-      return '作答題數不完整，請重新確認每一題都已作答';
+      return pickModeText('作答題數不完整，請重新確認每一題都已作答', kids: '還有題目沒有答喔');
     case 'QUESTION_ID_NOT_FOUND':
-      return '題目不屬於此次測驗，請重新開始測驗';
+      return pickModeText('題目不屬於此次測驗，請重新開始測驗', kids: _kidsSessionError);
     case 'INVALID_MODE':
-      return '測驗模式錯誤，請重新選擇模式';
+      return pickModeText('測驗模式錯誤，請重新選擇模式', kids: _kidsSessionError);
     case 'SESSION_NOT_FOUND':
-      return '找不到測驗紀錄，請重新開始測驗';
+      return pickModeText('找不到測驗紀錄，請重新開始測驗', kids: _kidsSessionError);
     case 'SESSION_ALREADY_COMPLETED':
-      return '此測驗已完成，請重新開始新的測驗';
+      return pickModeText('此測驗已完成，請重新開始新的測驗', kids: _kidsSessionError);
     default:
       return null;
   }
@@ -68,10 +73,13 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
               selectedOptionId: a.optionId,
             ),
         ]),
-    emptyMessage: '此級別目前沒有可用的聽力題目，請稍後再試',
+    emptyMessage: pickModeText(
+      '此級別目前沒有可用的聽力題目，請稍後再試',
+      kids: '這一關還沒有題目，等一下再來看看',
+    ),
     confirmConflict: (oldLevel, wantedLevel) => showQuizConflictDialog(
       context,
-      title: '有未完成的聽力測驗',
+      title: pickModeText('有未完成的聽力測驗', kids: '你有還沒做完的聽力練習'),
       subject: '聽力測驗',
       oldLevel: oldLevel,
       wantedLevel: wantedLevel,
@@ -86,9 +94,13 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
       if (!mounted) return;
       final message =
           _listeningErrorMessage(e) ??
-          apiErrorMessage(e, fallback: '儲存答案失敗，請稍後再試');
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+          apiErrorMessage(
+            e,
+            fallback: pickModeText('儲存答案失敗，請稍後再試', kids: '答案沒有存起來，等一下再試試'),
+          );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     },
   );
 
@@ -134,8 +146,11 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
         controller: _flow,
         audio: _audio,
         unitCaption: 'LISTENING · ${_displayLevel.toUpperCase()}',
-        unitTitle: '聽力測驗 · $_displayLevel',
-        cardCaption: '聆聽 · 選出正確答案',
+        unitTitle: context.modeText(
+          '聽力測驗 · $_displayLevel',
+          kids: '聽力練習 · $_displayLevel',
+        ),
+        cardCaption: context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
         onRetry: _load,
         onConfirm: _confirm,
         errorMessageOf: _listeningErrorMessage,
