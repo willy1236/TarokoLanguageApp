@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_application_1/core/constants/app_typography.dart';
 import 'package:flutter_application_1/screens/home/home_screen.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 
 void main() {
   group('AppTypography.clampTextScaler', () {
@@ -29,7 +29,7 @@ void main() {
 
   group('首頁在矮畫面', () {
     Future<void> pumpHome(WidgetTester tester, double textScale) async {
-      await seniorModeController.setEnabled(false);
+      await displayModeController.setMode(DisplayMode.standard);
       tester.view.physicalSize = const Size(414, 600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);

@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/truku_painters.dart';
 import '../../../shared/widgets/truku_widgets.dart';
 import '../../../core/constants/app_typography.dart';
+import '../../../services/display_mode_controller.dart';
 import '../../../shared/widgets/pressable.dart';
 
 class LearnPlacementOptionTile extends StatelessWidget {
@@ -50,7 +51,7 @@ class LearnPlacementOptionTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    done ? '已完成' : subtitle,
+                    done ? context.modeText('已完成', kids: '完成了') : subtitle,
                     style: AppTypography.bodyStyle(color: AppColors.inkMuted),
                   ),
                 ],
@@ -112,7 +113,10 @@ class LearnVocabQuizCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'SLHAYAN · 單字測驗',
+                      context.modeText(
+                        'SLHAYAN · 單字測驗',
+                        kids: 'SLHAYAN · 單字練習',
+                      ),
                       style: AppTypography.latin(
                         fontSize: AppTypography.caption,
                         fontStyle: FontStyle.italic,
@@ -122,7 +126,7 @@ class LearnVocabQuizCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '單字測驗',
+                      context.modeText('單字測驗', kids: '單字練習'),
                       style: AppTypography.serif(
                         fontSize: AppTypography.headline,
                         fontWeight: FontWeight.w600,
@@ -131,7 +135,10 @@ class LearnVocabQuizCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '選級別，測驗詞彙\n單字卡跟讀．答題挑戰',
+                      context.modeText(
+                        '選級別，測驗詞彙\n單字卡跟讀．答題挑戰',
+                        kids: '選一個關卡\n看單字卡、跟著念、來答題',
+                      ),
                       style: AppTypography.sans(
                         fontSize: AppTypography.body,
                         height: 1.5,
@@ -197,7 +204,7 @@ class LearnListeningQuizCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ENDAAN · 聽力測驗',
+                      context.modeText('ENDAAN · 聽力測驗', kids: 'ENDAAN · 聽力練習'),
                       style: AppTypography.latin(
                         fontSize: AppTypography.caption,
                         fontStyle: FontStyle.italic,
@@ -207,7 +214,7 @@ class LearnListeningQuizCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '聽力測驗',
+                      context.modeText('聽力測驗', kids: '聽力練習'),
                       style: AppTypography.serif(
                         fontSize: AppTypography.headline,
                         fontWeight: FontWeight.w600,
@@ -216,7 +223,10 @@ class LearnListeningQuizCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '聽發音，選出正確答案\n練耳朵．練反應',
+                      context.modeText(
+                        '聽發音，選出正確答案\n練耳朵．練反應',
+                        kids: '聽一聽，選一選\n考考你的耳朵',
+                      ),
                       style: AppTypography.sans(
                         fontSize: AppTypography.body,
                         height: 1.5,
@@ -250,6 +260,7 @@ class LearnPlacementSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final none = context.modeText('尚未測驗', kids: '還沒玩過');
     return Pressable(
       onTap: onTap,
       child: Container(
@@ -273,7 +284,7 @@ class LearnPlacementSummaryCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '你的推薦起始等級',
+                    context.modeText('你的推薦起始等級', kids: '建議你從這關開始'),
                     style: AppTypography.serif(
                       fontSize: AppTypography.body,
                       fontWeight: FontWeight.w600,
@@ -282,7 +293,7 @@ class LearnPlacementSummaryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '單字 ${quizLevel ?? "尚未測驗"}．聽力 ${listeningLevel ?? "尚未測驗"}',
+                    '單字 ${quizLevel ?? none}．聽力 ${listeningLevel ?? none}',
                     style: AppTypography.bodyStyle(color: AppColors.inkMuted),
                   ),
                 ],
@@ -328,7 +339,7 @@ class LearnPlacementQuizCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'SMRMUN · 分級測驗',
+                  context.modeText('SMRMUN · 分級測驗', kids: 'SMRMUN · 找出你的關卡'),
                   style: AppTypography.latin(
                     fontSize: AppTypography.caption,
                     fontStyle: FontStyle.italic,
@@ -338,7 +349,7 @@ class LearnPlacementQuizCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '分級測驗',
+                  context.modeText('分級測驗', kids: '找出你的關卡'),
                   style: AppTypography.serif(
                     fontSize: AppTypography.headline,
                     fontWeight: FontWeight.w600,
@@ -347,7 +358,10 @@ class LearnPlacementQuizCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '先做一次測驗，找到最適合你的起始等級',
+                  context.modeText(
+                    '先做一次測驗，找到最適合你的起始等級',
+                    kids: '先玩一次，看看你該從哪一關開始',
+                  ),
                   style: AppTypography.sans(
                     fontSize: AppTypography.body,
                     height: 1.5,
@@ -357,7 +371,7 @@ class LearnPlacementQuizCard extends StatelessWidget {
                 const SizedBox(height: 18),
                 _PillButton(
                   icon: Icons.edit_note,
-                  label: '開始測驗',
+                  label: context.modeText('開始測驗', kids: '開始'),
                   background: AppColors.primary,
                   foreground: AppColors.creamLight,
                   onTap: onTap,

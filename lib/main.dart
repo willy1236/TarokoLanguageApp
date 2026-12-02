@@ -38,7 +38,8 @@ import 'services/app_badge.dart';
 import 'services/app_update/app_update_service.dart';
 import 'services/fcm_service.dart';
 import 'services/notification_summary_service.dart';
-import 'services/senior_mode_controller.dart';
+import 'services/display_mode_controller.dart';
+import 'services/playback_rate_controller.dart';
 import 'services/shop_service.dart';
 import 'services/user_service.dart';
 import 'services/video_call_service.dart';
@@ -126,11 +127,18 @@ Future<void> main() async {
     debugPrint('FcmService.init 失敗（不影響 App 啟動）：$e');
   }
 
-  // 還原精簡模式開關；失敗不阻斷啟動，維持預設關閉。
+  // 還原顯示模式；失敗不阻斷啟動，維持一般模式。
   try {
-    await seniorModeController.load();
+    await displayModeController.load();
   } catch (e) {
-    debugPrint('SeniorModeController.load 失敗（不影響 App 啟動）：$e');
+    debugPrint('DisplayModeController.load 失敗（不影響 App 啟動）：$e');
+  }
+
+  // 還原作答畫面的發音語速；失敗不阻斷啟動，維持預設 1.0 倍。
+  try {
+    await playbackRateController.load();
+  } catch (e) {
+    debugPrint('PlaybackRateController.load 失敗（不影響 App 啟動）：$e');
   }
 
   runApp(const KariTrukuApp());
@@ -145,7 +153,7 @@ class KariTrukuApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) => _buildApp(context),
     );
   }
@@ -165,20 +173,23 @@ class KariTrukuApp extends StatelessWidget {
       theme: AppTheme.light,
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
-        final seniorMode = seniorModeController.enabled;
-        return MediaQuery(
-          data: mediaQuery.copyWith(
-            textScaler: AppTypography.clampTextScaler(
-              mediaQuery.textScaler,
-              seniorMode: seniorMode,
+        final seniorMode = displayModeController.isSenior;
+        return DisplayModeScope(
+          notifier: displayModeController,
+          child: MediaQuery(
+            data: mediaQuery.copyWith(
+              textScaler: AppTypography.clampTextScaler(
+                mediaQuery.textScaler,
+                seniorMode: seniorMode,
+              ),
             ),
-          ),
-          // 全域預設的狀態列樣式放在樹的最外層：畫面上沒有任何 StatusBarScope 時
-          // （例如從深色頂端的分頁切到米白底分頁），才會落回這個預設；不放的話
-          // Flutter 不會重設，上一個畫面的圖示顏色會一直殘留。
-          child: StatusBarScope.onLight(
-            child: AppUpdatePromptLayer(
-              child: _ReadOnlyBannerFrame(child: child!),
+            // 全域預設的狀態列樣式放在樹的最外層：畫面上沒有任何 StatusBarScope 時
+            // （例如從深色頂端的分頁切到米白底分頁），才會落回這個預設；不放的話
+            // Flutter 不會重設，上一個畫面的圖示顏色會一直殘留。
+            child: StatusBarScope.onLight(
+              child: AppUpdatePromptLayer(
+                child: _ReadOnlyBannerFrame(child: child!),
+              ),
             ),
           ),
         );
@@ -276,7 +287,7 @@ class _MainContainerState extends State<MainContainer>
 
   int _currentIndex = 0;
   // 精簡模式首頁省略「族語學習」卡，學習影音分頁預設改開文化影音（1）。
-  late bool _seniorMode = seniorModeController.enabled;
+  late bool _seniorMode = displayModeController.isSenior;
   late int _learnCultureSubTab = _defaultLearnCultureSubTab(_seniorMode);
   int _plazaEventSubTab = 0;
   int _profileVideoSubTab = 0;
@@ -317,7 +328,7 @@ class _MainContainerState extends State<MainContainer>
       (Object e) => debugPrint('FcmService.requestPermission 失敗：$e'),
     );
     WidgetsBinding.instance.addObserver(this);
-    seniorModeController.addListener(_onSeniorModeChanged);
+    displayModeController.addListener(_onSeniorModeChanged);
     UserService.userNotifier.addListener(_onUserChanged);
     NotificationSummaryService.notifier.addListener(_onSummaryChanged);
   }
@@ -325,7 +336,7 @@ class _MainContainerState extends State<MainContainer>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    seniorModeController.removeListener(_onSeniorModeChanged);
+    displayModeController.removeListener(_onSeniorModeChanged);
     UserService.userNotifier.removeListener(_onUserChanged);
     NotificationSummaryService.notifier.removeListener(_onSummaryChanged);
     _learnCultureReselect.dispose();
@@ -356,7 +367,7 @@ class _MainContainerState extends State<MainContainer>
 
   // 只在精簡模式真的切換時重設子分頁，避免無關 notify 蓋掉使用者手動切的分頁。
   void _onSeniorModeChanged() {
-    final enabled = seniorModeController.enabled;
+    final enabled = displayModeController.isSenior;
     if (enabled == _seniorMode) return;
     setState(() {
       _seniorMode = enabled;
@@ -562,9 +573,9 @@ class _MainContainerState extends State<MainContainer>
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) {
-        final seniorMode = seniorModeController.enabled;
+        final seniorMode = displayModeController.isSenior;
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, result) {

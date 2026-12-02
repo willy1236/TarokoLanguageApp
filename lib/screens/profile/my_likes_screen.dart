@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../culture/video_liked_bookmarked_list.dart';
 import '../culture/article_liked_bookmarked_list.dart';
 import '../events/event_liked_bookmarked_list.dart';
@@ -18,8 +18,8 @@ class MyLikesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
-      builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+      listenable: displayModeController,
+      builder: (context, _) => _buildScaffold(displayModeController.isSenior),
     );
   }
 

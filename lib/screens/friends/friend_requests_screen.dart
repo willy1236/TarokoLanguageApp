@@ -9,7 +9,7 @@ import '../../core/network/api_client.dart';
 import '../../models/friend_model.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/friend_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/truku_empty_state.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/nickname_text.dart';
@@ -112,8 +112,8 @@ class _FriendRequestsScreenState extends State<FriendRequestsScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildScaffold(displayModeController.isSenior),
   );
 
   Widget _buildScaffold(bool seniorMode) => PopScope(

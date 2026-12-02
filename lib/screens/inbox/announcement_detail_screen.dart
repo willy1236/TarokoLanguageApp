@@ -7,7 +7,7 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/date_format.dart';
 import '../../models/inbox_models.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/ephemeral_network_image.dart';
 
@@ -18,8 +18,8 @@ class AnnouncementDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildScaffold(displayModeController.isSenior),
   );
 
   Widget _buildScaffold(bool seniorMode) {

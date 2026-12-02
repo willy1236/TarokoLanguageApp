@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_application_1/models/listening_models.dart';
 import 'package:flutter_application_1/models/placement_models.dart';
 import 'package:flutter_application_1/screens/learn/placement_result_screen.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/shared/widgets/app_back_button.dart';
 
 import '../helpers/flow_test_helpers.dart';
@@ -188,8 +188,12 @@ void main() {
   for (final senior in [false, true]) {
     group(senior ? '精簡模式' : '一般模式', () {
       // 在 testWidgets 的 FakeAsync 內切換會卡住，改在 setUp 切。
-      setUp(() => seniorModeController.setEnabled(senior));
-      tearDown(() => seniorModeController.setEnabled(false));
+      setUp(
+        () => displayModeController.setMode(
+          senior ? DisplayMode.senior : DisplayMode.standard,
+        ),
+      );
+      tearDown(() => displayModeController.setMode(DisplayMode.standard));
 
       testWidgets('字級依模式換算', (tester) async {
         await tester.pumpWidget(_app(_result()));

@@ -8,7 +8,7 @@ import 'package:image/image.dart' as img;
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_icon_size.dart';
 import '../../core/constants/app_typography.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 
 /// 上傳頭像的最大邊長。相機原圖裁切後原解析度的 PNG 會超過後端 8MB 上限，
 /// 後端最後縮成 512×512，這裡縮到 1024 已綽綽有餘。
@@ -112,9 +112,9 @@ class _AvatarCropScreenState extends State<AvatarCropScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
+      listenable: displayModeController,
       builder: (context, _) =>
-          _buildScaffold(context, seniorModeController.enabled),
+          _buildScaffold(context, displayModeController.isSenior),
     );
   }
 

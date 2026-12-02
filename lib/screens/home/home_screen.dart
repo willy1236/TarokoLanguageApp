@@ -6,12 +6,12 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_density.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/shop_item.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/truku_painters.dart';
 import '../../shared/widgets/truku_widgets.dart';
 import '../../shared/widgets/mode_card.dart';
 import '../../shared/widgets/millet_coin_icon.dart';
-import '../../shared/widgets/senior_mode_toggle_icon.dart';
+import '../../shared/widgets/display_mode_toggle_icon.dart';
 import '../profile/about_app_screen.dart';
 import '../shop/shop_screen.dart';
 
@@ -67,6 +67,23 @@ const List<ModeData> _modes = [
     accent: AppColors.primary,
     icon: 'event',
   ),
+];
+
+// 兒童模式的卡片文案（zh, sub），依 docs/tickets/2026-12-01_兒童模式_文案對照.md「首頁」段。
+const Map<String, (String, String)> _kidsModeText = {
+  'learn': ('學族語', '每天學一句，先從打招呼開始'),
+  'culture': ('看影片', '聽部落的故事'),
+  'video': ('視訊聊天', '跟 rudan 聊聊天'),
+  'plaza': ('廣場', '看看大家在做什麼'),
+  'event': ('活動', '一起去部落玩'),
+};
+
+List<ModeData> _modesFor({required bool kids}) => [
+  for (final m in _modes)
+    if (kids)
+      m.withText(zh: _kidsModeText[m.key]!.$1, sub: _kidsModeText[m.key]!.$2)
+    else
+      m,
 ];
 
 // ModeData.key → MainContainer 的分頁 index（見 lib/main.dart 的 IndexedStack 順序）。
@@ -130,13 +147,21 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _buildPage(context, seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _buildPage(
+      context,
+      displayModeController.isSenior,
+      _modesFor(kids: context.isKidsMode),
+    ),
   );
 
   // 一般模式首頁一頁完整顯示（見 _buildFittedPage）。精簡模式字放大後可能塞不下，2x2 模式卡
   // 仍吃滿剩餘高度，但畫面太矮時整頁可捲動。
-  Widget _buildPage(BuildContext context, bool seniorMode) {
+  Widget _buildPage(
+    BuildContext context,
+    bool seniorMode,
+    List<ModeData> modes,
+  ) {
     return ColoredBox(
       color: AppColors.creamLight,
       child: SafeArea(
@@ -155,11 +180,11 @@ class HomeScreen extends StatelessWidget {
                   ),
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    child: _buildSeniorModeGrid(),
+                    child: _buildSeniorModeGrid(modes),
                   ),
                 ],
               )
-            : _buildFittedPage(context),
+            : _buildFittedPage(context, modes),
       ),
     );
   }
@@ -174,12 +199,12 @@ class HomeScreen extends StatelessWidget {
   static const _modeRowMaxHeight = 190.0;
   static const _modeRowGap = 12.0;
 
-  Widget _buildFittedPage(BuildContext context) {
+  Widget _buildFittedPage(BuildContext context, List<ModeData> modes) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final minHeight = _designMinHeight * textScale;
-        final page = _buildPageColumn(context, textScale);
+        final page = _buildPageColumn(context, textScale, modes);
         if (constraints.maxHeight >= minHeight) return page;
         // 系統字級放大時不縮小整頁（縮小會把放大的字抵銷掉），改成以 minHeight 排版、
         // 超出畫面的部分上下捲動。
@@ -203,7 +228,11 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPageColumn(BuildContext context, double textScale) {
+  Widget _buildPageColumn(
+    BuildContext context,
+    double textScale,
+    List<ModeData> modes,
+  ) {
     return Column(
       children: [
         _buildTopStrip(),
@@ -222,13 +251,13 @@ class HomeScreen extends StatelessWidget {
               );
               final gridMax = rowMax * 3 + _modeRowGap * 2;
               final extra = constraints.maxHeight - bottomPad - gridMax;
-              if (extra <= 0) return _buildModeGrid();
+              if (extra <= 0) return _buildModeGrid(modes);
               return Column(
                 children: [
                   SizedBox(height: extra / 2),
                   SizedBox(
                     height: gridMax + bottomPad,
-                    child: _buildModeGrid(),
+                    child: _buildModeGrid(modes),
                   ),
                   SizedBox(height: extra / 2),
                 ],
@@ -244,10 +273,10 @@ class HomeScreen extends StatelessWidget {
   // 仍可從導航列「學習影音」進入。
   static const _seniorModeKeys = ['plaza', 'event', 'video', 'culture'];
 
-  Widget _buildSeniorModeGrid() {
+  Widget _buildSeniorModeGrid(List<ModeData> allModes) {
     final modes = [
       for (final key in _seniorModeKeys.take(AppDensity.maxHomeSections))
-        _modes.firstWhere((m) => m.key == key),
+        allModes.firstWhere((m) => m.key == key),
     ];
     Widget cell(int i) => Expanded(
       child: i < modes.length
@@ -344,7 +373,7 @@ class HomeScreen extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        '${displayName ?? 'Yudaw'}，今天學什麼？',
+                        '${displayName ?? 'Yudaw'}${context.modeText('，今天學什麼？', kids: '，今天想學什麼呢？')}',
                         maxLines: 1,
                         style: AppTypography.serif(
                           fontSize: seniorMode
@@ -359,7 +388,7 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SeniorModeToggleIcon(),
+              const DisplayModeToggleIcon(),
               const SizedBox(width: 10),
               GestureDetector(
                 onTap: () => Navigator.push(
@@ -397,11 +426,11 @@ class HomeScreen extends StatelessWidget {
   //
   // Scaffold(extendBody: false) 已經把導覽列的高度從 body 可用空間中扣除，
   // 這裡不需要再手動預留底部間距。
-  Widget _buildModeGrid() {
+  Widget _buildModeGrid(List<ModeData> modes) {
     final rows = [
-      _modeRowLarge(),
-      _modeRowPair(_modes[1], _modes[2]),
-      _modeRowPair(_modes[0], _modes[4]),
+      _modeRowLarge(modes[3]),
+      _modeRowPair(modes[1], modes[2]),
+      _modeRowPair(modes[0], modes[4]),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
@@ -416,11 +445,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _modeRowLarge() => ModeCard(
-    mode: _modes[3],
-    large: true,
-    onTap: () => _onModeTap(_modes[3]),
-  );
+  Widget _modeRowLarge(ModeData mode) =>
+      ModeCard(mode: mode, large: true, onTap: () => _onModeTap(mode));
 
   Widget _modeRowPair(ModeData left, ModeData right) => Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -566,7 +592,7 @@ class _TodayProgressCard extends StatelessWidget {
                       height: 1.3,
                     ),
                     children: [
-                      const TextSpan(text: '本週簽到 '),
+                      TextSpan(text: context.modeText('本週簽到 ', kids: '這星期打卡 ')),
                       TextSpan(
                         text: '$weeklyCheckinCount',
                         style: const TextStyle(color: AppColors.gold),
@@ -604,8 +630,15 @@ class _TodayProgressCard extends StatelessWidget {
                     opacity: 0.85,
                     child: Text(
                       weeklyBonusEarned
-                          ? '本週已集滿 7 天 · 已獲得 +50 小米幣'
-                          : '再簽到 ${7 - weeklyCheckinCount} 天，本週集滿再得 +50 小米幣',
+                          ? context.modeText(
+                              '本週已集滿 7 天 · 已獲得 +50 小米幣',
+                              kids: '這星期 7 天都打卡了！拿到 +50 小米幣',
+                            )
+                          : context.modeText(
+                              '再簽到 ${7 - weeklyCheckinCount} 天，本週集滿再得 +50 小米幣',
+                              kids:
+                                  '再打卡 ${7 - weeklyCheckinCount} 天，就能多拿 +50 小米幣',
+                            ),
                       style: AppTypography.sans(
                         fontSize: AppTypography.caption,
                         color: AppColors.creamLight,
@@ -619,18 +652,18 @@ class _TodayProgressCard extends StatelessWidget {
 
                 // 每日簽到：精簡模式字大，說明與按鈕改上下排列避免折行。
                 if (seniorMode) ...[
-                  _buildCheckinText(),
+                  _buildCheckinText(context),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
-                    child: _buildCheckinButton(),
+                    child: _buildCheckinButton(context),
                   ),
                 ] else
                   Row(
                     children: [
-                      Expanded(child: _buildCheckinText()),
+                      Expanded(child: _buildCheckinText(context)),
                       const SizedBox(width: 8),
-                      _buildCheckinButton(),
+                      _buildCheckinButton(context),
                     ],
                   ),
               ],
@@ -641,9 +674,14 @@ class _TodayProgressCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCheckinText() {
+  Widget _buildCheckinText(BuildContext context) {
     return Text(
-      checkinStreak > 0 ? '每日簽到 +50 · 已連續 $checkinStreak 天' : '每日簽到 +50 小米幣',
+      checkinStreak > 0
+          ? context.modeText(
+              '每日簽到 +50 · 已連續 $checkinStreak 天',
+              kids: '每天打卡 +50，已經連續 $checkinStreak 天了',
+            )
+          : context.modeText('每日簽到 +50 小米幣', kids: '每天打卡拿 +50 小米幣'),
       style: AppTypography.sans(
         fontSize: AppTypography.size(
           AppTypography.caption,
@@ -655,7 +693,7 @@ class _TodayProgressCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCheckinButton() {
+  Widget _buildCheckinButton(BuildContext context) {
     return GestureDetector(
       onTap: checkedInToday ? null : onCheckin,
       child: Container(
@@ -674,7 +712,9 @@ class _TodayProgressCard extends StatelessWidget {
           ),
         ),
         child: Text(
-          checkedInToday ? '已簽到' : '立即簽到',
+          checkedInToday
+              ? context.modeText('已簽到', kids: '今天打卡了')
+              : context.modeText('立即簽到', kids: '打卡'),
           style: AppTypography.serif(
             fontSize: AppTypography.size(
               AppTypography.caption,

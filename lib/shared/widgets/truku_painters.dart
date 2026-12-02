@@ -73,40 +73,6 @@ class SpeakerIconPainter extends CustomPainter {
   bool shouldRepaint(SpeakerIconPainter old) => old.color != color;
 }
 
-/// 測驗畫面共用：慢速播放圖示（時鐘）
-class SlowIconPainter extends CustomPainter {
-  const SlowIconPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final paint = Paint()
-      ..color = AppColors.gold
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    canvas.drawCircle(Offset(w * 12 / 24, h * 13 / 24), w * 7 / 24, paint);
-
-    final hands = Path()
-      ..moveTo(w * 12 / 24, h * 9 / 24)
-      ..lineTo(w * 12 / 24, h * 13 / 24)
-      ..lineTo(w * 14 / 24, h * 15 / 24);
-    canvas.drawPath(hands, paint);
-
-    canvas.drawLine(
-      Offset(w * 9 / 24, h * 3 / 24),
-      Offset(w * 15 / 24, h * 3 / 24),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(SlowIconPainter old) => false;
-}
-
 /// 太魯閣菱形織紋背景 — puniri 祖靈之眼
 /// 對應 design-tokens.jsx TrukuWeavePattern
 class TrukuWeavePainter extends CustomPainter {

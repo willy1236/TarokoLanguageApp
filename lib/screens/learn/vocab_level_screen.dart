@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../models/history_models.dart';
 import '../../models/level_info.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/history_service.dart';
 import '../../services/learn_refresh_notifier.dart';
 import '../../services/learn_service.dart';
@@ -94,7 +95,7 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
               );
             }
             if (snapshot.hasError) {
-              return _buildError(snapshot.error);
+              return _buildError(context, snapshot.error);
             }
             final levels = snapshot.data ?? const [];
             return RefreshIndicator(
@@ -103,7 +104,7 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                 children: [
-                  _buildHeader(),
+                  _buildHeader(context),
                   const SizedBox(height: 20),
                   if (_suggestedLevelLoaded && _quizSuggestedLevel == null)
                     Padding(
@@ -117,11 +118,11 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
                         level: _quizSuggestedLevel!,
                       ),
                     ),
-                  _buildSectionLabel('選擇級別'),
+                  _buildSectionLabel(context.modeText('選擇級別', kids: '選一個關卡')),
                   const SizedBox(height: 10),
                   if (levels.isEmpty)
                     Text(
-                      '目前沒有可學習的級別',
+                      context.modeText('目前沒有可學習的級別', kids: '現在還沒有關卡喔'),
                       style: AppTypography.bodyLargeStyle(
                         color: AppColors.inkMuted,
                       ),
@@ -138,7 +139,7 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
                       ),
                     ],
                   const SizedBox(height: 28),
-                  _buildSectionLabel('最近練習'),
+                  _buildSectionLabel(context.modeText('最近練習', kids: '最近玩過的')),
                   const SizedBox(height: 10),
                   _buildRecentPractice(),
                 ],
@@ -172,7 +173,7 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
         final records = snapshot.data?.records ?? const [];
         if (records.isEmpty) {
           return Text(
-            '尚無練習紀錄',
+            context.modeText('尚無練習紀錄', kids: '還沒有玩過'),
             style: AppTypography.bodyLargeStyle(color: AppColors.inkMuted),
           );
         }
@@ -204,13 +205,13 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Row(
       children: [
         const AppBackButton(),
         const SizedBox(width: 12),
         Text(
-          '單字測驗',
+          context.modeText('單字測驗', kids: '單字練習'),
           style: AppTypography.serif(
             fontSize: AppTypography.title,
             fontWeight: FontWeight.w600,
@@ -239,13 +240,15 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
     );
   }
 
-  Widget _buildError(Object? error) {
+  Widget _buildError(BuildContext context, Object? error) {
     final isUnauthorized = isAuthError(error);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
-          isUnauthorized ? '請先登入' : '載入失敗，請稍後再試',
+          isUnauthorized
+              ? context.modeText('請先登入', kids: '要先登入喔')
+              : context.modeText('載入失敗，請稍後再試', kids: '載入不出來，等一下再試試'),
           style: AppTypography.titleStyle(color: AppColors.ink),
         ),
       ),
@@ -379,11 +382,14 @@ class _RecentPracticeRow extends StatelessWidget {
 
   const _RecentPracticeRow({required this.record, required this.onTap});
 
-  String _scoreLabel() {
+  String _scoreLabel(BuildContext context) {
     if (record.isCompleted) {
       return '${record.score ?? 0} / ${record.totalQuestions}';
     }
-    return '已答 ${record.answeredCount}/${record.totalQuestions}';
+    return context.modeText(
+      '已答 ${record.answeredCount}/${record.totalQuestions}',
+      kids: '做到第 ${record.answeredCount} 題／共 ${record.totalQuestions} 題',
+    );
   }
 
   String _timeLabel() {
@@ -432,7 +438,7 @@ class _RecentPracticeRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  _scoreLabel(),
+                  _scoreLabel(context),
                   style: AppTypography.serif(
                     fontSize: AppTypography.bodyLarge,
                     fontWeight: FontWeight.w700,
@@ -487,7 +493,7 @@ class _PlacementResultBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
-        '你的推薦起始等級：$level',
+        context.modeText('你的推薦起始等級：$level', kids: '建議你從 $level 開始'),
         style: AppTypography.titleStyle(color: AppColors.creamLight),
       ),
     );
@@ -517,14 +523,17 @@ class _PlacementBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '還沒做過分級測驗',
+                    context.modeText('還沒做過分級測驗', kids: '還沒找過你的關卡'),
                     style: AppTypography.titleStyle(
                       color: AppColors.creamLight,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '先做一次測驗，幫你找出適合的起始等級',
+                    context.modeText(
+                      '先做一次測驗，幫你找出適合的起始等級',
+                      kids: '先玩一次，幫你找到適合的關卡',
+                    ),
                     style: AppTypography.bodyStyle(
                       color: AppColors.creamLight.withValues(alpha: 0.8),
                     ),

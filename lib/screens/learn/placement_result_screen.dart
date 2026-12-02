@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/placement_models.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/truku_widgets.dart';
 import '../history/history_review_card.dart';
@@ -40,9 +40,9 @@ class PlacementResultScreen extends StatelessWidget {
         if (!didPop) _backToLearn(context);
       },
       child: ListenableBuilder(
-        listenable: seniorModeController,
+        listenable: displayModeController,
         builder: (context, _) =>
-            _buildScaffold(context, seniorModeController.enabled),
+            _buildScaffold(context, displayModeController.isSenior),
       ),
     );
   }
@@ -63,7 +63,7 @@ class PlacementResultScreen extends StatelessWidget {
                 children: [
                   _buildPrimaryButton(context, seniorMode),
                   const SizedBox(height: 28),
-                  _buildSectionTitle(seniorMode),
+                  _buildSectionTitle(context, seniorMode),
                   const SizedBox(height: 12),
                   for (final item in result.results)
                     _ResultItemCard(item: item, seniorMode: seniorMode),
@@ -89,7 +89,7 @@ class PlacementResultScreen extends StatelessWidget {
               score: result.score,
               total: result.total,
               seniorMode: seniorMode,
-              footer: _buildSuggestedLevel(seniorMode),
+              footer: _buildSuggestedLevel(context, seniorMode),
             ),
           ),
           Positioned(
@@ -105,12 +105,12 @@ class PlacementResultScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSuggestedLevel(bool seniorMode) {
+  Widget _buildSuggestedLevel(BuildContext context, bool seniorMode) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '建議起始等級',
+          context.modeText('建議起始等級', kids: '建議你從這關開始'),
           style: AppTypography.bodyStyle(
             seniorMode: seniorMode,
             color: AppColors.creamLight.withValues(alpha: 0.7),
@@ -131,7 +131,7 @@ class PlacementResultScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          '這只是建議，你隨時可以手動選擇其他等級開始測驗。',
+          context.modeText('這只是建議，你隨時可以手動選擇其他等級開始測驗。', kids: '你也可以自己選別的關卡來玩。'),
           style: AppTypography.bodyStyle(
             seniorMode: seniorMode,
             color: AppColors.creamLight.withValues(alpha: 0.7),
@@ -151,7 +151,7 @@ class PlacementResultScreen extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: Text(
-        backToLearnLabel,
+        context.modeText(backToLearnLabel, kids: '回去學習'),
         style: AppTypography.titleStyle(
           seniorMode: seniorMode,
           color: AppColors.creamLight,
@@ -160,13 +160,13 @@ class PlacementResultScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTitle(bool seniorMode) {
+  Widget _buildSectionTitle(BuildContext context, bool seniorMode) {
     return Row(
       children: [
         const TrukuDiamond(size: 12, color: AppColors.primary, filled: true),
         const SizedBox(width: 8),
         Text(
-          '逐題詳解',
+          context.modeText('逐題詳解', kids: '一題一題看'),
           style: AppTypography.titleStyle(
             seniorMode: seniorMode,
             color: AppColors.ink,
@@ -224,7 +224,9 @@ class _ResultItemCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  item.isCorrect ? '答對' : '答錯',
+                  item.isCorrect
+                      ? context.modeText('答對', kids: '答對了')
+                      : context.modeText('答錯', kids: '答錯了'),
                   style: AppTypography.sans(
                     fontSize: _size(AppTypography.caption),
                     fontWeight: FontWeight.w600,
@@ -246,7 +248,11 @@ class _ResultItemCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          _answerRow('你的作答', item.yourAnswer?.text ?? '（未作答）', tone),
+          _answerRow(
+            context.modeText('你的作答', kids: '你選的'),
+            item.yourAnswer?.text ?? context.modeText('（未作答）', kids: '（沒有選）'),
+            tone,
+          ),
           if (!item.isCorrect) ...[
             const SizedBox(height: 6),
             _answerRow('正確答案', item.correctAnswer.text, AppColors.moss),

@@ -32,12 +32,17 @@ class TrukuLoadingView extends StatelessWidget {
 /// 訊息規則：未登入（401）一律顯示「請先登入」；否則 [message] 優先，
 /// 其次 [ApiException.message]，最後 [fallback]。[onRetry] 為 null 時不顯示
 /// 重試按鈕（例如錯誤不會因重試而改變，像是已完成分級測驗）。
+///
+/// [kidsCopy] 為 true 時，「請先登入」與沒給 [fallback] 時的預設訊息換成兒童版。
+/// 預設 false，兒童模式範圍外的呼叫端不受影響；範圍內的呼叫端傳
+/// `context.isKidsMode`。
 class TrukuErrorView extends StatelessWidget {
   final Object? error;
   final VoidCallback? onRetry;
   final bool seniorMode;
   final String? message;
-  final String fallback;
+  final String? fallback;
+  final bool kidsCopy;
 
   /// 放在捲動區頂端時給上方留白；null 時自行置中。
   final double? topPadding;
@@ -48,7 +53,8 @@ class TrukuErrorView extends StatelessWidget {
     this.onRetry,
     this.seniorMode = false,
     this.message,
-    this.fallback = '載入失敗，請稍後再試',
+    this.fallback,
+    this.kidsCopy = false,
     this.topPadding,
   });
 
@@ -56,8 +62,13 @@ class TrukuErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final unauthorized = isAuthError(error);
     final text = unauthorized
-        ? '請先登入'
-        : message ?? apiErrorMessage(error, fallback: fallback);
+        ? (kidsCopy ? '要先登入喔' : '請先登入')
+        : message ??
+              apiErrorMessage(
+                error,
+                fallback:
+                    fallback ?? (kidsCopy ? '載入不出來，等一下再試試' : '載入失敗，請稍後再試'),
+              );
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [

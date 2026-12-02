@@ -127,6 +127,9 @@ class VideoUploadManager {
 
   /// 未完成紀錄的寫入依序進行（寫入、刪除不能顛倒）。
   Future<void> _pendingWrites = Future.value();
+
+  /// 傳完後刪暫存檔不擋畫面，只留著讓測試等它結束。
+  Future<void> _doneDiscard = Future.value();
   ResumableUploader? _uploader;
   ChunkSource? _source;
   StreamSubscription<UploadProgress>? _subscription;
@@ -295,7 +298,7 @@ class VideoUploadManager {
         _active.value = current.copyWith(state: UploadState.done);
         _uploader = null;
         _writePending(() => _pending.remove(current.video.id));
-        _discardSource();
+        _doneDiscard = _discardSource();
       },
     );
   }
@@ -324,9 +327,12 @@ class VideoUploadManager {
     });
   }
 
-  /// 等未完成紀錄寫完（測試用）。
+  /// 等未完成紀錄寫完、傳完後的暫存檔刪完（測試用）。
   @visibleForTesting
-  Future<void> get pendingWrites => _pendingWrites;
+  Future<void> get pendingWrites async {
+    await _pendingWrites;
+    await _doneDiscard;
+  }
 
   /// 測試之間清掉狀態。
   @visibleForTesting
@@ -334,6 +340,7 @@ class VideoUploadManager {
     await cancel();
     // 不等寫入：widget 測試的 fake async 裡排的寫入在 tearDown 不會跑完。
     _pendingWrites = Future.value();
+    _doneDiscard = Future.value();
     uploaderFactory = null;
     currentUserId = () => UserService.currentUid;
   }

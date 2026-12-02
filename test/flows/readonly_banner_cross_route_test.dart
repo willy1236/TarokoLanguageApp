@@ -27,7 +27,11 @@ Map<String, dynamic> _eventDetail() => {
   'host_uid': 100,
   'title': '部落豐年祭',
   'description': '一起來跳舞',
-  'starts_at': '2026-12-01T10:00:00Z',
+  // 活動要在未來才開放報名，寫死日期會在過期後讓測試失敗。
+  'starts_at': DateTime.now()
+      .toUtc()
+      .add(const Duration(days: 30))
+      .toIso8601String(),
   'status': 'active',
   'effective_status': 'active',
   'registration_open': true,

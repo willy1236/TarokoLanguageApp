@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_application_1/screens/home/home_screen.dart';
-import 'package:flutter_application_1/services/senior_mode_controller.dart';
+import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/shared/widgets/pill_segmented_toggle.dart';
 
 Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
@@ -10,7 +10,7 @@ Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    await seniorModeController.setEnabled(false);
+    await displayModeController.setMode(DisplayMode.standard);
   });
 
   group('PillSegmentedToggle', () {
@@ -26,7 +26,7 @@ void main() {
     );
 
     testWidgets('精簡模式隱藏副標、主標仍在', (tester) async {
-      await seniorModeController.setEnabled(true);
+      await displayModeController.setMode(DisplayMode.senior);
       await tester.pumpWidget(toggle());
       expect(find.text('個人資料'), findsOneWidget);
       expect(find.text('PSPUNG'), findsNothing);
@@ -71,7 +71,7 @@ void main() {
 
     testWidgets('精簡模式 2x2 只列 廣場/活動/視訊/文化影音', (tester) async {
       await usePhoneSize(tester);
-      await seniorModeController.setEnabled(true);
+      await displayModeController.setMode(DisplayMode.senior);
       await tester.pumpWidget(home());
       for (final zh in ['廣場', '活動', '視訊', '文化影音']) {
         expect(find.text(zh), findsOneWidget);
@@ -82,7 +82,7 @@ void main() {
 
     testWidgets('精簡模式點「活動」導到 廣場活動(2) → 活動(1)', (tester) async {
       await usePhoneSize(tester);
-      await seniorModeController.setEnabled(true);
+      await displayModeController.setMode(DisplayMode.senior);
       await tester.pumpWidget(home());
       await tester.tap(find.text('活動'));
       expect(calls, [(2, 1)]);

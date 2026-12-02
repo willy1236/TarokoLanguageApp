@@ -12,7 +12,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../models/forum_models.dart';
 import '../../../models/shop_item.dart';
-import '../../../services/senior_mode_controller.dart';
+import '../../../services/display_mode_controller.dart';
 import '../../../shared/widgets/engagement_icon_button.dart';
 import '../../../shared/widgets/related_tribe_field.dart';
 import '../../../shared/widgets/user_avatar.dart';
@@ -54,8 +54,8 @@ class ForumPostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: seniorModeController,
-    builder: (context, _) => _build(seniorModeController.enabled),
+    listenable: displayModeController,
+    builder: (context, _) => _build(displayModeController.isSenior),
   );
 
   Widget _build(bool seniorMode) => Pressable(

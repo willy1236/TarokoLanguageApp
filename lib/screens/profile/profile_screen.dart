@@ -14,7 +14,7 @@ import '../../core/platform/platform_features.dart';
 import '../../models/shop_item.dart';
 import '../../models/user_model.dart';
 import '../../services/notification_summary_service.dart';
-import '../../services/senior_mode_controller.dart';
+import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/export_my_data.dart';
@@ -23,6 +23,7 @@ import '../admin/admin_error.dart';
 import '../admin/admin_home_screen.dart';
 import 'about_app_screen.dart';
 import 'profile_info_screen.dart';
+import 'widgets/display_mode_segmented.dart';
 import 'widgets/profile_hero.dart';
 import 'widgets/profile_logout_button.dart';
 import 'widgets/profile_rows.dart';
@@ -118,8 +119,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: seniorModeController,
-      builder: (context, _) => _buildScaffold(seniorModeController.enabled),
+      listenable: displayModeController,
+      builder: (context, _) => _buildScaffold(displayModeController.isSenior),
     );
   }
 
@@ -514,11 +515,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildAppSettingsSection({required bool seniorMode}) {
     return profileSection('PUSU · App 設定', [
-      profileSwitchRow(
-        '精簡模式',
-        seniorMode,
-        seniorMode: seniorMode,
-        onChanged: (v) => seniorModeController.setEnabled(v),
+      Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: seniorMode ? AppSpacing.lg : 14,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '顯示模式',
+              style: AppTypography.serif(
+                fontSize: AppTypography.size(
+                  AppTypography.body,
+                  seniorMode: seniorMode,
+                ),
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 10),
+            DisplayModeSegmented(
+              value: displayModeController.mode,
+              onChanged: displayModeController.setMode,
+              seniorMode: seniorMode,
+            ),
+          ],
+        ),
       ),
     ], seniorMode: seniorMode);
   }
