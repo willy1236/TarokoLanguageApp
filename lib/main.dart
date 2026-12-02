@@ -127,7 +127,7 @@ Future<void> main() async {
     debugPrint('FcmService.init 失敗（不影響 App 啟動）：$e');
   }
 
-  // 還原精簡模式開關；失敗不阻斷啟動，維持預設關閉。
+  // 還原顯示模式；失敗不阻斷啟動，維持一般模式。
   try {
     await displayModeController.load();
   } catch (e) {
