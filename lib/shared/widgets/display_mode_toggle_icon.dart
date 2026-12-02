@@ -17,7 +17,7 @@ class DisplayModeToggleIcon extends StatelessWidget {
       context: context,
       builder: (_) => const _DisplayModeSheet(),
     );
-    if (picked == null) return;
+    if (picked == null || picked == displayModeController.mode) return;
     await displayModeController.setMode(picked);
     messenger.showSnackBar(
       SnackBar(

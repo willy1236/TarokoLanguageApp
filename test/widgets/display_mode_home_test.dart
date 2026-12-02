@@ -149,7 +149,9 @@ void main() {
       expect(find.text('學族語'), findsNothing);
     });
 
-    testWidgets('given 兒童模式 未簽到、有連續天數 when 顯示今日進度卡 then 簽到文案換成打卡', (tester) async {
+    testWidgets('given 兒童模式 未簽到、有連續天數 when 顯示今日進度卡 then 簽到文案換成打卡', (
+      tester,
+    ) async {
       await _pumpHome(
         tester,
         DisplayMode.kids,
@@ -163,13 +165,17 @@ void main() {
       expect(find.text('打卡'), findsOneWidget);
     });
 
-    testWidgets('given 兒童模式 沒有連續天數 when 顯示今日進度卡 then 「每天打卡拿 +50 小米幣」', (tester) async {
+    testWidgets('given 兒童模式 沒有連續天數 when 顯示今日進度卡 then 「每天打卡拿 +50 小米幣」', (
+      tester,
+    ) async {
       await _pumpHome(tester, DisplayMode.kids);
 
       expect(find.text('每天打卡拿 +50 小米幣'), findsOneWidget);
     });
 
-    testWidgets('given 兒童模式 今天已簽到且集滿 7 天 when 顯示今日進度卡 then 已簽到與週獎勵換成兒童版', (tester) async {
+    testWidgets('given 兒童模式 今天已簽到且集滿 7 天 when 顯示今日進度卡 then 已簽到與週獎勵換成兒童版', (
+      tester,
+    ) async {
       await _pumpHome(
         tester,
         DisplayMode.kids,
@@ -200,33 +206,42 @@ void main() {
 
   group('兒童模式版面', () {
     for (final size in [const Size(360, 1000), const Size(360, 640)]) {
-      testWidgets('given 兒童模式 when ${size.width.toInt()}x${size.height.toInt()} 顯示首頁 then 不溢出', (tester) async {
-        await _pumpHome(
-          tester,
-          DisplayMode.kids,
-          size: size,
-          weeklyCheckinCount: 3,
-          checkinStreak: 5,
-        );
+      testWidgets(
+        'given 兒童模式 when ${size.width.toInt()}x${size.height.toInt()} 顯示首頁 then 不溢出',
+        (tester) async {
+          await _pumpHome(
+            tester,
+            DisplayMode.kids,
+            size: size,
+            weeklyCheckinCount: 3,
+            checkinStreak: 5,
+          );
 
-        expect(tester.takeException(), isNull);
+          expect(tester.takeException(), isNull);
 
-        final scrollable = find.byType(SingleChildScrollView);
-        if (scrollable.evaluate().isNotEmpty) {
-          await tester.drag(scrollable.first, const Offset(0, -600));
-          await tester.pumpAndSettle();
-        }
-        for (final zh in ['廣場', '活動']) {
-          expect(find.text(zh), findsWidgets, reason: '$zh 標題不見了');
-        }
-        expect(tester.takeException(), isNull);
-      });
+          final scrollable = find.byType(SingleChildScrollView);
+          if (scrollable.evaluate().isNotEmpty) {
+            await tester.drag(scrollable.first, const Offset(0, -600));
+            await tester.pumpAndSettle();
+          }
+          for (final zh in ['廣場', '活動']) {
+            expect(find.text(zh), findsWidgets, reason: '$zh 標題不見了');
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
 
     testWidgets('given 兒童模式 when 顯示首頁 then 五張卡的族語名都在', (tester) async {
       await _pumpHome(tester, DisplayMode.kids, size: const Size(360, 1000));
 
-      for (final truku in ['KARI TRUKU', 'LNGLUNGAN', 'PGKALA', 'ALANG', 'SMRATUC']) {
+      for (final truku in [
+        'KARI TRUKU',
+        'LNGLUNGAN',
+        'PGKALA',
+        'ALANG',
+        'SMRATUC',
+      ]) {
         expect(find.text(truku), findsOneWidget, reason: '$truku 不見了');
       }
     });
@@ -240,7 +255,9 @@ void main() {
     };
 
     for (final entry in iconByMode.entries) {
-      testWidgets('given ${entry.key.name} 模式 when 顯示首頁 then 模式圖示只有對應的那一個', (tester) async {
+      testWidgets('given ${entry.key.name} 模式 when 顯示首頁 then 模式圖示只有對應的那一個', (
+        tester,
+      ) async {
         await _pumpHome(tester, entry.key);
 
         for (final other in iconByMode.entries) {
@@ -253,7 +270,9 @@ void main() {
       });
     }
 
-    testWidgets('given 任一模式 when 顯示首頁 then 圖示的 Tooltip 與 Semantics 是「切換顯示模式」', (tester) async {
+    testWidgets('given 任一模式 when 顯示首頁 then 圖示的 Tooltip 與 Semantics 是「切換顯示模式」', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await _pumpHome(tester, DisplayMode.standard);
 
@@ -274,7 +293,11 @@ void main() {
       for (final label in ['一般', '精簡', '兒童']) {
         expect(find.text(label), findsOneWidget, reason: '面板缺少「$label」');
       }
-      expect(displayModeController.mode, DisplayMode.standard, reason: '只開面板不該改模式');
+      expect(
+        displayModeController.mode,
+        DisplayMode.standard,
+        reason: '只開面板不該改模式',
+      );
     });
 
     for (final (label, target, tip) in [
@@ -282,25 +305,43 @@ void main() {
       ('精簡', DisplayMode.senior, '已切換為精簡模式'),
       ('兒童', DisplayMode.kids, '已切換為兒童模式'),
     ]) {
-      testWidgets('given 面板開啟 when 選「$label」 then 模式變 ${target.name} 並出現「$tip」', (tester) async {
-        // 從與目標不同的模式出發，避免同值不切換
-        final start = target == DisplayMode.standard
-            ? DisplayMode.kids
-            : DisplayMode.standard;
-        await _pumpHome(tester, start);
+      testWidgets(
+        'given 面板開啟 when 選「$label」 then 模式變 ${target.name} 並出現「$tip」',
+        (tester) async {
+          // 從與目標不同的模式出發，避免同值不切換
+          final start = target == DisplayMode.standard
+              ? DisplayMode.kids
+              : DisplayMode.standard;
+          await _pumpHome(tester, start);
 
-        await tester.tap(find.byTooltip('切換顯示模式'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(label));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
+          await tester.tap(find.byTooltip('切換顯示模式'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(label));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
 
-        expect(displayModeController.mode, target);
-        expect(find.text(tip), findsOneWidget);
-      });
+          expect(displayModeController.mode, target);
+          expect(find.text(tip), findsOneWidget);
+        },
+      );
     }
 
-    testWidgets('given 一般模式 when 從面板選兒童 then 首頁文案立即換成兒童版、圖示換成 child_care', (tester) async {
+    testWidgets('given 兒童模式 when 從面板再選兒童 then 模式不變且不出現切換提示', (tester) async {
+      await _pumpHome(tester, DisplayMode.kids);
+
+      await tester.tap(find.byTooltip('切換顯示模式'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('兒童'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(displayModeController.mode, DisplayMode.kids);
+      expect(find.textContaining('已切換為'), findsNothing);
+    });
+
+    testWidgets('given 一般模式 when 從面板選兒童 then 首頁文案立即換成兒童版、圖示換成 child_care', (
+      tester,
+    ) async {
       await _pumpHome(tester, DisplayMode.standard);
 
       await tester.tap(find.byTooltip('切換顯示模式'));
