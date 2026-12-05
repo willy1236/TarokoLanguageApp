@@ -466,6 +466,17 @@ void main() {
     expect(detail.results.last.detail.context, isNotEmpty);
   });
 
+  test('api_spec/get_api_history_scope.json → HistoryListResult（規格範例，帶範圍）', () {
+    final result = HistoryListResult.fromJson(
+      loadSpecFixtureMap('get_api_history_scope.json'),
+    );
+    expect(result.records.map((r) => r.scope), [
+      QuizScope.mixed,
+      QuizScope.sentence,
+    ]);
+    expect(result.records.map((r) => r.scopeLabel), ['單字＋句子', '句子']);
+  });
+
   test(
     'api_spec/post_api_listening_start_scope.json → ListeningSession（規格範例，帶範圍）',
     () {

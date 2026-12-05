@@ -1,0 +1,42 @@
+{
+  "_source": "Truku_backend 說明文件/API/測驗紀錄.md §1（分支 feat/quiz-scope-redesign）",
+  "total": 23,
+  "page": 1,
+  "page_size": 20,
+  "records": [
+    {
+      "type": "quiz",
+      "type_label": "單字學習",
+      "session_id": "550e8400-e29b-41d4-a716-446655440000",
+      "status": "in_progress",
+      "status_label": "進行中",
+      "level": "初級",
+      "scope": "mixed",
+      "scope_label": "單字＋句子",
+      "score": null,
+      "answered_count": 3,
+      "total_questions": 10,
+      "started_at": "2026-07-19T10:00:00Z",
+      "last_active_at": "2026-07-19T10:05:00Z",
+      "completed_at": null
+    },
+    {
+      "type": "listening",
+      "type_label": "聽力測驗",
+      "session_id": "77a1b2c3-1111-2222-3333-444455556666",
+      "status": "completed",
+      "status_label": "已完成",
+      "level": "中級",
+      "scope": "sentence",
+      "scope_label": "句子",
+      "mode": "sentence_to_zh",
+      "mode_label": "聽句子選中文",
+      "score": 6,
+      "answered_count": 10,
+      "total_questions": 10,
+      "started_at": "2026-07-18T09:00:00Z",
+      "last_active_at": "2026-07-18T09:12:00Z",
+      "completed_at": "2026-07-18T09:12:00Z"
+    }
+  ]
+}
