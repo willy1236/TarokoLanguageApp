@@ -102,7 +102,8 @@ Map<String, dynamic> _quizDetail() => {
 
 Map<String, dynamic> _listeningDetail() => {
   'session_id': 'session-1',
-  'mode': 'word_to_zh',
+  'mode': null,
+  'scope': 'word',
   'score': 0,
   'total': 1,
   'completed_at': '2026-09-17T11:16:07.670Z',
@@ -110,6 +111,9 @@ Map<String, dynamic> _listeningDetail() => {
     {
       'question_id': 'lq1',
       'order': 1,
+      'item_type': 'word',
+      'answer_lang': 'zh',
+      'image_url': null,
       'prompt_audio_url': 'https://example.com/prompt.wav',
       'is_correct': false,
       'your_answer': {'option_id': 2, 'text': '唱歌'},
@@ -122,6 +126,7 @@ Map<String, dynamic> _listeningDetail() => {
         'level': '初級',
         'audio_url': 'https://example.com/word.wav',
         'explanation': null,
+        'image_url': null,
       },
     },
   ],

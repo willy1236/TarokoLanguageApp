@@ -57,25 +57,7 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 child: Column(
                   children: [
-                    for (final item in result.results)
-                      ReviewCard(
-                        order: item.order,
-                        promptText: null,
-                        promptAudioUrl: item.promptAudioUrl,
-                        isCorrect: item.isCorrect,
-                        yourAnswerText: item.yourAnswer.text,
-                        correctAnswerText: item.correctAnswer.text,
-                        detailTitle: item.detail.type == 'word'
-                            ? '${item.detail.truku} · ${item.detail.zh}'
-                            : item.detail.zh,
-                        detailSubtitle: item.detail.context,
-                        explanation: item.detail.explanation,
-                        detailAudioUrl: item.detail.audioUrl,
-                        player: _player,
-                        sessionId: result.sessionId,
-                        questionId: item.questionId,
-                        questionType: 'listening',
-                      ),
+                    for (final item in result.results) _buildItem(item),
                     const SizedBox(height: 8),
                     _buildBottomButtons(context),
                   ],
@@ -85,6 +67,27 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildItem(ListeningResultItem item) {
+    final text = listeningDetailText(item.detail, isSentence: item.isSentence);
+    return ReviewCard(
+      order: item.order,
+      promptText: null,
+      promptAudioUrl: item.promptAudioUrl,
+      isCorrect: item.isCorrect,
+      yourAnswerText: item.yourAnswer.text,
+      correctAnswerText: item.correctAnswer.text,
+      detailTitle: text.title,
+      detailSubtitle: text.subtitle,
+      explanation: text.explanation,
+      detailAudioUrl: item.detail.audioUrl,
+      imageUrl: item.imageUrl,
+      player: _player,
+      sessionId: widget.result.sessionId,
+      questionId: item.questionId,
+      questionType: 'listening',
     );
   }
 

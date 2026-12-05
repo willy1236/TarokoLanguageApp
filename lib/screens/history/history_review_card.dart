@@ -5,10 +5,23 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/audio_url.dart';
+import '../../models/history_models.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/history_service.dart';
 import '../../shared/widgets/report_sheet.dart';
 import '../../core/constants/app_typography.dart';
+
+/// 聽力訂正與聽力紀錄詳解共用的 [ReviewCard] 詳解區文字，單字與句子兩種格式。
+({String title, String? subtitle, String? explanation}) listeningDetailText(
+  QuizItemDetail detail, {
+  required bool isSentence,
+}) => isSentence
+    ? (title: detail.truku, subtitle: detail.zh, explanation: detail.context)
+    : (
+        title: '${detail.truku} · ${detail.zh}',
+        subtitle: null,
+        explanation: detail.explanation,
+      );
 
 class ReviewCard extends StatelessWidget {
   final int order;

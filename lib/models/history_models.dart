@@ -237,6 +237,8 @@ class ListeningHistoryResultItem {
   final bool isCorrect;
   final HistoryAnswerOption yourAnswer;
   final HistoryAnswerOption correctAnswer;
+  final bool isSentence;
+  final String? imageUrl;
   final QuizItemDetail detail;
 
   const ListeningHistoryResultItem({
@@ -246,6 +248,8 @@ class ListeningHistoryResultItem {
     required this.isCorrect,
     required this.yourAnswer,
     required this.correctAnswer,
+    this.isSentence = false,
+    this.imageUrl,
     required this.detail,
   });
 
@@ -261,6 +265,8 @@ class ListeningHistoryResultItem {
       correctAnswer: HistoryAnswerOption.fromJson(
         json['correct_answer'] as Map<String, dynamic>? ?? const {},
       ),
+      isSentence: json['item_type'] == 'sentence',
+      imageUrl: json['image_url'] as String?,
       detail: QuizItemDetail.fromJson(
         json['detail'] as Map<String, dynamic>? ?? const {},
       ),
@@ -270,7 +276,9 @@ class ListeningHistoryResultItem {
 
 class ListeningHistoryDetail {
   final String sessionId;
-  final String mode;
+
+  /// 舊版 App 開的測驗才有值。
+  final String? mode;
   final int score;
   final int total;
   final String? completedAt;
@@ -288,7 +296,7 @@ class ListeningHistoryDetail {
   factory ListeningHistoryDetail.fromJson(Map<String, dynamic> json) {
     return ListeningHistoryDetail(
       sessionId: json['session_id'] as String,
-      mode: json['mode'] as String? ?? '',
+      mode: json['mode'] as String?,
       score: json['score'] as int? ?? 0,
       total: json['total'] as int? ?? 0,
       completedAt: json['completed_at'] as String?,

@@ -90,30 +90,31 @@ class _ListeningHistoryDetailScreenState
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
           child: Column(
-            children: [
-              for (final item in detail.results)
-                ReviewCard(
-                  order: item.order,
-                  promptText: null,
-                  promptAudioUrl: item.promptAudioUrl,
-                  isCorrect: item.isCorrect,
-                  yourAnswerText: item.yourAnswer.text,
-                  correctAnswerText: item.correctAnswer.text,
-                  detailTitle: item.detail.type == 'word'
-                      ? '${item.detail.truku} · ${item.detail.zh}'
-                      : item.detail.zh,
-                  detailSubtitle: item.detail.context,
-                  explanation: item.detail.explanation,
-                  detailAudioUrl: item.detail.audioUrl,
-                  player: _player,
-                  sessionId: widget.sessionId,
-                  questionId: item.questionId,
-                  questionType: 'listening',
-                ),
-            ],
+            children: [for (final item in detail.results) _buildItem(item)],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildItem(ListeningHistoryResultItem item) {
+    final text = listeningDetailText(item.detail, isSentence: item.isSentence);
+    return ReviewCard(
+      order: item.order,
+      promptText: null,
+      promptAudioUrl: item.promptAudioUrl,
+      isCorrect: item.isCorrect,
+      yourAnswerText: item.yourAnswer.text,
+      correctAnswerText: item.correctAnswer.text,
+      detailTitle: text.title,
+      detailSubtitle: text.subtitle,
+      explanation: text.explanation,
+      detailAudioUrl: item.detail.audioUrl,
+      imageUrl: item.imageUrl,
+      player: _player,
+      sessionId: widget.sessionId,
+      questionId: item.questionId,
+      questionType: 'listening',
     );
   }
 

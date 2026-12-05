@@ -149,6 +149,8 @@ class ListeningResultItem {
   final bool isCorrect;
   final ListeningAnswerRef yourAnswer;
   final ListeningAnswerRef correctAnswer;
+  final bool isSentence;
+  final String? imageUrl;
   final QuizItemDetail detail;
 
   const ListeningResultItem({
@@ -158,6 +160,8 @@ class ListeningResultItem {
     required this.isCorrect,
     required this.yourAnswer,
     required this.correctAnswer,
+    this.isSentence = false,
+    this.imageUrl,
     required this.detail,
   });
 
@@ -173,6 +177,8 @@ class ListeningResultItem {
       correctAnswer: ListeningAnswerRef.fromJson(
         json['correct_answer'] as Map<String, dynamic>,
       ),
+      isSentence: json['item_type'] == 'sentence',
+      imageUrl: json['image_url'] as String?,
       detail: QuizItemDetail.fromJson(json['detail'] as Map<String, dynamic>),
     );
   }
@@ -180,7 +186,9 @@ class ListeningResultItem {
 
 class ListeningResult {
   final String sessionId;
-  final String mode;
+
+  /// 舊版 App 開的測驗才有值。
+  final String? mode;
   final int score;
   final int total;
   final String completedAt;
@@ -198,7 +206,7 @@ class ListeningResult {
   factory ListeningResult.fromJson(Map<String, dynamic> json) {
     return ListeningResult(
       sessionId: json['session_id'] as String,
-      mode: json['mode'] as String? ?? '',
+      mode: json['mode'] as String?,
       score: json['score'] as int,
       total: json['total'] as int,
       completedAt: json['completed_at'] as String? ?? '',
