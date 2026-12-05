@@ -462,7 +462,16 @@ class _RecentPracticeRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _badge(record.statusLabel, AppColors.primary),
+                  // 兒童模式右側分數字串較長，左欄變窄時徽章要能換行。
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      _badge(record.statusLabel, AppColors.primary),
+                      if (record.scopeLabel != null)
+                        _badge(record.scopeLabel!, AppColors.moss),
+                    ],
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     record.level,

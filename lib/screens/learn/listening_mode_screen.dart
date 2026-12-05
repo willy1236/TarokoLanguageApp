@@ -525,8 +525,8 @@ class _RecentPracticeRow extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       _badge(record.statusLabel, AppColors.primary),
-                      if (record.modeLabel != null)
-                        _badge(record.modeLabel!, AppColors.moss),
+                      if (record.scopeLabel != null)
+                        _badge(record.scopeLabel!, AppColors.moss),
                     ],
                   ),
                   const SizedBox(height: 6),

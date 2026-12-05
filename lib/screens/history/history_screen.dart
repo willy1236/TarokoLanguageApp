@@ -300,8 +300,8 @@ class _HistoryRow extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       _badge(record.typeLabel, AppColors.primary),
-                      if (record.modeLabel != null)
-                        _badge(record.modeLabel!, AppColors.moss),
+                      if (record.scopeLabel != null)
+                        _badge(record.scopeLabel!, AppColors.moss),
                     ],
                   ),
                   const SizedBox(height: 6),
