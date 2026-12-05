@@ -271,7 +271,7 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
         builder: (_) => ListeningHistoryDetailScreen(
           sessionId: record.sessionId,
           level: record.level,
-          modeLabel: record.modeLabel,
+          scopeLabel: record.scopeLabel,
         ),
       ),
     );

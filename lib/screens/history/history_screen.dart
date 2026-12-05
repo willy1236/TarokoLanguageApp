@@ -127,7 +127,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             builder: (_) => ListeningHistoryDetailScreen(
               sessionId: record.sessionId,
               level: record.level,
-              modeLabel: record.modeLabel,
+              scopeLabel: record.scopeLabel,
             ),
           ),
         );
@@ -138,6 +138,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             builder: (_) => QuizHistoryDetailScreen(
               sessionId: record.sessionId,
               level: record.level,
+              scopeLabel: record.scopeLabel,
             ),
           ),
         );

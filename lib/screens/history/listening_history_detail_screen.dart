@@ -13,13 +13,13 @@ import '../../shared/widgets/app_back_button.dart';
 class ListeningHistoryDetailScreen extends StatefulWidget {
   final String sessionId;
   final String level;
-  final String? modeLabel;
+  final String? scopeLabel;
 
   const ListeningHistoryDetailScreen({
     super.key,
     required this.sessionId,
     required this.level,
-    required this.modeLabel,
+    required this.scopeLabel,
   });
 
   @override
@@ -75,8 +75,11 @@ class _ListeningHistoryDetailScreenState
         Stack(
           children: [
             ScoreHeader(
-              title:
-                  '${widget.level} · ${widget.modeLabel ?? context.modeText('聽力測驗', kids: '聽力練習')}',
+              title: [
+                widget.level,
+                context.modeText('聽力測驗', kids: '聽力練習'),
+                ?widget.scopeLabel,
+              ].join(' · '),
               score: detail.score,
               total: detail.total,
             ),

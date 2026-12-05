@@ -436,7 +436,11 @@ void main() {
       _installApi({'/api/history/quiz/session-1': response ?? _quizDetail()});
       await pumpWithDisplayMode(
         tester,
-        const QuizHistoryDetailScreen(sessionId: 'session-1', level: '初級'),
+        const QuizHistoryDetailScreen(
+          sessionId: 'session-1',
+          level: '初級',
+          scopeLabel: null,
+        ),
         mode,
       );
       await _settle(tester);
@@ -570,7 +574,7 @@ void main() {
     Future<void> pumpListeningDetail(
       WidgetTester tester,
       DisplayMode mode, {
-      String? modeLabel,
+      String? scopeLabel,
       Object? response,
       Size size = const Size(414, 1600),
     }) async {
@@ -583,39 +587,37 @@ void main() {
         ListeningHistoryDetailScreen(
           sessionId: 'session-1',
           level: '初級',
-          modeLabel: modeLabel,
+          scopeLabel: scopeLabel,
         ),
         mode,
       );
       await _settle(tester);
     }
 
-    testWidgets(
-      'given 兒童模式 沒有 modeLabel when 顯示 then 標題 fallback 是「初級 · 聽力練習」',
-      (tester) async {
-        await pumpListeningDetail(tester, DisplayMode.kids);
-
-        expect(find.text('初級 · 聽力練習'), findsOneWidget);
-        expect(find.text('初級 · 聽力測驗'), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'given 一般模式 沒有 modeLabel when 顯示 then 標題 fallback 維持「初級 · 聽力測驗」',
-      (tester) async {
-        await pumpListeningDetail(tester, DisplayMode.standard);
-
-        expect(find.text('初級 · 聽力測驗'), findsOneWidget);
-        expect(find.text('初級 · 聽力練習'), findsNothing);
-      },
-    );
-
-    testWidgets('given 兒童模式 有 modeLabel when 顯示 then 標題用後端的 modeLabel 不改', (
+    testWidgets('given 兒童模式 沒有 scopeLabel when 顯示 then 標題是「初級 · 聽力練習」', (
       tester,
     ) async {
-      await pumpListeningDetail(tester, DisplayMode.kids, modeLabel: '聽單字選中文');
+      await pumpListeningDetail(tester, DisplayMode.kids);
 
-      expect(find.text('初級 · 聽單字選中文'), findsOneWidget);
+      expect(find.text('初級 · 聽力練習'), findsOneWidget);
+      expect(find.text('初級 · 聽力測驗'), findsNothing);
+    });
+
+    testWidgets('given 一般模式 沒有 scopeLabel when 顯示 then 標題是「初級 · 聽力測驗」', (
+      tester,
+    ) async {
+      await pumpListeningDetail(tester, DisplayMode.standard);
+
+      expect(find.text('初級 · 聽力測驗'), findsOneWidget);
+      expect(find.text('初級 · 聽力練習'), findsNothing);
+    });
+
+    testWidgets('given 兒童模式 有 scopeLabel when 顯示 then 標題帶後端的範圍', (
+      tester,
+    ) async {
+      await pumpListeningDetail(tester, DisplayMode.kids, scopeLabel: '單字');
+
+      expect(find.text('初級 · 聽力練習 · 單字'), findsOneWidget);
     });
 
     testWidgets('given 兒童模式 when 顯示 then 題目卡是兒童版', (tester) async {

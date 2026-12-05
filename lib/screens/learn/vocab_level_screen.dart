@@ -226,6 +226,7 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
         builder: (_) => QuizHistoryDetailScreen(
           sessionId: record.sessionId,
           level: record.level,
+          scopeLabel: record.scopeLabel,
         ),
       ),
     );

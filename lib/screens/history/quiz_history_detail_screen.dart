@@ -13,11 +13,13 @@ import '../../shared/widgets/app_back_button.dart';
 class QuizHistoryDetailScreen extends StatefulWidget {
   final String sessionId;
   final String level;
+  final String? scopeLabel;
 
   const QuizHistoryDetailScreen({
     super.key,
     required this.sessionId,
     required this.level,
+    required this.scopeLabel,
   });
 
   @override
@@ -72,8 +74,11 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
         Stack(
           children: [
             ScoreHeader(
-              title:
-                  '${widget.level} · ${context.modeText('單字學習測驗', kids: '單字練習')}',
+              title: [
+                widget.level,
+                context.modeText('單字學習測驗', kids: '單字練習'),
+                ?widget.scopeLabel,
+              ].join(' · '),
               score: detail.score,
               total: detail.total,
             ),
