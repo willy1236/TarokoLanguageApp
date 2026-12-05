@@ -3,6 +3,8 @@
 //
 // option 的 text 已由後端依題目 direction 選好要顯示的語言，前端直接顯示即可。
 
+import 'quiz_scope.dart';
+
 class QuizOption {
   final int id;
   final String text;
@@ -25,6 +27,8 @@ class QuizQuestion {
   final String? promptAudioUrl;
   final List<QuizOption> options;
   final int? selectedOptionId; // 續接時還原先前已作答的選項
+  final bool isSentence;
+  final String? imageUrl; // 只有單字題可能有插圖
 
   const QuizQuestion({
     required this.questionId,
@@ -34,6 +38,8 @@ class QuizQuestion {
     required this.promptAudioUrl,
     required this.options,
     this.selectedOptionId,
+    this.isSentence = false,
+    this.imageUrl,
   });
 
   factory QuizQuestion.fromJson(Map<String, dynamic> json) {
@@ -44,6 +50,8 @@ class QuizQuestion {
       prompt: json['prompt'] as String? ?? '',
       promptAudioUrl: json['prompt_audio_url'] as String?,
       selectedOptionId: json['selected_option_id'] as int?,
+      isSentence: json['item_type'] == 'sentence',
+      imageUrl: json['image_url'] as String?,
       options: (json['options'] as List<dynamic>? ?? [])
           .map((e) => QuizOption.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -60,6 +68,9 @@ class QuizSession {
   // 若使用者請求的 level 跟續接的舊 session 不同，這裡是使用者「原本想要」的 level；
   // 此時 [level] 是舊 session 實際的 level（回傳的 questions 也屬於舊 level）。
   final String? conflictingLevel;
+  final QuizScope scope; // 這份測驗實際的範圍
+  // 同 [conflictingLevel]：範圍不同時是使用者原本想要的範圍。
+  final QuizScope? conflictingScope;
 
   const QuizSession({
     required this.sessionId,
@@ -68,6 +79,8 @@ class QuizSession {
     required this.resumed,
     required this.totalQuestions,
     this.conflictingLevel,
+    this.scope = QuizScope.word,
+    this.conflictingScope,
   });
 
   factory QuizSession.fromJson(Map<String, dynamic> json) {
@@ -79,6 +92,10 @@ class QuizSession {
       level: json['level'] as String? ?? '',
       resumed: json['resumed'] as bool? ?? false,
       conflictingLevel: json['conflicting_level'] as String?,
+      scope: QuizScope.fromApi(json['scope'] as String?),
+      conflictingScope: QuizScope.tryParse(
+        json['conflicting_scope'] as String?,
+      ),
       totalQuestions: json['total_questions'] as int? ?? questions.length,
       questions: questions,
     );

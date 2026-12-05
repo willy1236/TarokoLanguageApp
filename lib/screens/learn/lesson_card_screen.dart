@@ -31,6 +31,8 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
         sessionId: s.sessionId,
         level: s.level,
         conflictingLevel: s.conflictingLevel,
+        scope: s.scope,
+        conflictingScope: s.conflictingScope,
         questions: quizQuestionsToFlow(s.questions),
       );
     },
@@ -45,12 +47,12 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
         QuizAnswer(questionId: a.questionId, selectedOptionId: a.optionId),
     ]),
     emptyMessage: pickModeText('此級別目前沒有可用的題目，請稍後再試', kids: '這一關還沒有題目，等一下再來看看'),
-    confirmConflict: (oldLevel, wantedLevel) => showQuizConflictDialog(
+    confirmConflict: (current, wanted) => showQuizConflictDialog(
       context,
       title: pickModeText('有未完成的測驗', kids: '你有還沒做完的練習'),
       subject: '測驗',
-      oldLevel: oldLevel,
-      wantedLevel: wantedLevel,
+      current: current,
+      wanted: wanted,
     ),
     abandon: LearnService.abandonQuiz,
     onAbandonNotice: (message) {

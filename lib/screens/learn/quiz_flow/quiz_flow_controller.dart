@@ -9,6 +9,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../models/quiz_scope.dart';
 import '../../../services/learn_refresh_notifier.dart';
 
 class QuizFlowOption {
@@ -46,17 +47,28 @@ class QuizFlowSession {
 
   /// 後端回報「你想開始的級別」與未完成 session 衝突時，帶使用者這次想開的級別。
   final String? conflictingLevel;
+
+  /// 實際測驗的範圍；沒有範圍概念的測驗（分級）是 null。
+  final QuizScope? scope;
+
+  /// 同 [conflictingLevel]：範圍衝突時帶使用者這次想開的範圍。
+  final QuizScope? conflictingScope;
   final List<QuizFlowQuestion> questions;
 
   const QuizFlowSession({
     required this.sessionId,
     this.level,
     this.conflictingLevel,
+    this.scope,
+    this.conflictingScope,
     required this.questions,
   });
 }
 
 typedef QuizFlowAnswer = ({String questionId, int optionId});
+
+/// 衝突時用來指稱一份測驗：級別加範圍。
+typedef QuizTarget = ({String level, QuizScope? scope});
 
 enum QuizFlowPhase { loading, error, quiz, done }
 
@@ -82,8 +94,8 @@ class QuizFlowController<R> extends ChangeNotifier {
   /// 有衝突時問使用者怎麼處理舊 session。沒注入 [abandon] 時不應給出放棄選項；
   /// 若仍回 [QuizConflictChoice.abandon]，視同返回。
   final Future<QuizConflictChoice> Function(
-    String currentLevel,
-    String wantedLevel,
+    QuizTarget current,
+    QuizTarget wanted,
   )?
   confirmConflict;
 
@@ -147,10 +159,17 @@ class QuizFlowController<R> extends ChangeNotifier {
           );
           return true;
         }
-        final wanted = session.conflictingLevel;
+        final conflicted =
+            session.conflictingLevel != null ||
+            session.conflictingScope != null;
         final confirm = confirmConflict;
-        if (wanted == null || confirm == null) break;
-        final choice = await confirm(session.level ?? '', wanted);
+        if (!conflicted || confirm == null) break;
+        final current = (level: session.level ?? '', scope: session.scope);
+        // 後端只回有衝突的那一項，另一項沿用舊值。
+        final choice = await confirm(current, (
+          level: session.conflictingLevel ?? current.level,
+          scope: session.conflictingScope ?? current.scope,
+        ));
         if (_disposed) return true;
         if (choice == QuizConflictChoice.resume) break;
         final abandonOld = abandon;

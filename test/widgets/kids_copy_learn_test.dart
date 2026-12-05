@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter_application_1/models/quiz_scope.dart';
 import 'package:flutter_application_1/core/network/api_client.dart';
 
 import 'package:flutter_application_1/models/listening_models.dart';
@@ -973,8 +974,8 @@ void main() {
                 context,
                 title: '有未完成的測驗',
                 subject: '測驗',
-                oldLevel: '初級',
-                wantedLevel: '中高級',
+                current: (level: '初級', scope: QuizScope.word),
+                wanted: (level: '中高級', scope: QuizScope.word),
               ),
               child: const Text('開啟'),
             ),
@@ -989,24 +990,24 @@ void main() {
     testWidgets('given 兒童模式 when 開啟 then 訊息與兩個選項是兒童版', (tester) async {
       await open(tester, DisplayMode.kids);
 
-      expect(find.text('你在「初級」還沒做完，要繼續做，還是改玩「中高級」？'), findsOneWidget);
-      expect(find.text('繼續玩「初級」'), findsOneWidget);
-      expect(find.text('改玩「中高級」'), findsOneWidget);
-      expect(find.text('繼續「初級」測驗'), findsNothing);
-      expect(find.text('放棄舊測驗，開始「中高級」'), findsNothing);
+      expect(find.text('你在「初級・單字」還沒做完，要繼續做，還是改玩「中高級・單字」？'), findsOneWidget);
+      expect(find.text('繼續玩「初級・單字」'), findsOneWidget);
+      expect(find.text('改玩「中高級・單字」'), findsOneWidget);
+      expect(find.text('繼續「初級・單字」測驗'), findsNothing);
+      expect(find.text('放棄舊測驗，開始「中高級・單字」'), findsNothing);
     });
 
-    testWidgets('given 兒童模式 when 選改玩 then 再確認「不玩「初級」了嗎？」「剛剛答的題目會不見喔」', (
+    testWidgets('given 兒童模式 when 選改玩 then 再確認「不玩「初級・單字」了嗎？」「剛剛答的題目會不見喔」', (
       tester,
     ) async {
       await open(tester, DisplayMode.kids);
 
-      await _tapText(tester, '改玩「中高級」');
+      await _tapText(tester, '改玩「中高級・單字」');
       await tester.pumpAndSettle();
 
-      expect(find.text('不玩「初級」了嗎？'), findsOneWidget);
+      expect(find.text('不玩「初級・單字」了嗎？'), findsOneWidget);
       expect(find.text('剛剛答的題目會不見喔'), findsOneWidget);
-      expect(find.text('改玩「中高級」'), findsOneWidget);
+      expect(find.text('改玩「中高級・單字」'), findsOneWidget);
       expect(find.text('先不要'), findsOneWidget);
       expect(find.text('已作答的題目不會保留，確定要放棄嗎？'), findsNothing);
       expect(find.text('取消'), findsNothing);
@@ -1015,25 +1016,28 @@ void main() {
     testWidgets('given 一般模式 when 開啟並選放棄 then 兩層對話框維持原文', (tester) async {
       await open(tester, DisplayMode.standard);
 
-      expect(find.text('你還有未完成的「初級」測驗，要繼續完成，還是放棄它改測「中高級」？'), findsOneWidget);
-      expect(find.text('繼續「初級」測驗'), findsOneWidget);
-      expect(find.text('放棄舊測驗，開始「中高級」'), findsOneWidget);
+      expect(
+        find.text('你還有未完成的「初級・單字」測驗，要繼續完成，還是放棄它改測「中高級・單字」？'),
+        findsOneWidget,
+      );
+      expect(find.text('繼續「初級・單字」測驗'), findsOneWidget);
+      expect(find.text('放棄舊測驗，開始「中高級・單字」'), findsOneWidget);
 
-      await _tapText(tester, '放棄舊測驗，開始「中高級」');
+      await _tapText(tester, '放棄舊測驗，開始「中高級・單字」');
       await tester.pumpAndSettle();
 
-      expect(find.text('放棄「初級」測驗？'), findsOneWidget);
+      expect(find.text('放棄「初級・單字」測驗？'), findsOneWidget);
       expect(find.text('已作答的題目不會保留，確定要放棄嗎？'), findsOneWidget);
-      expect(find.text('放棄並開始「中高級」'), findsOneWidget);
+      expect(find.text('放棄並開始「中高級・單字」'), findsOneWidget);
       expect(find.text('取消'), findsOneWidget);
     });
 
     testWidgets('given 兒童模式 when 320dp 寬開啟並進到確認層 then 不溢出', (tester) async {
       await open(tester, DisplayMode.kids, size: const Size(360, 640));
-      expect(find.text('繼續玩「初級」'), findsOneWidget, reason: '確認已是兒童文案');
+      expect(find.text('繼續玩「初級・單字」'), findsOneWidget, reason: '確認已是兒童文案');
       expect(tester.takeException(), isNull);
 
-      await _tapText(tester, '改玩「中高級」');
+      await _tapText(tester, '改玩「中高級・單字」');
       await tester.pumpAndSettle();
       expect(find.text('先不要'), findsOneWidget);
       expect(tester.takeException(), isNull);

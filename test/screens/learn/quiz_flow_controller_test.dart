@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_application_1/core/network/api_client.dart';
+import 'package:flutter_application_1/models/quiz_scope.dart';
 import 'package:flutter_application_1/screens/learn/quiz_flow/quiz_flow_controller.dart';
 import 'package:flutter_application_1/services/learn_refresh_notifier.dart';
 
@@ -34,7 +35,8 @@ class _Harness {
 
   _Harness(
     this.session, {
-    Future<QuizConflictChoice> Function(String, String)? confirmConflict,
+    Future<QuizConflictChoice> Function(QuizTarget, QuizTarget)?
+    confirmConflict,
     bool canAbandon = false,
     String? emptyMessage,
   }) {
@@ -184,6 +186,7 @@ void main() {
     QuizFlowSession conflict() => QuizFlowSession(
       sessionId: 'old',
       level: 'A1',
+      scope: QuizScope.word,
       conflictingLevel: 'A2',
       questions: [q('q1', selected: 1), q('q2')],
     );
@@ -194,7 +197,7 @@ void main() {
     );
 
     test('選返回時回傳 false', () async {
-      final asked = <(String, String)>[];
+      final asked = <(QuizTarget, QuizTarget)>[];
       final h = _Harness(
         conflict(),
         canAbandon: true,
@@ -204,7 +207,12 @@ void main() {
         },
       );
       expect(await h.flow.load(), isFalse);
-      expect(asked, [('A1', 'A2')]);
+      expect(asked, [
+        (
+          (level: 'A1', scope: QuizScope.word),
+          (level: 'A2', scope: QuizScope.word),
+        ),
+      ]);
       expect(h.calls, ['start']);
       expect(h.flow.phase, QuizFlowPhase.loading);
     });

@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter_application_1/models/quiz_scope.dart';
 import 'package:flutter_application_1/screens/learn/quiz_flow/quiz_conflict_dialog.dart';
 import 'package:flutter_application_1/screens/learn/quiz_flow/quiz_flow_controller.dart';
 import 'package:flutter_application_1/shared/widgets/confirm_dialog.dart';
@@ -27,8 +28,8 @@ void main() {
                 context,
                 title: '有未完成的測驗',
                 subject: '測驗',
-                oldLevel: '初級',
-                wantedLevel: '中高級',
+                current: (level: '初級', scope: QuizScope.word),
+                wanted: (level: '中高級', scope: QuizScope.mixed),
               ),
               child: const Text('開始'),
             ),
@@ -42,15 +43,15 @@ void main() {
 
   testWidgets('三個選項，沒有「目前尚不支援」的說明', (tester) async {
     await open(tester);
-    expect(find.text('繼續「初級」測驗'), findsOneWidget);
-    expect(find.text('放棄舊測驗，開始「中高級」'), findsOneWidget);
+    expect(find.text('繼續「初級・單字」測驗'), findsOneWidget);
+    expect(find.text('放棄舊測驗，開始「中高級・單字＋句子」'), findsOneWidget);
     expect(find.text('返回'), findsOneWidget);
     expect(find.textContaining('目前尚不支援'), findsNothing);
   });
 
   testWidgets('選繼續、返回各自回傳對應選擇', (tester) async {
     await open(tester);
-    await tester.tap(find.text('繼續「初級」測驗'));
+    await tester.tap(find.text('繼續「初級・單字」測驗'));
     await tester.pumpAndSettle();
     expect(result, QuizConflictChoice.resume);
 
@@ -63,18 +64,18 @@ void main() {
 
   testWidgets('放棄要二次確認；取消回到三選一，確認才回傳放棄', (tester) async {
     await open(tester);
-    await tester.tap(find.text('放棄舊測驗，開始「中高級」'));
+    await tester.tap(find.text('放棄舊測驗，開始「中高級・單字＋句子」'));
     await tester.pumpAndSettle();
     expect(find.text('已作答的題目不會保留，確定要放棄嗎？'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(result, isNull);
-    expect(find.text('繼續「初級」測驗'), findsOneWidget);
+    expect(find.text('繼續「初級・單字」測驗'), findsOneWidget);
 
-    await tester.tap(find.text('放棄舊測驗，開始「中高級」'));
+    await tester.tap(find.text('放棄舊測驗，開始「中高級・單字＋句子」'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('放棄並開始「中高級」'));
+    await tester.tap(find.text('放棄並開始「中高級・單字＋句子」'));
     await tester.pumpAndSettle();
     expect(result, QuizConflictChoice.abandon);
     expect(find.byType(AppDialog), findsNothing);

@@ -77,12 +77,12 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
       '此級別目前沒有可用的聽力題目，請稍後再試',
       kids: '這一關還沒有題目，等一下再來看看',
     ),
-    confirmConflict: (oldLevel, wantedLevel) => showQuizConflictDialog(
+    confirmConflict: (current, wanted) => showQuizConflictDialog(
       context,
       title: pickModeText('有未完成的聽力測驗', kids: '你有還沒做完的聽力練習'),
       subject: '聽力測驗',
-      oldLevel: oldLevel,
-      wantedLevel: wantedLevel,
+      current: current,
+      wanted: wanted,
     ),
     // 只刪這個 mode 的舊測驗；重新 start 沿用上面的 start（已帶 mode、level）。
     abandon: ListeningService.abandonListening,
