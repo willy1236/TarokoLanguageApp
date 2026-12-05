@@ -425,15 +425,15 @@ void main() {
       await _settle(tester);
     }
 
-    testWidgets('given 兒童模式 when 作答中 then 標題「聽力練習 · 初級」、說明「聽一聽，選一選」', (
+    testWidgets('given 兒童模式 when 作答中 then 標題「聽力練習 · 初級」、說明「聽一聽，選出意思」', (
       tester,
     ) async {
       await pumpQuiz(tester, DisplayMode.kids);
 
       expect(find.text('聽力練習 · 初級'), findsOneWidget);
-      expect(find.text('聽一聽，選一選'), findsOneWidget);
+      expect(find.text('聽一聽，選出意思'), findsOneWidget);
       expect(find.text('聽力測驗 · 初級'), findsNothing);
-      expect(find.text('聆聽 · 選出正確答案'), findsNothing);
+      expect(find.text('聆聽 · 選出中文意思'), findsNothing);
     });
 
     for (final mode in [DisplayMode.standard, DisplayMode.senior]) {
@@ -441,9 +441,9 @@ void main() {
         await pumpQuiz(tester, mode);
 
         expect(find.text('聽力測驗 · 初級'), findsOneWidget);
-        expect(find.text('聆聽 · 選出正確答案'), findsOneWidget);
+        expect(find.text('聆聽 · 選出中文意思'), findsOneWidget);
         expect(find.text('聽力練習 · 初級'), findsNothing);
-        expect(find.text('聽一聽，選一選'), findsNothing);
+        expect(find.text('聽一聽，選出意思'), findsNothing);
       });
     }
 

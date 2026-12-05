@@ -51,12 +51,16 @@ class ListeningQuizScreen extends StatefulWidget {
 
 class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
   final _audio = QuizAudio();
+
+  /// questionId → 選項語言，題卡說明用。
+  Map<String, ListeningAnswerLang> _answerLangs = const {};
   late final QuizFlowController<ListeningResult> _flow = QuizFlowController(
     start: () async {
       final s = await ListeningService.startListening(
         widget.level,
         widget.scope,
       );
+      _answerLangs = {for (final q in s.questions) q.questionId: q.answerLang};
       return QuizFlowSession(
         sessionId: s.sessionId,
         level: s.level,
@@ -151,8 +155,10 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
           '聽力測驗 · $_displayLevel',
           kids: '聽力練習 · $_displayLevel',
         ),
-        cardCaption: (context, _) =>
-            context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
+        cardCaption: (context, question) =>
+            _answerLangs[question.id] == ListeningAnswerLang.truku
+            ? context.modeText('聆聽 · 選出聽到的族語', kids: '聽一聽，找出你聽到的')
+            : context.modeText('聆聽 · 選出中文意思', kids: '聽一聽，選出意思'),
         onRetry: _load,
         onConfirm: _confirm,
         errorMessageOf: _listeningErrorMessage,
