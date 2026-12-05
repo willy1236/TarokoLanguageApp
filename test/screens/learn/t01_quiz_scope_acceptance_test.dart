@@ -78,6 +78,13 @@ Map<String, dynamic> _session({
   };
 }
 
+/// [text] 所在元件祖先 `Opacity` 的合成不透明度；停用樣式要比可開始者淡。
+double _opacityOf(WidgetTester tester, String text) => tester
+    .widgetList<Opacity>(
+      find.ancestor(of: find.text(text), matching: find.byType(Opacity)),
+    )
+    .fold(1, (value, widget) => value * widget.opacity);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -332,17 +339,21 @@ void main() {
     });
 
     for (final c in [
-      (pill: '單字', level: '中級'),
-      (pill: '句子', level: '初級'),
-      (pill: '單字＋句子', level: '中高級'),
+      (pill: '單字', level: '中級', startable: '初級'),
+      (pill: '句子', level: '初級', startable: '中級'),
+      (pill: '單字＋句子', level: '中高級', startable: '高級'),
     ]) {
       testWidgets('given 範圍「${c.pill}」「${c.level}」題庫不足 when 點該列 then 不開始、'
-          '沒有提示、沒有點擊語意', (tester) async {
+          '停用樣式、沒有提示、沒有點擊語意', (tester) async {
         final handle = tester.ensureSemantics();
         try {
           final calls = await pumpLevels(tester);
           await tapOne(tester, pill(c.pill), c.pill);
 
+          expect(
+            _opacityOf(tester, c.level),
+            lessThan(_opacityOf(tester, c.startable)),
+          );
           expect(
             tester
                 .getSemantics(find.text(c.level))

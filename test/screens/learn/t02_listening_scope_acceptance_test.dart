@@ -1,6 +1,7 @@
 // T-02 驗收測試：使用者能選範圍做聽力測驗，每題看得到要選中文還是族語。
 // 依 docs/tickets/2026-12-05_測驗範圍改版_任務拆解.md T-02 的驗收條件、介面與預設清單。
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -65,6 +66,13 @@ Map<String, dynamic> _session({
     'questions': list,
   };
 }
+
+/// [text] 所在元件祖先 `Opacity` 的合成不透明度；停用樣式要比可開始者淡。
+double _opacityOf(WidgetTester tester, String text) => tester
+    .widgetList<Opacity>(
+      find.ancestor(of: find.text(text), matching: find.byType(Opacity)),
+    )
+    .fold(1, (value, widget) => value * widget.opacity);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -239,16 +247,27 @@ void main() {
       });
     }
 
-    testWidgets('given 等級在目前範圍題庫不足 when 點該 chip 再開始 then 沒有選到、不開始', (
-      tester,
-    ) async {
-      final calls = await pumpMode(tester);
+    testWidgets('given 等級在目前範圍題庫不足 when 點該 chip 再開始 then 停用樣式、'
+        '沒有點擊語意、沒有選到、不開始', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        final calls = await pumpMode(tester);
 
-      await tapText(tester, '中級');
-      await tapText(tester, '開始測驗');
+        expect(_opacityOf(tester, '中級'), lessThan(_opacityOf(tester, '初級')));
+        bool tappable(String level) => tester
+            .getSemantics(find.text(level))
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap);
+        expect(tappable('初級'), isTrue);
+        expect(tappable('中級'), isFalse);
+        await tapText(tester, '中級');
+        await tapText(tester, '開始測驗');
 
-      expect(find.byType(ListeningQuizScreen), findsNothing);
-      expect(bodiesOf(calls, '/api/listening/start'), isEmpty);
+        expect(find.byType(ListeningQuizScreen), findsNothing);
+        expect(bodiesOf(calls, '/api/listening/start'), isEmpty);
+      } finally {
+        handle.dispose();
+      }
     });
 
     testWidgets('given 已選等級 when 切到它題庫不足的範圍 then 已選等級被清掉', (tester) async {
