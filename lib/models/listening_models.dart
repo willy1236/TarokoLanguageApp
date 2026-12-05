@@ -5,6 +5,7 @@
 // 每題另帶 answer_lang；submit 的 results/detail 在此深度解析（而非維持
 // List<dynamic>），因為訂正畫面需要直接讀取 explanation/context/audio_url。
 
+import 'history_models.dart';
 import 'quiz_scope.dart';
 
 /// 這一題的選項是中文還是族語。
@@ -141,50 +142,6 @@ class ListeningAnswerRef {
   }
 }
 
-class ListeningDetail {
-  final String type; // 'word' | 'sentence'
-  final int id;
-  final String truku;
-  final String zh;
-  final String? en;
-  final String? category; // 詞才有
-  final String level;
-  final String? audioUrl;
-  final String? explanation;
-  final String? context; // 句子才有（situation 才有）
-  final String? source; // 句子才有：'situation' | 'curriculum'
-
-  const ListeningDetail({
-    required this.type,
-    required this.id,
-    required this.truku,
-    required this.zh,
-    required this.en,
-    required this.category,
-    required this.level,
-    required this.audioUrl,
-    required this.explanation,
-    required this.context,
-    required this.source,
-  });
-
-  factory ListeningDetail.fromJson(Map<String, dynamic> json) {
-    return ListeningDetail(
-      type: json['type'] as String? ?? 'word',
-      id: json['id'] as int,
-      truku: json['truku'] as String? ?? '',
-      zh: json['zh'] as String? ?? '',
-      en: json['en'] as String?,
-      category: json['category'] as String?,
-      level: json['level'] as String? ?? '',
-      audioUrl: json['audio_url'] as String?,
-      explanation: json['explanation'] as String?,
-      context: json['context'] as String?,
-      source: json['source'] as String?,
-    );
-  }
-}
-
 class ListeningResultItem {
   final String questionId;
   final int order;
@@ -192,7 +149,7 @@ class ListeningResultItem {
   final bool isCorrect;
   final ListeningAnswerRef yourAnswer;
   final ListeningAnswerRef correctAnswer;
-  final ListeningDetail detail;
+  final QuizItemDetail detail;
 
   const ListeningResultItem({
     required this.questionId,
@@ -216,7 +173,7 @@ class ListeningResultItem {
       correctAnswer: ListeningAnswerRef.fromJson(
         json['correct_answer'] as Map<String, dynamic>,
       ),
-      detail: ListeningDetail.fromJson(json['detail'] as Map<String, dynamic>),
+      detail: QuizItemDetail.fromJson(json['detail'] as Map<String, dynamic>),
     );
   }
 }
