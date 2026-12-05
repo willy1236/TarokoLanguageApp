@@ -97,7 +97,7 @@ class _QuizPlacementScreenState extends State<QuizPlacementScreen> {
         kids: '從簡單到難都有，看看你該從哪一關開始',
       ),
       unitTitleSize: 16,
-      cardCaption: context.modeText('選出正確答案', kids: '選一選'),
+      cardCaption: (context, _) => context.modeText('選出正確答案', kids: '選一選'),
       onRetry: _flow.load,
       onConfirm: _confirm,
       errorMessageOf: placementErrorMessage,

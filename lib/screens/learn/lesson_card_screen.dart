@@ -98,7 +98,8 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
         audio: _audio,
         unitCaption: 'LEVEL · ${_displayLevel.toUpperCase()}',
         unitTitle: _displayLevel,
-        cardCaption: context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
+        cardCaption: (context, _) =>
+            context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
         onRetry: _load,
         onConfirm: _flow.confirmAndNext,
         doneBuilder: _buildResult,

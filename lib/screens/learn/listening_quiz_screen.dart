@@ -98,9 +98,8 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
             e,
             fallback: pickModeText('儲存答案失敗，請稍後再試', kids: '答案沒有存起來，等一下再試試'),
           );
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     },
   );
 
@@ -150,7 +149,8 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
           '聽力測驗 · $_displayLevel',
           kids: '聽力練習 · $_displayLevel',
         ),
-        cardCaption: context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
+        cardCaption: (context, _) =>
+            context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
         onRetry: _load,
         onConfirm: _confirm,
         errorMessageOf: _listeningErrorMessage,

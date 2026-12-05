@@ -48,8 +48,9 @@ class QuizFlowView extends StatelessWidget {
   final String unitTitle;
   final double unitTitleSize;
 
-  /// 題卡左上的說明（例如「聆聽 · 選出正確答案」）。
-  final String cardCaption;
+  /// 題卡左上的說明（例如「聆聽 · 選出正確答案」），可依目前這題決定。
+  final String Function(BuildContext context, QuizFlowQuestion question)
+  cardCaption;
 
   final Future<void> Function() onRetry;
   final Future<void> Function() onConfirm;
@@ -149,7 +150,7 @@ class QuizFlowView extends StatelessWidget {
             child: Column(
               children: [
                 _QuestionCard(
-                  caption: cardCaption,
+                  caption: cardCaption(context, question),
                   question: question,
                   onPlay: () => audio.play(
                     question.audioUrl,

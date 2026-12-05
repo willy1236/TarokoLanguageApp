@@ -58,7 +58,7 @@ Widget _view(
       audio: QuizAudio(),
       unitCaption: 'LEVEL · A1',
       unitTitle: '初級單字',
-      cardCaption: '選出正確答案',
+      cardCaption: (_, _) => '選出正確答案',
       onRetry: onRetry ?? () async {},
       onConfirm: onConfirm ?? () async => controller.confirmAndNext(),
       retryable: retryable,

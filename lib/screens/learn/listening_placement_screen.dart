@@ -97,7 +97,8 @@ class _ListeningPlacementScreenState extends State<ListeningPlacementScreen> {
         kids: '從簡單到難都有，看看你該從哪一關開始',
       ),
       unitTitleSize: 16,
-      cardCaption: context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
+      cardCaption: (context, _) =>
+          context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
       onRetry: _flow.load,
       onConfirm: _confirm,
       errorMessageOf: placementErrorMessage,

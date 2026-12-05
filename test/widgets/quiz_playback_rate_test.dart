@@ -86,7 +86,7 @@ Widget _view(QuizFlowController<String> c, QuizAudio audio) => QuizFlowView(
   audio: audio,
   unitCaption: 'LEVEL · A1',
   unitTitle: '初級單字',
-  cardCaption: '選出正確答案',
+  cardCaption: (_, _) => '選出正確答案',
   onRetry: () async {},
   onConfirm: () async => c.confirmAndNext(),
 );
