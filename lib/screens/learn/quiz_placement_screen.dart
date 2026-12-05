@@ -28,6 +28,8 @@ class _QuizPlacementScreenState extends State<QuizPlacementScreen> {
       final s = await PlacementService.startQuizPlacement();
       return QuizFlowSession(
         sessionId: s.sessionId,
+        scope: null,
+        conflictingScope: null,
         questions: quizQuestionsToFlow(s.questions),
       );
     },

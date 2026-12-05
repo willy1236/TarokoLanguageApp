@@ -19,6 +19,8 @@ QuizFlowController<String> _controller() {
   final c = QuizFlowController<String>(
     start: () async => QuizFlowSession(
       sessionId: 's1',
+      scope: null,
+      conflictingScope: null,
       level: '初級',
       questions: const [
         QuizFlowQuestion(

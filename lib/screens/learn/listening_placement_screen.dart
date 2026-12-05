@@ -29,6 +29,8 @@ class _ListeningPlacementScreenState extends State<ListeningPlacementScreen> {
       final s = await PlacementService.startListeningPlacement();
       return QuizFlowSession(
         sessionId: s.sessionId,
+        scope: null,
+        conflictingScope: null,
         questions: listeningQuestionsToFlow(s.questions),
       );
     },

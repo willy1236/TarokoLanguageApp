@@ -27,8 +27,13 @@ QuizFlowQuestion _q(String id, {int? selected}) => QuizFlowQuestion(
   selectedOptionId: selected,
 );
 
-QuizFlowSession _session(List<QuizFlowQuestion> questions) =>
-    QuizFlowSession(sessionId: 's1', level: '初級', questions: questions);
+QuizFlowSession _session(List<QuizFlowQuestion> questions) => QuizFlowSession(
+  sessionId: 's1',
+  scope: null,
+  conflictingScope: null,
+  level: '初級',
+  questions: questions,
+);
 
 /// 用假函式組 controller：不碰 HTTP，也不需要 BuildContext。
 QuizFlowController<String> _controller({

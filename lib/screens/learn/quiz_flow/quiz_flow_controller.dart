@@ -54,6 +54,7 @@ class QuizFlowSession {
   final String? conflictingLevel;
 
   /// 實際測驗的範圍；沒有範圍概念的測驗（分級）是 null。
+  /// 兩個範圍欄位都要呼叫端明寫：漏帶時編譯得過的話，衝突判斷與對話框會無聲少掉範圍。
   final QuizScope? scope;
 
   /// 同 [conflictingLevel]：範圍衝突時帶使用者這次想開的範圍。
@@ -64,8 +65,8 @@ class QuizFlowSession {
     required this.sessionId,
     this.level,
     this.conflictingLevel,
-    this.scope,
-    this.conflictingScope,
+    required this.scope,
+    required this.conflictingScope,
     required this.questions,
   });
 }
