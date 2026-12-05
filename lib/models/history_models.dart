@@ -205,22 +205,23 @@ class QuizHistoryDetail {
   }
 }
 
-// ── 聽力測驗詳解 ──────────────────────────────────────────────────────────────
+// ── 逐題詳解（單字、聽力共用） ────────────────────────────────────────────────
 
-class ListeningResultDetail {
+class QuizItemDetail {
   final String type; // 'word' | 'sentence'
   final int id;
-  final String? truku;
+  final String truku;
   final String zh;
   final String? en;
   final String? category;
   final String level;
   final String? audioUrl;
+  final String? imageUrl;
   final String? explanation;
   final String? context;
   final String? source;
 
-  const ListeningResultDetail({
+  const QuizItemDetail({
     required this.type,
     required this.id,
     required this.truku,
@@ -229,27 +230,31 @@ class ListeningResultDetail {
     required this.category,
     required this.level,
     required this.audioUrl,
+    required this.imageUrl,
     required this.explanation,
     required this.context,
     required this.source,
   });
 
-  factory ListeningResultDetail.fromJson(Map<String, dynamic> json) {
-    return ListeningResultDetail(
+  factory QuizItemDetail.fromJson(Map<String, dynamic> json) {
+    return QuizItemDetail(
       type: json['type'] as String? ?? '',
       id: json['id'] as int? ?? 0,
-      truku: json['truku'] as String?,
+      truku: json['truku'] as String? ?? '',
       zh: json['zh'] as String? ?? '',
       en: json['en'] as String?,
       category: json['category'] as String?,
       level: json['level'] as String? ?? '',
       audioUrl: json['audio_url'] as String?,
+      imageUrl: json['image_url'] as String?,
       explanation: json['explanation'] as String?,
       context: json['context'] as String?,
       source: json['source'] as String?,
     );
   }
 }
+
+// ── 聽力測驗詳解 ──────────────────────────────────────────────────────────────
 
 class ListeningHistoryResultItem {
   final String questionId;
@@ -258,7 +263,7 @@ class ListeningHistoryResultItem {
   final bool isCorrect;
   final HistoryAnswerOption yourAnswer;
   final HistoryAnswerOption correctAnswer;
-  final ListeningResultDetail detail;
+  final QuizItemDetail detail;
 
   const ListeningHistoryResultItem({
     required this.questionId,
@@ -282,7 +287,7 @@ class ListeningHistoryResultItem {
       correctAnswer: HistoryAnswerOption.fromJson(
         json['correct_answer'] as Map<String, dynamic>? ?? const {},
       ),
-      detail: ListeningResultDetail.fromJson(
+      detail: QuizItemDetail.fromJson(
         json['detail'] as Map<String, dynamic>? ?? const {},
       ),
     );

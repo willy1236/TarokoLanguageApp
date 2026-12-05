@@ -100,7 +100,7 @@ class _ListeningHistoryDetailScreenState
                   yourAnswerText: item.yourAnswer.text,
                   correctAnswerText: item.correctAnswer.text,
                   detailTitle: item.detail.type == 'word'
-                      ? '${item.detail.truku ?? ''} · ${item.detail.zh}'
+                      ? '${item.detail.truku} · ${item.detail.zh}'
                       : item.detail.zh,
                   detailSubtitle: item.detail.context,
                   explanation: item.detail.explanation,
