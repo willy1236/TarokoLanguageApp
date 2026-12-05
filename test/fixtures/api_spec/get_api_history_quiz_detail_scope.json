@@ -1,0 +1,53 @@
+{
+  "_source": "Truku_backend 說明文件/API/單字學習.md §4（v3.0，分支 feat/quiz-scope-redesign）；詳解回應格式同交卷（測驗紀錄.md §2）。第二題句子題依 §4 欄位表自組",
+  "session_id": "550e8400-...",
+  "scope": "mixed",
+  "score": 7,
+  "total": 10,
+  "completed_at": "2026-05-21T10:35:00Z",
+  "results": [
+    {
+      "question_id": "q-001",
+      "order": 1,
+      "item_type": "word",
+      "direction": "zh_to_truku",
+      "prompt": "狗",
+      "audio_url": "https://.../huling.mp3",
+      "image_url": "https://storage.googleapis.com/truku-media/學習詞表/圖片/0123.jpg",
+      "is_correct": false,
+      "your_answer": { "option_id": 205, "text": "ngiyaw" },
+      "correct_answer": { "option_id": 101, "text": "huling" },
+      "word_detail": {
+        "word_id": 101, "truku": "huling", "zh": "狗", "en": "dog",
+        "category": "nature", "level": "初級",
+        "audio_url": "https://.../huling.mp3", "explanation": "犬科哺乳動物..."
+      },
+      "detail": {
+        "type": "word", "id": 101, "truku": "huling", "zh": "狗", "en": "dog",
+        "audio_url": "https://.../huling.mp3",
+        "image_url": "https://storage.googleapis.com/truku-media/學習詞表/圖片/0123.jpg",
+        "category": "nature", "level": "初級", "explanation": "犬科哺乳動物...",
+        "context": null, "source": null
+      }
+    },
+    {
+      "question_id": "q-002",
+      "order": 2,
+      "item_type": "sentence",
+      "direction": "truku_to_zh",
+      "prompt": "Embiyax su hug?",
+      "audio_url": "https://.../s-5012.mp3",
+      "image_url": null,
+      "is_correct": true,
+      "your_answer": { "option_id": 5012, "text": "你好嗎？" },
+      "correct_answer": { "option_id": 5012, "text": "你好嗎？" },
+      "detail": {
+        "type": "sentence", "id": 5012, "truku": "Embiyax su hug?", "zh": "你好嗎？", "en": null,
+        "audio_url": "https://.../s-5012.mp3",
+        "image_url": null,
+        "category": null, "level": "初級", "explanation": null,
+        "context": "問候", "source": "conversation"
+      }
+    }
+  ]
+}

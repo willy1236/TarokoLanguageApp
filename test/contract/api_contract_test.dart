@@ -454,6 +454,18 @@ void main() {
     expect(session.questions.last.imageUrl, isNull);
   });
 
+  test('api_spec/get_api_history_quiz_detail_scope.json → QuizHistoryDetail（規格範例，帶句子題）', () {
+    final detail = QuizHistoryDetail.fromJson(
+      loadSpecFixtureMap('get_api_history_quiz_detail_scope.json'),
+    );
+    expect(detail.results.map((r) => r.isSentence), [false, true]);
+    expect(detail.results.map((r) => r.detail.type), ['word', 'sentence']);
+    expect(detail.results.every((r) => r.audioUrl!.isNotEmpty), isTrue);
+    expect(detail.results.first.imageUrl, isNotEmpty);
+    expect(detail.results.last.imageUrl, isNull);
+    expect(detail.results.last.detail.context, isNotEmpty);
+  });
+
   test(
     'api_spec/post_api_listening_start_scope.json → ListeningSession（規格範例，帶範圍）',
     () {
