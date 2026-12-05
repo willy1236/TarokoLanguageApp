@@ -1,0 +1,44 @@
+{
+  "_source": "Truku_backend 說明文件/API/單字學習.md §2（v3.0，分支 feat/quiz-scope-redesign）",
+  "session_id": "550e8400-...",
+  "level": "初級",
+  "scope": "mixed",
+  "resumed": false,
+  "conflicting_level": null,
+  "conflicting_scope": null,
+  "total_questions": 10,
+  "questions": [
+    {
+      "question_id": "q-001",
+      "order": 1,
+      "item_type": "word",
+      "direction": "zh_to_truku",
+      "prompt": "狗",
+      "prompt_audio_url": null,
+      "image_url": "https://storage.googleapis.com/truku-media/學習詞表/圖片/0123.jpg",
+      "selected_option_id": null,
+      "options": [
+        { "option_id": 101, "text": "huling" },
+        { "option_id": 205, "text": "ngiyaw" },
+        { "option_id": 178, "text": "kacing" },
+        { "option_id": 233, "text": "barit" }
+      ]
+    },
+    {
+      "question_id": "q-002",
+      "order": 2,
+      "item_type": "sentence",
+      "direction": "truku_to_zh",
+      "prompt": "Embiyax su hug?",
+      "prompt_audio_url": "https://.../s-5012.mp3",
+      "image_url": null,
+      "selected_option_id": null,
+      "options": [
+        { "option_id": 5012, "text": "你好嗎？" },
+        { "option_id": 5120, "text": "你要去哪裡？" },
+        { "option_id": 5133, "text": "你吃飽了嗎？" },
+        { "option_id": 5207, "text": "你叫什麼名字？" }
+      ]
+    }
+  ]
+}

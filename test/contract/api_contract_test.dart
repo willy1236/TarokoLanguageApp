@@ -24,6 +24,7 @@ import 'package:flutter_application_1/models/level_info.dart';
 import 'package:flutter_application_1/models/listening_models.dart';
 import 'package:flutter_application_1/models/millet_transaction.dart';
 import 'package:flutter_application_1/models/quiz_models.dart';
+import 'package:flutter_application_1/models/quiz_scope.dart';
 import 'package:flutter_application_1/models/shop_item.dart';
 import 'package:flutter_application_1/models/terms_models.dart';
 import 'package:flutter_application_1/models/user_model.dart';
@@ -429,6 +430,28 @@ void main() {
       return;
     }
     expect(recorded, greaterThan(0));
+  });
+
+  // 選範圍的新格式要等後端上線才錄得到，先用規格範例確認解析得了。
+  test('api_spec/get_api_levels_sentences.json → LevelInfo（規格範例，帶句子數）', () {
+    final json = loadSpecFixtureMap('get_api_levels_sentences.json');
+    final levels = [
+      for (final l in json['levels'] as List<dynamic>)
+        LevelInfo.fromJson(l as Map<String, dynamic>),
+    ];
+    expect(levels, isNotEmpty);
+    expect(levels.every((l) => l.sentenceCount > 0), isTrue);
+  });
+
+  test('api_spec/post_api_quiz_start_scope.json → QuizSession（規格範例，帶範圍）', () {
+    final session = QuizSession.fromJson(
+      loadSpecFixtureMap('post_api_quiz_start_scope.json'),
+    );
+    expect(session.scope, QuizScope.mixed);
+    expect(session.conflictingScope, isNull);
+    expect(session.questions.map((q) => q.isSentence), [false, true]);
+    expect(session.questions.first.imageUrl, isNotEmpty);
+    expect(session.questions.last.imageUrl, isNull);
   });
 
   // 上架 YouTube 會寫正式資料，不錄製，用規格範例確認解析得了。

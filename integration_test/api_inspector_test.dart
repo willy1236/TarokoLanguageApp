@@ -129,7 +129,7 @@ void main() {
       await _inspect(
         'POST',
         ApiConfig.quizStart,
-        body: {'level': level},
+        body: {'level': level, 'scope': 'word'},
         shape: _quizSessionShape,
         unwrap: true,
       );
@@ -1903,6 +1903,7 @@ const Map<String, F> _dataSourceShape = {
 /// POST /api/quiz/start → lib/models/quiz_models.dart QuizSession.fromJson
 const Map<String, F> _quizSessionShape = {
   'session_id': F.string,
+  'scope': F.string,
   'questions': F.list,
 };
 

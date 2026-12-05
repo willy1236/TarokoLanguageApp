@@ -1,0 +1,9 @@
+{
+  "_source": "Truku_backend 說明文件/API/單字學習.md §1（v3.0，分支 feat/quiz-scope-redesign）",
+  "levels": [
+    { "code": "初級",   "label": "初級",   "available_words": 253, "available_sentences": 1222 },
+    { "code": "中級",   "label": "中級",   "available_words": 237, "available_sentences": 1423 },
+    { "code": "中高級", "label": "中高級", "available_words": 301, "available_sentences": 1271 },
+    { "code": "高級",   "label": "高級",   "available_words": 296, "available_sentences": 336 }
+  ]
+}
