@@ -184,42 +184,18 @@ void main() {
       await _inspect(
         'POST',
         ApiConfig.listeningStart,
-        body: {'mode': 'word_to_zh', 'level': level},
+        body: {'level': level, 'scope': 'word'},
         shape: _listeningSessionShape,
+        nullable: {'mode'},
         unwrap: true,
       );
     });
-    // 流程同 /api/quiz/abandon；另一個 mode 先開一份，放棄後確認它仍能續接。
-    test('POST /api/listening/abandon (製造衝突後放棄，再重新 start)', () async {
-      Map<String, dynamic> body(String mode, String level) => {
-        'mode': mode,
-        'level': level,
-      };
-      final levels = await _levelCodes();
-      if (levels.isEmpty) {
-        markTestSkipped('拿不到 /api/levels，無法決定合法的 level');
-        return;
-      }
-      final other = await _postData(
-        ApiConfig.listeningStart,
-        body('sentence_to_zh', levels.first),
-      );
-      await _inspectAbandonFlow(
-        startPath: ApiConfig.listeningStart,
-        abandonPath: ApiConfig.listeningAbandon,
-        startBody: (level) => body('word_to_zh', level),
-      );
-      if (other == null) return;
-      final again = await _postData(
-        ApiConfig.listeningStart,
-        body('sentence_to_zh', levels.first),
-      );
-      expect(
-        again?['session_id'],
-        other['session_id'],
-        reason: '放棄 word_to_zh 不應影響 sentence_to_zh 的進行中測驗',
-      );
-    });
+    // 一人只有一份作答中：製造範圍衝突取得舊 session_id → abandon → 再 start
+    // 想要的範圍要拿到新測驗。會刪掉測試帳號原本進行中的聽力測驗。
+    test(
+      'POST /api/listening/abandon (製造衝突後放棄，再重新 start)',
+      _inspectListeningAbandonFlow,
+    );
     test(
       'PATCH /api/listening/answer (空資料測格式)',
       () => _inspect(
@@ -1264,6 +1240,40 @@ Future<List<String>> _levelCodes() async {
   ];
 }
 
+Future<void> _inspectListeningAbandonFlow() async {
+  final level = await _firstLevel();
+  if (level == null) {
+    markTestSkipped('拿不到 /api/levels，無法決定合法的 level');
+    return;
+  }
+  Map<String, dynamic> body(String scope) => {'level': level, 'scope': scope};
+  Future<void> abandon(Object? sessionId) => _inspect(
+    'POST',
+    ApiConfig.listeningAbandon,
+    body: {'session_id': sessionId},
+    shape: const {'ok': F.boolean, 'abandoned_level': F.string},
+  );
+
+  // 帳號原本進行中的測驗可能就是句子範圍，先清掉才造得出範圍衝突。
+  final leftover = await _postData(ApiConfig.listeningStart, body('word'));
+  if (leftover != null) await abandon(leftover['session_id']);
+
+  final old = await _postData(ApiConfig.listeningStart, body('word'));
+  final conflict = await _postData(ApiConfig.listeningStart, body('sentence'));
+  expect(
+    conflict?['conflicting_scope'],
+    'sentence',
+    reason: '換範圍 start 應回 conflicting_scope',
+  );
+  expect(conflict?['session_id'], old?['session_id']);
+
+  await abandon(conflict!['session_id']);
+
+  final fresh = await _postData(ApiConfig.listeningStart, body('sentence'));
+  expect(fresh?['scope'], 'sentence', reason: '放棄後重新 start 應開出想要的範圍');
+  expect(fresh?['resumed'], isFalse);
+}
+
 /// POST 並回傳 data（有 {data: ...} 信封就拆掉）；非 200 回 null。
 Future<Map<String, dynamic>?> _postData(
   String path,
@@ -1910,7 +1920,9 @@ const Map<String, F> _quizSessionShape = {
 /// POST /api/listening/start → lib/models/listening_models.dart ListeningSession
 const Map<String, F> _listeningSessionShape = {
   'session_id': F.string,
+  // 新版開的測驗是 null，呼叫端用 nullable 放行。
   'mode': F.string,
+  'scope': F.string,
   'level': F.string,
   'questions': F.list,
 };

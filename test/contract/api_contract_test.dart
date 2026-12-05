@@ -454,6 +454,25 @@ void main() {
     expect(session.questions.last.imageUrl, isNull);
   });
 
+  test(
+    'api_spec/post_api_listening_start_scope.json → ListeningSession（規格範例，帶範圍）',
+    () {
+      final session = ListeningSession.fromJson(
+        loadSpecFixtureMap('post_api_listening_start_scope.json'),
+      );
+      expect(session.mode, isNull);
+      expect(session.scope, QuizScope.mixed);
+      expect(session.conflictingScope, isNull);
+      expect(session.questions.map((q) => q.isSentence), [false, true]);
+      expect(session.questions.map((q) => q.answerLang), [
+        ListeningAnswerLang.zh,
+        ListeningAnswerLang.truku,
+      ]);
+      expect(session.questions.first.imageUrl, isNotEmpty);
+      expect(session.questions.last.imageUrl, isNull);
+    },
+  );
+
   // 上架 YouTube 會寫正式資料，不錄製，用規格範例確認解析得了。
   test(
     'api_spec/post_api_admin_videos_youtube.json → AdminVideo（規格範例，上架 YouTube）',

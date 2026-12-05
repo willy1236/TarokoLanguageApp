@@ -1,0 +1,67 @@
+{
+  "_source": "Truku_backend 說明文件/API/聽力測驗.md §1（v2.0，分支 feat/quiz-scope-redesign）",
+  "session_id": "550e8400-...",
+  "mode": null,
+  "scope": "mixed",
+  "level": "初級",
+  "resumed": false,
+  "conflicting_level": null,
+  "conflicting_scope": null,
+  "total_questions": 10,
+  "questions": [
+    {
+      "question_id": "q-001",
+      "order": 1,
+      "item_type": "word",
+      "answer_lang": "zh",
+      "prompt_audio_url": "https://.../huling.mp3",
+      "image_url": "https://storage.googleapis.com/truku-media/學習詞表/圖片/0123.jpg",
+      "selected_option_id": null,
+      "options": [
+        {
+          "option_id": 101,
+          "text": "狗"
+        },
+        {
+          "option_id": 205,
+          "text": "貓"
+        },
+        {
+          "option_id": 178,
+          "text": "牛"
+        },
+        {
+          "option_id": 233,
+          "text": "山豬"
+        }
+      ]
+    },
+    {
+      "question_id": "q-002",
+      "order": 2,
+      "item_type": "sentence",
+      "answer_lang": "truku",
+      "prompt_audio_url": "https://.../s-5012.mp3",
+      "image_url": null,
+      "selected_option_id": null,
+      "options": [
+        {
+          "option_id": 5012,
+          "text": "Embiyax su hug?"
+        },
+        {
+          "option_id": 5120,
+          "text": "（另一句族語）"
+        },
+        {
+          "option_id": 5133,
+          "text": "（另一句族語）"
+        },
+        {
+          "option_id": 5207,
+          "text": "（另一句族語）"
+        }
+      ]
+    }
+  ]
+}
