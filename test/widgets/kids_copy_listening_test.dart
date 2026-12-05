@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_1/core/network/api_client.dart';
 import 'package:flutter_application_1/models/listening_models.dart';
+import 'package:flutter_application_1/models/quiz_scope.dart';
 import 'package:flutter_application_1/screens/learn/listening_correction_screen.dart';
 import 'package:flutter_application_1/screens/learn/listening_mode_screen.dart';
 import 'package:flutter_application_1/screens/learn/listening_quiz_screen.dart';
@@ -68,7 +69,8 @@ Map<String, dynamic> _listeningSession({
   int questions = 1,
 }) => {
   'session_id': 'ls1',
-  'mode': 'word_to_zh',
+  'mode': null,
+  'scope': 'word',
   'level': level,
   'resumed': false,
   'conflicting_level': conflictingLevel,
@@ -184,13 +186,13 @@ void main() {
     const copy = (
       standard: [
         '聽力測驗',
-        '選擇模式',
-        '詞彙聽力．聽音辨義',
-        '聽 Truku 發音，選中文意思',
-        '詞彙聽力．聽音辨詞',
-        '聽 Truku 發音，選正確 Truku 拼寫',
-        '句子聽力．聽音辨義',
-        '聽 Truku 句子，選中文意思',
+        '選擇範圍',
+        '單字',
+        '聽單字，每題選中文或族語',
+        '句子',
+        '聽句子，每題選中文或族語',
+        '單字＋句子',
+        '單字和句子各 5 題',
         '選擇級別',
         '開始測驗',
         '最近練習',
@@ -200,13 +202,13 @@ void main() {
       ],
       kids: [
         '聽力練習',
-        '你想怎麼玩？',
-        '聽一聽，選一選',
-        '聽族語，選出它的意思',
-        '聽一聽，找一找',
-        '聽族語，找出它怎麼寫',
-        '聽句子，選意思',
-        '聽一句族語，選出它在說什麼',
+        '想練什麼？',
+        '單字',
+        '聽一聽，選出意思或族語',
+        '句子',
+        '聽一句族語，選出意思或原句',
+        '單字＋句子',
+        '單字和句子都有',
         '選一個關卡',
         '開始',
         '最近玩過的',
@@ -234,7 +236,7 @@ void main() {
       await _settle(tester);
     }
 
-    testWidgets('given 兒童模式 when 顯示 then 三組模式標題與說明是兒童版', (tester) async {
+    testWidgets('given 兒童模式 when 顯示 then 範圍卡標題與說明是兒童版', (tester) async {
       await pumpMode(tester, DisplayMode.kids);
 
       _expectCopy(copy, kids: true);
@@ -364,17 +366,15 @@ void main() {
       expect(find.text('載入失敗，請稍後再試'), findsOneWidget);
     });
 
-    testWidgets('given 兒童模式 when 在選擇模式畫面切到一般模式 then 三組標題立即換回原文', (
-      tester,
-    ) async {
+    testWidgets('given 兒童模式 when 在選擇模式畫面切到一般模式 then 範圍卡立即換回原文', (tester) async {
       await pumpMode(tester, DisplayMode.kids);
-      expect(find.text('聽一聽，選一選'), findsOneWidget);
+      expect(find.text('聽一聽，選出意思或族語'), findsOneWidget);
 
       await displayModeController.setMode(DisplayMode.standard);
       await _settle(tester, times: 3);
 
-      expect(find.text('詞彙聽力．聽音辨義'), findsOneWidget);
-      expect(find.text('聽一聽，選一選'), findsNothing);
+      expect(find.text('聽單字，每題選中文或族語'), findsOneWidget);
+      expect(find.text('聽一聽，選出意思或族語'), findsNothing);
     });
 
     testWidgets('given 兒童模式 when 360dp 寬顯示選擇模式 then 不溢出', (tester) async {
@@ -386,11 +386,11 @@ void main() {
         size: const Size(360, 640),
       );
 
-      expect(find.text('聽一句族語，選出它在說什麼'), findsOneWidget, reason: '確認已是兒童文案');
+      expect(find.text('聽一句族語，選出意思或原句'), findsOneWidget, reason: '確認已是兒童文案');
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('given 兒童模式 沒做過分級 when 360dp 寬顯示橫幅與三組說明 then 不溢出', (
+    testWidgets('given 兒童模式 沒做過分級 when 360dp 寬顯示橫幅與範圍卡說明 then 不溢出', (
       tester,
     ) async {
       await pumpMode(tester, DisplayMode.kids, size: const Size(360, 640));
@@ -419,7 +419,7 @@ void main() {
       });
       await pumpWithDisplayMode(
         tester,
-        const ListeningQuizScreen(mode: 'word_to_zh', level: '初級'),
+        const ListeningQuizScreen(level: '初級', scope: QuizScope.word),
         mode,
       );
       await _settle(tester);
@@ -511,9 +511,9 @@ void main() {
         );
 
         expect(find.text('你有還沒做完的聽力練習'), findsOneWidget);
-        expect(find.text('你在「初級」還沒做完，要繼續做，還是改玩「中高級」？'), findsOneWidget);
-        expect(find.text('繼續玩「初級」'), findsOneWidget);
-        expect(find.text('改玩「中高級」'), findsOneWidget);
+        expect(find.text('你在「初級・單字」還沒做完，要繼續做，還是改玩「中高級・單字」？'), findsOneWidget);
+        expect(find.text('繼續玩「初級・單字」'), findsOneWidget);
+        expect(find.text('改玩「中高級・單字」'), findsOneWidget);
         expect(find.text('有未完成的聽力測驗'), findsNothing);
       });
 
@@ -526,11 +526,11 @@ void main() {
 
         expect(find.text('有未完成的聽力測驗'), findsOneWidget);
         expect(
-          find.text('你還有未完成的「初級」聽力測驗，要繼續完成，還是放棄它改測「中高級」？'),
+          find.text('你還有未完成的「初級・單字」聽力測驗，要繼續完成，還是放棄它改測「中高級・單字」？'),
           findsOneWidget,
         );
-        expect(find.text('繼續「初級」測驗'), findsOneWidget);
-        expect(find.text('放棄舊測驗，開始「中高級」'), findsOneWidget);
+        expect(find.text('繼續「初級・單字」測驗'), findsOneWidget);
+        expect(find.text('放棄舊測驗，開始「中高級・單字」'), findsOneWidget);
       });
     });
 
@@ -539,7 +539,6 @@ void main() {
       const cases = <(String, int, String, String)>[
         ('ANSWER_COUNT_MISMATCH', 400, '作答題數不完整，請重新確認每一題都已作答', '還有題目沒有答喔'),
         ('QUESTION_ID_NOT_FOUND', 400, '題目不屬於此次測驗，請重新開始測驗', '這次練習出了問題，重新開始一次吧'),
-        ('INVALID_MODE', 400, '測驗模式錯誤，請重新選擇模式', '這次練習出了問題，重新開始一次吧'),
         ('SESSION_NOT_FOUND', 404, '找不到測驗紀錄，請重新開始測驗', '這次練習出了問題，重新開始一次吧'),
         (
           'SESSION_ALREADY_COMPLETED',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/network/api_client.dart';
 import '../../models/listening_models.dart';
+import '../../models/quiz_scope.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/listening_service.dart';
 import '../../shared/widgets/app_toast.dart';
@@ -24,8 +25,6 @@ String? _listeningErrorMessage(Object? e) {
       return pickModeText('作答題數不完整，請重新確認每一題都已作答', kids: '還有題目沒有答喔');
     case 'QUESTION_ID_NOT_FOUND':
       return pickModeText('題目不屬於此次測驗，請重新開始測驗', kids: _kidsSessionError);
-    case 'INVALID_MODE':
-      return pickModeText('測驗模式錯誤，請重新選擇模式', kids: _kidsSessionError);
     case 'SESSION_NOT_FOUND':
       return pickModeText('找不到測驗紀錄，請重新開始測驗', kids: _kidsSessionError);
     case 'SESSION_ALREADY_COMPLETED':
@@ -36,13 +35,14 @@ String? _listeningErrorMessage(Object? e) {
 }
 
 class ListeningQuizScreen extends StatefulWidget {
-  final String mode;
   final String level;
+
+  final QuizScope scope;
 
   const ListeningQuizScreen({
     super.key,
-    required this.mode,
     required this.level,
+    required this.scope,
   });
 
   @override
@@ -54,13 +54,15 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
   late final QuizFlowController<ListeningResult> _flow = QuizFlowController(
     start: () async {
       final s = await ListeningService.startListening(
-        widget.mode,
         widget.level,
+        widget.scope,
       );
       return QuizFlowSession(
         sessionId: s.sessionId,
         level: s.level,
         conflictingLevel: s.conflictingLevel,
+        scope: s.scope,
+        conflictingScope: s.conflictingScope,
         questions: listeningQuestionsToFlow(s.questions),
       );
     },
@@ -84,7 +86,7 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
       current: current,
       wanted: wanted,
     ),
-    // 只刪這個 mode 的舊測驗；重新 start 沿用上面的 start（已帶 mode、level）。
+    // 一人只有一份作答中；刪掉後重新 start 沿用上面的 start（已帶 level、scope）。
     abandon: ListeningService.abandonListening,
     // 409 直接顯示後端訊息，不套 _listeningErrorMessage 的「此測驗已完成」。
     onAbandonNotice: (message) {

@@ -146,33 +146,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
 
     // 進行中
-    if (record.isListening) {
-      final mode = record.mode;
-      if (mode == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              pickModeText('測驗資料異常，請重新開始聽力測驗', kids: '這次練習出了問題，重新開始一次吧'),
-            ),
-          ),
-        );
-        return;
-      }
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ListeningQuizScreen(mode: mode, level: record.level),
-        ),
-      );
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              LessonCardScreen(level: record.level, scope: record.scope),
-        ),
-      );
-    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => record.isListening
+            ? ListeningQuizScreen(level: record.level, scope: record.scope)
+            : LessonCardScreen(level: record.level, scope: record.scope),
+      ),
+    );
   }
 
   @override

@@ -1,15 +1,16 @@
 import '../core/constants/api.dart';
 import '../core/network/api_client.dart';
 import '../models/listening_models.dart';
+import '../models/quiz_scope.dart';
 
 class ListeningService {
   static Future<ListeningSession> startListening(
-    String mode,
     String level,
+    QuizScope scope,
   ) async {
     final json = await ApiClient.post(ApiConfig.listeningStart, {
-      'mode': mode,
       'level': level,
+      'scope': scope.apiValue,
     });
     final data = (json['data'] as Map<String, dynamic>?) ?? json;
     return ListeningSession.fromJson(data);
@@ -39,7 +40,7 @@ class ListeningService {
     return ListeningResult.fromJson(data);
   }
 
-  /// 放棄未完成的舊聽力測驗，只刪這一份，其他 mode 不受影響。
+  /// 放棄未完成的舊聽力測驗；一人只有一份作答中。
   /// 404 SESSION_NOT_FOUND 視同成功，其他錯誤照樣丟給呼叫端。
   static Future<void> abandonListening(String sessionId) async {
     try {

@@ -3,6 +3,9 @@
 // 「練習紀錄」「通用錯誤」段，其餘出現在這四個檔案的字串依文案範圍規則一併換成兒童版。
 // 一般與精簡模式維持改版前的原文。
 import 'package:audioplayers/audioplayers.dart';
+
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -14,6 +17,7 @@ import 'package:flutter_application_1/screens/history/history_review_card.dart';
 import 'package:flutter_application_1/screens/history/history_screen.dart';
 import 'package:flutter_application_1/screens/history/listening_history_detail_screen.dart';
 import 'package:flutter_application_1/screens/history/quiz_history_detail_screen.dart';
+import 'package:flutter_application_1/screens/learn/listening_quiz_screen.dart';
 import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/shared/widgets/filter_pill.dart';
 
@@ -29,6 +33,7 @@ Map<String, dynamic> _record(
   String status = 'completed',
   int answered = 10,
   String? mode,
+  String? scope,
 }) => {
   'type': type,
   'type_label': type == 'quiz' ? '單字學習' : '聽力測驗',
@@ -37,6 +42,7 @@ Map<String, dynamic> _record(
   'status_label': status == 'completed' ? '已完成' : '進行中',
   'level': '紀錄 $n',
   'mode': ?mode,
+  'scope': ?scope,
   'score': status == 'completed' ? 8 : null,
   'answered_count': answered,
   'total_questions': 10,
@@ -322,35 +328,47 @@ void main() {
       expect(find.textContaining('做到第'), findsNothing);
     });
 
-    group('點進行中的聽力紀錄但缺少 mode', () {
-      Future<void> tapBrokenRecord(
-        WidgetTester tester,
-        DisplayMode mode,
-      ) async {
-        await pumpHistory(
-          tester,
-          mode,
-          records: [_record(1, type: 'listening', status: 'in_progress')],
+    for (final mode in DisplayMode.values) {
+      testWidgets('given ${mode.name} 模式 沒有 mode 的進行中聽力紀錄 when 點擊 then '
+          '以該筆範圍續接', (tester) async {
+        usePhoneSurface(tester, size: const Size(414, 1000));
+        final starts = <Object?>[];
+        _installApi(
+          {
+            '/api/history': _history([
+              _record(
+                1,
+                type: 'listening',
+                status: 'in_progress',
+                scope: 'sentence',
+              ),
+            ]),
+            '/api/listening/start': <String, dynamic>{
+              'session_id': 'ls1',
+              'level': '紀錄 1',
+              'scope': 'sentence',
+              'questions': <Object>[],
+            },
+          },
+          onRequest: (request) {
+            if (request.url.path == '/api/listening/start') {
+              starts.add(jsonDecode(request.body));
+            }
+          },
         );
+        await pumpWithDisplayMode(tester, const HistoryScreen(), mode);
+        await _settle(tester);
+
         await _tap(tester, find.text('紀錄 1'), '紀錄 1');
-        await _settle(tester, times: 3);
-      }
+        await _settle(tester);
 
-      testWidgets('given 兒童模式 when 點擊 then 提示「這次練習出了問題，重新開始一次吧」', (
-        tester,
-      ) async {
-        await tapBrokenRecord(tester, DisplayMode.kids);
-
-        expect(_snackText('這次練習出了問題，重新開始一次吧'), findsOneWidget);
-        expect(_snackText('測驗資料異常，請重新開始聽力測驗'), findsNothing);
+        expect(starts, [
+          {'level': '紀錄 1', 'scope': 'sentence'},
+        ]);
+        expect(find.byType(ListeningQuizScreen), findsOneWidget);
+        expect(find.byType(SnackBar, skipOffstage: false), findsNothing);
       });
-
-      testWidgets('given 一般模式 when 點擊 then 提示維持原文', (tester) async {
-        await tapBrokenRecord(tester, DisplayMode.standard);
-
-        expect(_snackText('測驗資料異常，請重新開始聽力測驗'), findsOneWidget);
-      });
-    });
+    }
 
     testWidgets('given 兒童模式 載入失敗 when 顯示 then 「載入不出來，等一下再試試」', (tester) async {
       await pumpHistory(
