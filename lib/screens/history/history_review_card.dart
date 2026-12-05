@@ -11,15 +11,17 @@ import '../../services/history_service.dart';
 import '../../shared/widgets/report_sheet.dart';
 import '../../core/constants/app_typography.dart';
 
-/// 聽力訂正與聽力紀錄詳解共用的 [ReviewCard] 詳解區文字，單字與句子兩種格式。
-({String title, String? subtitle, String? explanation}) listeningDetailText(
+/// 閱讀與聽力詳解共用的 [ReviewCard] 詳解區文字，單字與句子兩種格式。
+/// [wordSubtitle] 只用在單字題：閱讀放英文，聽力沒有副標。
+({String title, String? subtitle, String? explanation}) reviewDetailText(
   QuizItemDetail detail, {
   required bool isSentence,
+  required String? wordSubtitle,
 }) => isSentence
     ? (title: detail.truku, subtitle: detail.zh, explanation: detail.context)
     : (
         title: '${detail.truku} · ${detail.zh}',
-        subtitle: null,
+        subtitle: wordSubtitle,
         explanation: detail.explanation,
       );
 

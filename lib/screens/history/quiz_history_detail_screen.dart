@@ -101,6 +101,11 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
 
   Widget _buildItem(QuizHistoryResultItem item) {
     final d = item.detail;
+    final text = reviewDetailText(
+      d,
+      isSentence: item.isSentence,
+      wordSubtitle: d.en,
+    );
     return ReviewCard(
       order: item.order,
       promptText: item.prompt,
@@ -108,9 +113,9 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
       isCorrect: item.isCorrect,
       yourAnswerText: item.yourAnswer.text,
       correctAnswerText: item.correctAnswer.text,
-      detailTitle: item.isSentence ? d.truku : '${d.truku} · ${d.zh}',
-      detailSubtitle: item.isSentence ? d.zh : d.en,
-      explanation: item.isSentence ? d.context : d.explanation,
+      detailTitle: text.title,
+      detailSubtitle: text.subtitle,
+      explanation: text.explanation,
       detailAudioUrl: d.audioUrl,
       imageUrl: item.imageUrl,
       player: _player,

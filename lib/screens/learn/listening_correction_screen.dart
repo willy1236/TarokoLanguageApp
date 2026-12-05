@@ -71,7 +71,11 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
   }
 
   Widget _buildItem(ListeningResultItem item) {
-    final text = listeningDetailText(item.detail, isSentence: item.isSentence);
+    final text = reviewDetailText(
+      item.detail,
+      isSentence: item.isSentence,
+      wordSubtitle: null,
+    );
     return ReviewCard(
       order: item.order,
       promptText: null,

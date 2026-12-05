@@ -101,7 +101,11 @@ class _ListeningHistoryDetailScreenState
   }
 
   Widget _buildItem(ListeningHistoryResultItem item) {
-    final text = listeningDetailText(item.detail, isSentence: item.isSentence);
+    final text = reviewDetailText(
+      item.detail,
+      isSentence: item.isSentence,
+      wordSubtitle: null,
+    );
     return ReviewCard(
       order: item.order,
       promptText: null,
