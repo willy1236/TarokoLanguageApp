@@ -11,8 +11,6 @@ class HistoryRecord {
   final String status; // 'in_progress' | 'completed'
   final String statusLabel;
   final String level;
-  final String? mode; // 僅 listening 有
-  final String? modeLabel;
   final QuizScope scope;
   final String? scopeLabel;
   final int? score; // 進行中為 null
@@ -29,8 +27,6 @@ class HistoryRecord {
     required this.status,
     required this.statusLabel,
     required this.level,
-    required this.mode,
-    required this.modeLabel,
     required this.scope,
     required this.scopeLabel,
     required this.score,
@@ -55,8 +51,6 @@ class HistoryRecord {
       status: json['status'] as String,
       statusLabel: json['status_label'] as String? ?? '',
       level: json['level'] as String? ?? '',
-      mode: json['mode'] as String?,
-      modeLabel: json['mode_label'] as String?,
       scope: QuizScope.fromApi(json['scope'] as String?),
       scopeLabel: json['scope_label'] as String?,
       score: json['score'] as int?,
