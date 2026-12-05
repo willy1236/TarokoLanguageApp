@@ -101,41 +101,6 @@ class HistoryAnswerOption {
 
 // ── 單字測驗詳解 ──────────────────────────────────────────────────────────────
 
-class QuizWordDetail {
-  final int wordId;
-  final String truku;
-  final String zh;
-  final String? en;
-  final String? category;
-  final String level;
-  final String? audioUrl;
-  final String? explanation;
-
-  const QuizWordDetail({
-    required this.wordId,
-    required this.truku,
-    required this.zh,
-    required this.en,
-    required this.category,
-    required this.level,
-    required this.audioUrl,
-    required this.explanation,
-  });
-
-  factory QuizWordDetail.fromJson(Map<String, dynamic> json) {
-    return QuizWordDetail(
-      wordId: json['word_id'] as int,
-      truku: json['truku'] as String? ?? '',
-      zh: json['zh'] as String? ?? '',
-      en: json['en'] as String?,
-      category: json['category'] as String?,
-      level: json['level'] as String? ?? '',
-      audioUrl: json['audio_url'] as String?,
-      explanation: json['explanation'] as String?,
-    );
-  }
-}
-
 class QuizHistoryResultItem {
   final String questionId;
   final int order;
@@ -144,7 +109,10 @@ class QuizHistoryResultItem {
   final bool isCorrect;
   final HistoryAnswerOption yourAnswer;
   final HistoryAnswerOption correctAnswer;
-  final QuizWordDetail wordDetail;
+  final bool isSentence;
+  final String? audioUrl;
+  final String? imageUrl;
+  final QuizItemDetail detail;
 
   const QuizHistoryResultItem({
     required this.questionId,
@@ -154,7 +122,10 @@ class QuizHistoryResultItem {
     required this.isCorrect,
     required this.yourAnswer,
     required this.correctAnswer,
-    required this.wordDetail,
+    required this.isSentence,
+    required this.audioUrl,
+    required this.imageUrl,
+    required this.detail,
   });
 
   factory QuizHistoryResultItem.fromJson(Map<String, dynamic> json) {
@@ -170,8 +141,11 @@ class QuizHistoryResultItem {
       correctAnswer: HistoryAnswerOption.fromJson(
         json['correct_answer'] as Map<String, dynamic>? ?? const {},
       ),
-      wordDetail: QuizWordDetail.fromJson(
-        json['word_detail'] as Map<String, dynamic>? ?? const {},
+      isSentence: json['item_type'] == 'sentence',
+      audioUrl: json['audio_url'] as String?,
+      imageUrl: json['image_url'] as String?,
+      detail: QuizItemDetail.fromJson(
+        json['detail'] as Map<String, dynamic>? ?? const {},
       ),
     );
   }

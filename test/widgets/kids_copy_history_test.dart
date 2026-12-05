@@ -59,7 +59,8 @@ Map<String, dynamic> _history([
 };
 
 Map<String, dynamic> _wordDetail() => {
-  'word_id': 1,
+  'type': 'word',
+  'id': 1,
   'truku': 'baga',
   'zh': '孩童',
   'en': 'child',
@@ -82,7 +83,8 @@ Map<String, dynamic> _quizDetail() => {
       'is_correct': true,
       'your_answer': {'option_id': 1, 'text': 'baga'},
       'correct_answer': {'option_id': 1, 'text': 'baga'},
-      'word_detail': _wordDetail(),
+      'audio_url': 'https://example.com/word.wav',
+      'detail': _wordDetail(),
     },
     {
       'question_id': 'q2',
@@ -92,7 +94,8 @@ Map<String, dynamic> _quizDetail() => {
       'is_correct': false,
       'your_answer': {'option_id': 2, 'text': 'laqi'},
       'correct_answer': {'option_id': 3, 'text': 'mksa'},
-      'word_detail': _wordDetail(),
+      'audio_url': 'https://example.com/word.wav',
+      'detail': _wordDetail(),
     },
   ],
 };

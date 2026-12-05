@@ -87,29 +87,31 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
           child: Column(
-            children: [
-              for (final item in detail.results)
-                ReviewCard(
-                  order: item.order,
-                  promptText: item.prompt,
-                  promptAudioUrl: item.wordDetail.audioUrl,
-                  isCorrect: item.isCorrect,
-                  yourAnswerText: item.yourAnswer.text,
-                  correctAnswerText: item.correctAnswer.text,
-                  detailTitle:
-                      '${item.wordDetail.truku} · ${item.wordDetail.zh}',
-                  detailSubtitle: item.wordDetail.en,
-                  explanation: item.wordDetail.explanation,
-                  detailAudioUrl: item.wordDetail.audioUrl,
-                  player: _player,
-                  sessionId: widget.sessionId,
-                  questionId: item.questionId,
-                  questionType: 'quiz',
-                ),
-            ],
+            children: [for (final item in detail.results) _buildItem(item)],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildItem(QuizHistoryResultItem item) {
+    final d = item.detail;
+    return ReviewCard(
+      order: item.order,
+      promptText: item.prompt,
+      promptAudioUrl: item.audioUrl,
+      isCorrect: item.isCorrect,
+      yourAnswerText: item.yourAnswer.text,
+      correctAnswerText: item.correctAnswer.text,
+      detailTitle: item.isSentence ? d.truku : '${d.truku} · ${d.zh}',
+      detailSubtitle: item.isSentence ? d.zh : d.en,
+      explanation: item.isSentence ? d.context : d.explanation,
+      detailAudioUrl: d.audioUrl,
+      imageUrl: item.imageUrl,
+      player: _player,
+      sessionId: widget.sessionId,
+      questionId: item.questionId,
+      questionType: 'quiz',
     );
   }
 
