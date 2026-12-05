@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_application_1/screens/history/history_review_card.dart';
 
+import '../../helpers/quiz_scope_test_helpers.dart';
 import '../../helpers/widget_test_helpers.dart';
 
 void main() {
@@ -18,6 +19,7 @@ void main() {
     WidgetTester tester, {
     String? promptAudioUrl,
     String? detailAudioUrl,
+    String? imageUrl,
   }) async {
     // 不 dispose：測試環境的 audioplayers channel 是假的，dispose 會等不到回應而卡住。
     final player = AudioPlayer();
@@ -35,6 +37,7 @@ void main() {
             detailSubtitle: '你好嗎？',
             explanation: null,
             detailAudioUrl: detailAudioUrl,
+            imageUrl: imageUrl,
             player: player,
             sessionId: 's',
             questionId: 'q',
@@ -74,6 +77,22 @@ void main() {
     expect(playIcons, findsNWidgets(2));
     expect(find.text('原題發音'), findsOneWidget);
     expect(find.text('標準發音'), findsOneWidget);
+  });
+
+  testWidgets('有插圖時兩顆不同網址的播放鍵仍在', (tester) async {
+    await withImageResponse(tester, 200, () async {
+      await pumpCard(
+        tester,
+        promptAudioUrl: 'https://example.com/sentence.mp3',
+        detailAudioUrl: 'https://example.com/word.mp3',
+        imageUrl: 'https://example.com/word.jpg',
+      );
+      await loadImages(tester);
+
+      expect(networkImage('https://example.com/word.jpg'), findsOneWidget);
+      expect(playIcons, findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('都沒有音檔時不畫發音按鈕', (tester) async {

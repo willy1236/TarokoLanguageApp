@@ -21,6 +21,9 @@ class ReviewCard extends StatelessWidget {
   final String? detailSubtitle;
   final String? explanation;
   final String? detailAudioUrl;
+
+  /// 詳解區上方的插圖，載入失敗就不顯示。
+  final String? imageUrl;
   final AudioPlayer player;
   final String sessionId;
   final String questionId;
@@ -38,6 +41,7 @@ class ReviewCard extends StatelessWidget {
     required this.detailSubtitle,
     required this.explanation,
     required this.detailAudioUrl,
+    this.imageUrl,
     required this.player,
     required this.sessionId,
     required this.questionId,
@@ -203,6 +207,18 @@ class ReviewCard extends StatelessWidget {
           const SizedBox(height: 12),
           const Divider(height: 1, color: AppColors.creamDeep),
           const SizedBox(height: 12),
+          if (imageUrl != null) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 120),
+              child: Image.network(
+                imageUrl!,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: [
               Expanded(
