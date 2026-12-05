@@ -30,12 +30,17 @@ class QuizFlowQuestion {
   /// 續接時後端回報的既有作答。
   final int? selectedOptionId;
 
+  final String? imageUrl;
+  final bool isSentence;
+
   const QuizFlowQuestion({
     required this.id,
     this.prompt,
     this.audioUrl,
     required this.options,
     this.selectedOptionId,
+    this.imageUrl,
+    this.isSentence = false,
   });
 }
 
