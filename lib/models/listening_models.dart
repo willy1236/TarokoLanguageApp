@@ -1,10 +1,21 @@
 // 對應 /api/listening/start、/api/listening/answer、/api/listening/submit
-// 規格參考：說明文件/API/聽力測驗.md（v1.2）
+// 規格參考：說明文件/API/聽力測驗.md（v2.0）
 //
-// 與 quiz_models.dart 的差異：題幹只有音檔，沒有 prompt/direction 文字欄位；
-// session 多帶 mode（word_to_zh|word_to_truku|sentence_to_zh）與
-// conflicting_level；submit 的 results/detail 在此深度解析（而非維持
+// 與 quiz_models.dart 的差異：題幹只有音檔，沒有 prompt/direction 文字欄位，
+// 每題另帶 answer_lang；submit 的 results/detail 在此深度解析（而非維持
 // List<dynamic>），因為訂正畫面需要直接讀取 explanation/context/audio_url。
+
+import 'quiz_scope.dart';
+
+/// 這一題的選項是中文還是族語。
+enum ListeningAnswerLang {
+  zh,
+  truku;
+
+  /// 沒帶或不認得的值當 [zh]。
+  static ListeningAnswerLang fromApi(String? value) =>
+      values.asNameMap()[value] ?? zh;
+}
 
 class ListeningOption {
   final int optionId;
@@ -26,6 +37,9 @@ class ListeningQuestion {
   final String? promptAudioUrl;
   final int? selectedOptionId;
   final List<ListeningOption> options;
+  final bool isSentence;
+  final String? imageUrl;
+  final ListeningAnswerLang answerLang;
 
   const ListeningQuestion({
     required this.questionId,
@@ -33,6 +47,9 @@ class ListeningQuestion {
     required this.promptAudioUrl,
     required this.selectedOptionId,
     required this.options,
+    this.isSentence = false,
+    this.imageUrl,
+    this.answerLang = ListeningAnswerLang.zh,
   });
 
   factory ListeningQuestion.fromJson(Map<String, dynamic> json) {
@@ -44,16 +61,23 @@ class ListeningQuestion {
       options: (json['options'] as List<dynamic>? ?? [])
           .map((e) => ListeningOption.fromJson(e as Map<String, dynamic>))
           .toList(),
+      isSentence: json['item_type'] == 'sentence',
+      imageUrl: json['image_url'] as String?,
+      answerLang: ListeningAnswerLang.fromApi(json['answer_lang'] as String?),
     );
   }
 }
 
 class ListeningSession {
   final String sessionId;
-  final String mode;
+
+  /// 舊版 App 開的測驗才有值。
+  final String? mode;
   final String level;
+  final QuizScope scope;
   final bool resumed;
   final String? conflictingLevel;
+  final QuizScope? conflictingScope;
   final int totalQuestions;
   final List<ListeningQuestion> questions;
 
@@ -61,8 +85,10 @@ class ListeningSession {
     required this.sessionId,
     required this.mode,
     required this.level,
+    required this.scope,
     required this.resumed,
     required this.conflictingLevel,
+    this.conflictingScope,
     required this.totalQuestions,
     required this.questions,
   });
@@ -70,10 +96,14 @@ class ListeningSession {
   factory ListeningSession.fromJson(Map<String, dynamic> json) {
     return ListeningSession(
       sessionId: json['session_id'] as String,
-      mode: json['mode'] as String,
+      mode: json['mode'] as String?,
       level: json['level'] as String,
+      scope: QuizScope.fromApi(json['scope'] as String?),
       resumed: json['resumed'] as bool? ?? false,
       conflictingLevel: json['conflicting_level'] as String?,
+      conflictingScope: QuizScope.tryParse(
+        json['conflicting_scope'] as String?,
+      ),
       totalQuestions: json['total_questions'] as int? ?? 0,
       questions: (json['questions'] as List<dynamic>? ?? [])
           .map((e) => ListeningQuestion.fromJson(e as Map<String, dynamic>))

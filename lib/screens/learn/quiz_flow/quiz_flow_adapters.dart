@@ -29,6 +29,8 @@ List<QuizFlowQuestion> listeningQuestionsToFlow(
       id: q.questionId,
       audioUrl: q.promptAudioUrl,
       selectedOptionId: q.selectedOptionId,
+      imageUrl: q.imageUrl,
+      isSentence: q.isSentence,
       options: [
         for (final o in q.options) QuizFlowOption(id: o.optionId, text: o.text),
       ],
