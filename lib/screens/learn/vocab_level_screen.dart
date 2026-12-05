@@ -4,14 +4,18 @@ import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../models/history_models.dart';
 import '../../models/level_info.dart';
+import '../../models/quiz_scope.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/history_service.dart';
 import '../../services/learn_refresh_notifier.dart';
 import '../../services/learn_service.dart';
 import '../../services/user_service.dart';
+import '../../shared/widgets/filter_pill.dart';
+import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/truku_widgets.dart';
 import '../history/quiz_history_detail_screen.dart';
 import 'lesson_card_screen.dart';
+import 'quiz_flow/quiz_scope_label.dart';
 import 'quiz_placement_screen.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/date_format.dart';
@@ -29,6 +33,7 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
   late Future<HistoryListResult> _recentQuizzesFuture;
   String? _quizSuggestedLevel;
   bool _suggestedLevelLoaded = false;
+  QuizScope _scope = QuizScope.word;
 
   @override
   void initState() {
@@ -118,6 +123,10 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
                         level: _quizSuggestedLevel!,
                       ),
                     ),
+                  _buildSectionLabel(context.modeText('選擇範圍', kids: '想練什麼？')),
+                  const SizedBox(height: 10),
+                  _buildScopePicker(context),
+                  const SizedBox(height: 20),
                   _buildSectionLabel(context.modeText('選擇級別', kids: '選一個關卡')),
                   const SizedBox(height: 10),
                   if (levels.isEmpty)
@@ -132,6 +141,7 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
                       if (i > 0) const SizedBox(height: 12),
                       _LevelRow(
                         level: levels[i],
+                        scope: _scope,
                         isRecommended:
                             _suggestedLevelLoaded &&
                             _quizSuggestedLevel != null &&
@@ -148,6 +158,22 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildScopePicker(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final scope in QuizScope.values)
+          FilterPill(
+            label: quizScopeLabel(context, scope),
+            selected: scope == _scope,
+            seniorMode: displayModeController.isSenior,
+            onTap: () => setState(() => _scope = scope),
+          ),
+      ],
     );
   }
 
@@ -266,37 +292,51 @@ Color _levelColor(String level) {
 
 class _LevelRow extends StatelessWidget {
   final LevelInfo level;
+  final QuizScope scope;
   final bool isRecommended;
 
-  const _LevelRow({required this.level, this.isRecommended = false});
+  const _LevelRow({
+    required this.level,
+    required this.scope,
+    this.isRecommended = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final color = _levelColor(level.level);
     final textColor = isRecommended ? AppColors.creamLight : AppColors.ink;
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => LessonCardScreen(level: level.level)),
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isRecommended ? AppColors.ink : AppColors.cream,
-          borderRadius: BorderRadius.circular(16),
-          border: isRecommended
-              ? null
-              : Border.all(color: AppColors.creamDeep, width: 1),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            _buildDiamond(color),
-            const SizedBox(width: 14),
-            Expanded(child: _buildTextArea(textColor)),
-            TrukuChevron(
-              color: isRecommended ? AppColors.creamLight : AppColors.primary,
-            ),
-          ],
+    final enabled = level.canStart(scope);
+    return Pressable(
+      onTap: enabled
+          ? () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    LessonCardScreen(level: level.level, scope: scope),
+              ),
+            )
+          : null,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.4,
+        child: Container(
+          decoration: BoxDecoration(
+            color: isRecommended ? AppColors.ink : AppColors.cream,
+            borderRadius: BorderRadius.circular(16),
+            border: isRecommended
+                ? null
+                : Border.all(color: AppColors.creamDeep, width: 1),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              _buildDiamond(color),
+              const SizedBox(width: 14),
+              Expanded(child: _buildTextArea(textColor)),
+              TrukuChevron(
+                color: isRecommended ? AppColors.creamLight : AppColors.primary,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -333,7 +373,12 @@ class _LevelRow extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '${level.wordCount} 個單字',
+          switch (scope) {
+            QuizScope.word => '${level.wordCount} 個單字',
+            QuizScope.sentence => '${level.sentenceCount} 個句子',
+            QuizScope.mixed =>
+              '${level.wordCount} 個單字・${level.sentenceCount} 個句子',
+          },
           style: TextStyle(
             fontSize: AppTypography.caption,
             color: isRecommended

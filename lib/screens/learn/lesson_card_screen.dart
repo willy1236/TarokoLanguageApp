@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../models/quiz_models.dart';
+import '../../models/quiz_scope.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/learn_service.dart';
 import '../history/history_screen.dart';
@@ -12,11 +13,13 @@ import 'quiz_flow/quiz_flow_controller.dart';
 import 'quiz_flow/quiz_flow_view.dart';
 import '../../core/constants/app_typography.dart';
 
-/// 單字測驗（指定級別）。作答流程見 [QuizFlowController]；完成後在本頁顯示分數。
+/// 單字測驗（指定級別與範圍）。作答流程見 [QuizFlowController]；完成後在本頁顯示分數。
 class LessonCardScreen extends StatefulWidget {
   final String level;
 
-  const LessonCardScreen({super.key, required this.level});
+  final QuizScope scope;
+
+  const LessonCardScreen({super.key, required this.level, required this.scope});
 
   @override
   State<LessonCardScreen> createState() => _LessonCardScreenState();
@@ -24,9 +27,13 @@ class LessonCardScreen extends StatefulWidget {
 
 class _LessonCardScreenState extends State<LessonCardScreen> {
   final _audio = QuizAudio();
+
+  /// questionId → 出題方向，題卡說明用。
+  Map<String, String> _directions = const {};
   late final QuizFlowController<QuizResult> _flow = QuizFlowController(
     start: () async {
-      final s = await LearnService.startQuiz(widget.level);
+      final s = await LearnService.startQuiz(widget.level, widget.scope);
+      _directions = {for (final q in s.questions) q.questionId: q.direction};
       return QuizFlowSession(
         sessionId: s.sessionId,
         level: s.level,
@@ -100,8 +107,10 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
         audio: _audio,
         unitCaption: 'LEVEL · ${_displayLevel.toUpperCase()}',
         unitTitle: _displayLevel,
-        cardCaption: (context, _) =>
-            context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
+        cardCaption: (context, question) =>
+            _directions[question.id] == 'zh_to_truku'
+            ? context.modeText('看中文 · 選出族語', kids: '看一看，找出族語')
+            : context.modeText('看族語 · 選出中文意思', kids: '看一看，選出意思'),
         onRetry: _load,
         onConfirm: _flow.confirmAndNext,
         doneBuilder: _buildResult,

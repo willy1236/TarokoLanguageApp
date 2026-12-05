@@ -647,7 +647,8 @@ void main() {
         DisplayMode.kids,
         levels: const ['初級', '中級', '中高級', '高級'],
         records: [_historyRecord()],
-        size: const Size(360, 640),
+        // 高度要放得下整頁，ListView 才會建出最下面的最近練習。
+        size: const Size(360, 900),
       );
 
       expect(find.text('最近玩過的'), findsOneWidget, reason: '確認已是兒童文案');
@@ -682,7 +683,7 @@ void main() {
       });
       await pumpWithDisplayMode(
         tester,
-        const LessonCardScreen(level: '初級'),
+        const LessonCardScreen(level: '初級', scope: QuizScope.word),
         mode,
       );
       await _settle(tester);
@@ -701,12 +702,12 @@ void main() {
     testWidgets('given 兒童模式 when 作答中 then 題卡說明與按鈕是兒童版', (tester) async {
       await pumpLesson(tester, DisplayMode.kids);
 
-      expect(find.text('聽一聽，選一選'), findsOneWidget);
+      expect(find.text('看一看，找出族語'), findsOneWidget);
       expect(find.text('聽發音'), findsOneWidget);
       await _openRateSheet(tester);
       expect(find.text('說話快慢'), findsOneWidget);
       expect(find.text('做完了 →'), findsOneWidget);
-      for (final original in ['聆聽 · 選出正確答案', '播放發音', '語速', '完成測驗 →']) {
+      for (final original in ['看中文 · 選出族語', '播放發音', '語速', '完成測驗 →']) {
         expect(find.text(original), findsNothing, reason: '不該出現原文「$original」');
       }
     });
@@ -714,7 +715,7 @@ void main() {
     testWidgets('given 一般模式 when 作答中 then 維持原文', (tester) async {
       await pumpLesson(tester, DisplayMode.standard);
 
-      expect(find.text('聆聽 · 選出正確答案'), findsOneWidget);
+      expect(find.text('看中文 · 選出族語'), findsOneWidget);
       expect(find.text('播放發音'), findsOneWidget);
       await _openRateSheet(tester);
       expect(find.text('語速'), findsOneWidget);

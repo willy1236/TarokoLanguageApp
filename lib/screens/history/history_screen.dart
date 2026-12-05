@@ -168,7 +168,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => LessonCardScreen(level: record.level),
+          builder: (_) =>
+              LessonCardScreen(level: record.level, scope: record.scope),
         ),
       );
     }

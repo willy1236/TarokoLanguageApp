@@ -1,6 +1,7 @@
 // 對應 /api/history、/api/history/quiz/:session_id、/api/history/listening/:session_id
 // 規格參考：說明文件/API/測驗紀錄.md
 
+import 'quiz_scope.dart';
 import 'page_info.dart';
 
 class HistoryRecord {
@@ -12,6 +13,8 @@ class HistoryRecord {
   final String level;
   final String? mode; // 僅 listening 有
   final String? modeLabel;
+  final QuizScope scope;
+  final String? scopeLabel;
   final int? score; // 進行中為 null
   final int answeredCount;
   final int totalQuestions;
@@ -28,6 +31,8 @@ class HistoryRecord {
     required this.level,
     required this.mode,
     required this.modeLabel,
+    required this.scope,
+    required this.scopeLabel,
     required this.score,
     required this.answeredCount,
     required this.totalQuestions,
@@ -52,6 +57,8 @@ class HistoryRecord {
       level: json['level'] as String? ?? '',
       mode: json['mode'] as String?,
       modeLabel: json['mode_label'] as String?,
+      scope: QuizScope.fromApi(json['scope'] as String?),
+      scopeLabel: json['scope_label'] as String?,
       score: json['score'] as int?,
       answeredCount: json['answered_count'] as int? ?? 0,
       totalQuestions: json['total_questions'] as int? ?? 0,
