@@ -139,7 +139,7 @@ void main() {
     expect(readPosts, readsBefore + 1);
   });
 
-  testWidgets('接受邀請與羈絆展示 → 對方公開頁', (tester) async {
+  testWidgets('接受邀請與連結展示 → 對方公開頁', (tester) async {
     await start(tester);
     await open(tester, 'friend_accepted', 'AMIA2345');
     expect(find.byType(PublicProfileScreen), findsOneWidget);

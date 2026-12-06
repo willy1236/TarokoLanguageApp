@@ -192,7 +192,7 @@ class FcmService {
     'friend_call_ended',
   };
 
-  /// 點擊好友相關通知（私訊、好友邀請、接受邀請、羈絆展示）。由 UI 層設定導頁；
+  /// 點擊好友相關通知（私訊、好友邀請、接受邀請、連結展示）。由 UI 層設定導頁；
   /// [friendCode] 是對方的好友碼。
   static void Function(String type, String friendCode)? onFriendPushTapped;
 
@@ -481,7 +481,7 @@ class FcmService {
   }
 
   /// 解析好友相關通知，非此類型回傳 null。私訊與邀請的對方在 from_friend_code，
-  /// 邀請被接受與羈絆展示在 friend_code；缺少時 friendCode 為 null。
+  /// 邀請被接受與連結展示在 friend_code；缺少時 friendCode 為 null。
   @visibleForTesting
   static ({String type, String? friendCode})? parseFriendPush(
     Map<String, dynamic> data,

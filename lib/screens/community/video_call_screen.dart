@@ -86,7 +86,7 @@ class VideoCallScreen extends StatefulWidget {
   final AgoraCallCredentials? credentials;
 
   /// 若這通通話是從好友定向撥號接通的，帶入該通話 id：掛斷時改呼叫
-  /// DirectedCallService.endCall（會一併結束底層 session 並判定羈絆 +5），
+  /// DirectedCallService.endCall（會一併結束底層 session 並判定連結 +5），
   /// 不重複呼叫 VideoCallService.endSession。null 代表隨機配對通話。
   final int? directedCallId;
 

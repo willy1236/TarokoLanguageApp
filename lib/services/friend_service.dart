@@ -102,7 +102,7 @@ class FriendService {
     ).map((e) => BlockedUser.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  /// 同意展示與此好友的羈絆（雙方皆同意才會出現在雙方公開檔案上）。
+  /// 同意展示與此好友的連結（雙方皆同意才會出現在雙方公開檔案上）。
   static Future<Showcase> setShowcase(String friendCode) async {
     final data = await ApiClient.post(ApiConfig.friendShowcase(friendCode));
     return Showcase.fromJson(data);
