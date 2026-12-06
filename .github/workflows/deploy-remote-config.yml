@@ -2,12 +2,18 @@ name: Remote Config CD
 
 # 範本合進 master 後先比對線上差異，有差異才排隊等核准發布。
 # 版本參數要等商店新版可下載後才能生效（min_version 會強制更新），所以發布前一律人工核准。
+# 同一次 push 有升版時，等「升版自動發布 iOS／Android」的 iOS 與 Android job 都成功後才比對，
+# 避免與發布的核准同時出現而按錯；發布失敗就不會跳出核准，修好重跑發布或手動觸發本 workflow。
 on:
   push:
     branches: [master]
     paths:
       - remoteconfig.template.json
       - .github/workflows/deploy-remote-config.yml
+  workflow_run:
+    workflows: ["升版自動發布 iOS／Android"]
+    types: [completed]
+    branches: [master]
   workflow_dispatch:
 
 concurrency:
@@ -19,13 +25,73 @@ env:
   FIREBASE_TOOLS: firebase-tools@15
 
 jobs:
+  gate:
+    name: 判斷是否現在比對
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      proceed: ${{ steps.gate.outputs.proceed }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+
+      - name: 判斷
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            workflow_dispatch)
+              echo "proceed=true" >> "$GITHUB_OUTPUT"
+              ;;
+            push)
+              # 同一次 push 有升版時交給 workflow_run 接手，等發布成功再比對
+              current=$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')
+              previous=""
+              if [ -n "$BEFORE" ] && git fetch --depth=1 origin "$BEFORE" 2>/dev/null; then
+                previous=$(git show "$BEFORE:pubspec.yaml" | grep -m1 '^version:' | awk '{print $2}')
+              fi
+              if [ "$previous" = "$current" ]; then
+                echo "proceed=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "proceed=false" >> "$GITHUB_OUTPUT"
+                echo "## 本次有升版（${previous:-（未知）} → $current），等發布 workflow 成功後再比對" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              ;;
+            workflow_run)
+              # 版號沒變時發布 job 會是 skipped；只有全部 job 都成功（真的發布了）才接手
+              if [ "$RUN_CONCLUSION" != "success" ]; then
+                echo "proceed=false" >> "$GITHUB_OUTPUT"
+                echo "## 發布 workflow 結果為 $RUN_CONCLUSION，不比對" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              not_success=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs"                 --jq '[.jobs[] | select(.conclusion != "success")] | length')
+              if [ "$not_success" = "0" ]; then
+                echo "proceed=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "proceed=false" >> "$GITHUB_OUTPUT"
+                echo "## 發布 workflow 沒有實際發布（版號未變），不比對" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              ;;
+          esac
+
   diff:
     name: 比對線上 Remote Config
+    needs: gate
+    if: needs.gate.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # workflow_run 時以發布的那個 commit 為準
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -80,6 +146,8 @@ jobs:
     environment: remote-config
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
