@@ -77,31 +77,16 @@ class PlacementResultScreen extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context, bool seniorMode) {
-    // ScoreHeader 往下讓出返回鍵的高度，避免左上返回鍵壓到測驗名稱。
-    return ColoredBox(
-      color: AppColors.primary,
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 36),
-            child: ScoreHeader(
-              title: title,
-              score: result.score,
-              total: result.total,
-              seniorMode: seniorMode,
-              footer: _buildSuggestedLevel(context, seniorMode),
-            ),
-          ),
-          Positioned(
-            left: 8,
-            top: 8,
-            child: AppBackButton(
-              onDark: true,
-              onPressed: () => _backToLearn(context),
-            ),
-          ),
-        ],
+    return ScoreHeader(
+      leading: AppBackButton(
+        onDark: true,
+        onPressed: () => _backToLearn(context),
       ),
+      title: title,
+      score: result.score,
+      total: result.total,
+      seniorMode: seniorMode,
+      footer: _buildSuggestedLevel(context, seniorMode),
     );
   }
 

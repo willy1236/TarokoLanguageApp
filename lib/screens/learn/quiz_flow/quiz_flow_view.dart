@@ -48,8 +48,9 @@ class QuizFlowView extends StatelessWidget {
   final String unitTitle;
   final double unitTitleSize;
 
-  /// 題卡左上的說明（例如「聆聽 · 選出正確答案」）。
-  final String cardCaption;
+  /// 題卡左上的說明（例如「聆聽 · 選出正確答案」），可依目前這題決定。
+  final String Function(BuildContext context, QuizFlowQuestion question)
+  cardCaption;
 
   final Future<void> Function() onRetry;
   final Future<void> Function() onConfirm;
@@ -149,7 +150,7 @@ class QuizFlowView extends StatelessWidget {
             child: Column(
               children: [
                 _QuestionCard(
-                  caption: cardCaption,
+                  caption: cardCaption(context, question),
                   question: question,
                   onPlay: () => audio.play(
                     question.audioUrl,
@@ -304,7 +305,7 @@ class QuizUnitLabel extends StatelessWidget {
   }
 }
 
-/// 深色題卡：有題幹就顯示題幹，聽力題（無題幹）留同高度空白；
+/// 深色題卡：有插圖放在題幹上方；有題幹就顯示題幹，聽力題（無題幹）留同高度空白；
 /// 有音檔才顯示播放鍵與語速小按鈕。
 class _QuestionCard extends StatelessWidget {
   final String caption;
@@ -320,7 +321,9 @@ class _QuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prompt = question.prompt;
+    final imageUrl = question.imageUrl;
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.ink,
         borderRadius: BorderRadius.circular(24),
@@ -357,16 +360,32 @@ class _QuestionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  caption,
-                  style: AppTypography.sans(
-                    fontSize: AppTypography.caption,
-                    color: AppColors.gold,
-                    letterSpacing: 2.2,
-                    fontWeight: FontWeight.w500,
+                // 右側讓出右上角菱形裝飾的位置。
+                Padding(
+                  padding: const EdgeInsets.only(right: 28),
+                  child: Text(
+                    caption,
+                    style: AppTypography.sans(
+                      fontSize: AppTypography.caption,
+                      color: AppColors.gold,
+                      letterSpacing: 2.2,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
+                if (imageUrl != null) ...[
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 160),
+                    child: Image.network(
+                      imageUrl,
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 if (prompt == null)
                   const SizedBox(height: 76)
                 else
@@ -379,12 +398,14 @@ class _QuestionCard extends StatelessWidget {
                         Text(
                           prompt,
                           style: AppTypography.latin(
-                            fontSize: AppTypography.display44,
+                            fontSize: question.isSentence
+                                ? AppTypography.headline
+                                : AppTypography.display44,
                             fontStyle: FontStyle.italic,
                             fontWeight: FontWeight.w500,
                             color: AppColors.creamLight,
-                            letterSpacing: 1.12,
-                            height: 1.05,
+                            letterSpacing: question.isSentence ? 0.5 : 1.12,
+                            height: question.isSentence ? 1.35 : 1.05,
                           ),
                         ),
                       ],

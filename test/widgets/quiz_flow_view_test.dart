@@ -27,8 +27,13 @@ QuizFlowQuestion _q(String id, {int? selected}) => QuizFlowQuestion(
   selectedOptionId: selected,
 );
 
-QuizFlowSession _session(List<QuizFlowQuestion> questions) =>
-    QuizFlowSession(sessionId: 's1', level: '初級', questions: questions);
+QuizFlowSession _session(List<QuizFlowQuestion> questions) => QuizFlowSession(
+  sessionId: 's1',
+  scope: null,
+  conflictingScope: null,
+  level: '初級',
+  questions: questions,
+);
 
 /// 用假函式組 controller：不碰 HTTP，也不需要 BuildContext。
 QuizFlowController<String> _controller({
@@ -58,7 +63,7 @@ Widget _view(
       audio: QuizAudio(),
       unitCaption: 'LEVEL · A1',
       unitTitle: '初級單字',
-      cardCaption: '選出正確答案',
+      cardCaption: (_, _) => '選出正確答案',
       onRetry: onRetry ?? () async {},
       onConfirm: onConfirm ?? () async => controller.confirmAndNext(),
       retryable: retryable,
@@ -178,6 +183,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('計分中'), findsOneWidget);
+  });
+
+  testWidgets('題卡寬度不受有無音檔影響：無音檔也和有播放列時一樣全寬', (tester) async {
+    Future<double> cardWidth(String? audioUrl) async {
+      final controller = _controller(
+        start: () async => _session([
+          QuizFlowQuestion(
+            id: 'a',
+            prompt: '短',
+            audioUrl: audioUrl,
+            options: [QuizFlowOption(id: 1, text: '選項')],
+          ),
+        ]),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_view(controller));
+      await controller.load();
+      await tester.pump();
+      final card = find.ancestor(
+        of: find.text('選出正確答案'),
+        matching: find.byType(Container),
+      );
+      return tester.getSize(card.first).width;
+    }
+
+    final withAudio = await cardWidth('https://example.com/a.mp3');
+    final withoutAudio = await cardWidth(null);
+    expect(withoutAudio, withAudio);
+    expect(withoutAudio, 800 - 40);
   });
 }
 

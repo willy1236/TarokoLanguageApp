@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/network/api_client.dart';
 import '../../models/listening_models.dart';
+import '../../models/quiz_scope.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/listening_service.dart';
 import '../../shared/widgets/app_toast.dart';
@@ -24,8 +25,6 @@ String? _listeningErrorMessage(Object? e) {
       return pickModeText('作答題數不完整，請重新確認每一題都已作答', kids: '還有題目沒有答喔');
     case 'QUESTION_ID_NOT_FOUND':
       return pickModeText('題目不屬於此次測驗，請重新開始測驗', kids: _kidsSessionError);
-    case 'INVALID_MODE':
-      return pickModeText('測驗模式錯誤，請重新選擇模式', kids: _kidsSessionError);
     case 'SESSION_NOT_FOUND':
       return pickModeText('找不到測驗紀錄，請重新開始測驗', kids: _kidsSessionError);
     case 'SESSION_ALREADY_COMPLETED':
@@ -36,13 +35,14 @@ String? _listeningErrorMessage(Object? e) {
 }
 
 class ListeningQuizScreen extends StatefulWidget {
-  final String mode;
   final String level;
+
+  final QuizScope scope;
 
   const ListeningQuizScreen({
     super.key,
-    required this.mode,
     required this.level,
+    required this.scope,
   });
 
   @override
@@ -51,16 +51,22 @@ class ListeningQuizScreen extends StatefulWidget {
 
 class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
   final _audio = QuizAudio();
+
+  /// questionId → 選項語言，題卡說明用。
+  Map<String, ListeningAnswerLang> _answerLangs = const {};
   late final QuizFlowController<ListeningResult> _flow = QuizFlowController(
     start: () async {
       final s = await ListeningService.startListening(
-        widget.mode,
         widget.level,
+        widget.scope,
       );
+      _answerLangs = {for (final q in s.questions) q.questionId: q.answerLang};
       return QuizFlowSession(
         sessionId: s.sessionId,
         level: s.level,
         conflictingLevel: s.conflictingLevel,
+        scope: s.scope,
+        conflictingScope: s.conflictingScope,
         questions: listeningQuestionsToFlow(s.questions),
       );
     },
@@ -77,14 +83,14 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
       '此級別目前沒有可用的聽力題目，請稍後再試',
       kids: '這一關還沒有題目，等一下再來看看',
     ),
-    confirmConflict: (oldLevel, wantedLevel) => showQuizConflictDialog(
+    confirmConflict: (current, wanted) => showQuizConflictDialog(
       context,
       title: pickModeText('有未完成的聽力測驗', kids: '你有還沒做完的聽力練習'),
       subject: '聽力測驗',
-      oldLevel: oldLevel,
-      wantedLevel: wantedLevel,
+      current: current,
+      wanted: wanted,
     ),
-    // 只刪這個 mode 的舊測驗；重新 start 沿用上面的 start（已帶 mode、level）。
+    // 一人只有一份作答中；刪掉後重新 start 沿用上面的 start（已帶 level、scope）。
     abandon: ListeningService.abandonListening,
     // 409 直接顯示後端訊息，不套 _listeningErrorMessage 的「此測驗已完成」。
     onAbandonNotice: (message) {
@@ -98,9 +104,8 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
             e,
             fallback: pickModeText('儲存答案失敗，請稍後再試', kids: '答案沒有存起來，等一下再試試'),
           );
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     },
   );
 
@@ -150,7 +155,10 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
           '聽力測驗 · $_displayLevel',
           kids: '聽力練習 · $_displayLevel',
         ),
-        cardCaption: context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
+        cardCaption: (context, question) =>
+            _answerLangs[question.id] == ListeningAnswerLang.truku
+            ? context.modeText('聆聽 · 選出聽到的族語', kids: '聽一聽，找出你聽到的')
+            : context.modeText('聆聽 · 選出中文意思', kids: '聽一聽，選出意思'),
         onRetry: _load,
         onConfirm: _confirm,
         errorMessageOf: _listeningErrorMessage,

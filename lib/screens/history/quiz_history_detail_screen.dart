@@ -13,11 +13,13 @@ import '../../shared/widgets/app_back_button.dart';
 class QuizHistoryDetailScreen extends StatefulWidget {
   final String sessionId;
   final String level;
+  final String? scopeLabel;
 
   const QuizHistoryDetailScreen({
     super.key,
     required this.sessionId,
     required this.level,
+    required this.scopeLabel,
   });
 
   @override
@@ -69,47 +71,49 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        Stack(
-          children: [
-            ScoreHeader(
-              title:
-                  '${widget.level} · ${context.modeText('單字學習測驗', kids: '單字練習')}',
-              score: detail.score,
-              total: detail.total,
-            ),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: const AppBackButton(onDark: true),
-            ),
-          ],
+        ScoreHeader(
+          leading: const AppBackButton(onDark: true),
+          title: [
+            widget.level,
+            context.modeText('單字學習測驗', kids: '單字練習'),
+            ?widget.scopeLabel,
+          ].join(' · '),
+          score: detail.score,
+          total: detail.total,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
           child: Column(
-            children: [
-              for (final item in detail.results)
-                ReviewCard(
-                  order: item.order,
-                  promptText: item.prompt,
-                  promptAudioUrl: item.wordDetail.audioUrl,
-                  isCorrect: item.isCorrect,
-                  yourAnswerText: item.yourAnswer.text,
-                  correctAnswerText: item.correctAnswer.text,
-                  detailTitle:
-                      '${item.wordDetail.truku} · ${item.wordDetail.zh}',
-                  detailSubtitle: item.wordDetail.en,
-                  explanation: item.wordDetail.explanation,
-                  detailAudioUrl: item.wordDetail.audioUrl,
-                  player: _player,
-                  sessionId: widget.sessionId,
-                  questionId: item.questionId,
-                  questionType: 'quiz',
-                ),
-            ],
+            children: [for (final item in detail.results) _buildItem(item)],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildItem(QuizHistoryResultItem item) {
+    final d = item.detail;
+    final text = reviewDetailText(
+      d,
+      isSentence: item.isSentence,
+      wordSubtitle: d.en,
+    );
+    return ReviewCard(
+      order: item.order,
+      promptText: item.prompt,
+      promptAudioUrl: item.audioUrl,
+      isCorrect: item.isCorrect,
+      yourAnswerText: item.yourAnswer.text,
+      correctAnswerText: item.correctAnswer.text,
+      detailTitle: text.title,
+      detailSubtitle: text.subtitle,
+      explanation: text.explanation,
+      detailAudioUrl: d.audioUrl,
+      imageUrl: item.imageUrl,
+      player: _player,
+      sessionId: widget.sessionId,
+      questionId: item.questionId,
+      questionType: 'quiz',
     );
   }
 

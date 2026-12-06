@@ -68,8 +68,9 @@ class _PressableState extends State<Pressable> {
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         onTapDown: enabled ? (_) => _setDown(true) : null,
-        onTapUp: (_) => _setDown(false),
-        onTapCancel: () => _setDown(false),
+        // 停用時四個點擊回呼都要是 null：只要掛著任一個，GestureDetector 就宣告 tap 語意。
+        onTapUp: enabled ? (_) => _setDown(false) : null,
+        onTapCancel: enabled ? () => _setDown(false) : null,
         child: AnimatedOpacity(
           opacity: _down ? 0.6 : 1.0,
           duration: const Duration(milliseconds: 80),

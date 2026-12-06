@@ -14,8 +14,7 @@ import '../helpers/widget_test_helpers.dart';
 
 Map<String, dynamic> _record({
   required String type,
-  String? mode,
-  String? modeLabel,
+  String? scopeLabel,
   required int answered,
   required int total,
 }) => {
@@ -25,8 +24,7 @@ Map<String, dynamic> _record({
   'status': 'in_progress',
   'status_label': '進行中',
   'level': '初級',
-  'mode': ?mode,
-  'mode_label': ?modeLabel,
+  'scope_label': ?scopeLabel,
   'score': null,
   'answered_count': answered,
   'total_questions': total,
@@ -63,8 +61,7 @@ void main() {
 
   final longBadges = _record(
     type: 'listening',
-    mode: 'sentence_to_zh',
-    modeLabel: '聽句子選中文',
+    scopeLabel: '單字＋句子',
     answered: 3,
     total: 10,
   );

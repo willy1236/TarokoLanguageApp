@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/listening_models.dart';
 import '../../services/display_mode_controller.dart';
-import '../../shared/widgets/truku_painters.dart';
+import '../../shared/widgets/app_back_button.dart';
 import '../history/history_review_card.dart';
 import '../../core/constants/app_typography.dart';
 
@@ -44,8 +44,12 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(),
               ScoreHeader(
+                leading: AppBackButton(
+                  onDark: true,
+                  onPressed: () =>
+                      Navigator.popUntil(context, (r) => r.isFirst),
+                ),
                 title: context.modeText(
                   '${widget.level} · 聽力測驗訂正',
                   kids: '${widget.level} · 看看哪裡答錯了',
@@ -57,25 +61,7 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 child: Column(
                   children: [
-                    for (final item in result.results)
-                      ReviewCard(
-                        order: item.order,
-                        promptText: null,
-                        promptAudioUrl: item.promptAudioUrl,
-                        isCorrect: item.isCorrect,
-                        yourAnswerText: item.yourAnswer.text,
-                        correctAnswerText: item.correctAnswer.text,
-                        detailTitle: item.detail.type == 'word'
-                            ? '${item.detail.truku} · ${item.detail.zh}'
-                            : item.detail.zh,
-                        detailSubtitle: item.detail.context,
-                        explanation: item.detail.explanation,
-                        detailAudioUrl: item.detail.audioUrl,
-                        player: _player,
-                        sessionId: result.sessionId,
-                        questionId: item.questionId,
-                        questionType: 'listening',
-                      ),
+                    for (final item in result.results) _buildItem(item),
                     const SizedBox(height: 8),
                     _buildBottomButtons(context),
                   ],
@@ -88,20 +74,28 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () => Navigator.popUntil(context, (r) => r.isFirst),
-            child: CustomPaint(
-              size: const Size(24, 24),
-              painter: const BackArrowPainter(),
-            ),
-          ),
-        ],
-      ),
+  Widget _buildItem(ListeningResultItem item) {
+    final text = reviewDetailText(
+      item.detail,
+      isSentence: item.isSentence,
+      wordSubtitle: null,
+    );
+    return ReviewCard(
+      order: item.order,
+      promptText: null,
+      promptAudioUrl: item.promptAudioUrl,
+      isCorrect: item.isCorrect,
+      yourAnswerText: item.yourAnswer.text,
+      correctAnswerText: item.correctAnswer.text,
+      detailTitle: text.title,
+      detailSubtitle: text.subtitle,
+      explanation: text.explanation,
+      detailAudioUrl: item.detail.audioUrl,
+      imageUrl: item.imageUrl,
+      player: _player,
+      sessionId: widget.result.sessionId,
+      questionId: item.questionId,
+      questionType: 'listening',
     );
   }
 

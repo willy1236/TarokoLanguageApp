@@ -13,13 +13,13 @@ import '../../shared/widgets/app_back_button.dart';
 class ListeningHistoryDetailScreen extends StatefulWidget {
   final String sessionId;
   final String level;
-  final String? modeLabel;
+  final String? scopeLabel;
 
   const ListeningHistoryDetailScreen({
     super.key,
     required this.sessionId,
     required this.level,
-    required this.modeLabel,
+    required this.scopeLabel,
   });
 
   @override
@@ -72,48 +72,48 @@ class _ListeningHistoryDetailScreenState
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        Stack(
-          children: [
-            ScoreHeader(
-              title:
-                  '${widget.level} · ${widget.modeLabel ?? context.modeText('聽力測驗', kids: '聽力練習')}',
-              score: detail.score,
-              total: detail.total,
-            ),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: const AppBackButton(onDark: true),
-            ),
-          ],
+        ScoreHeader(
+          leading: const AppBackButton(onDark: true),
+          title: [
+            widget.level,
+            context.modeText('聽力測驗', kids: '聽力練習'),
+            ?widget.scopeLabel,
+          ].join(' · '),
+          score: detail.score,
+          total: detail.total,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
           child: Column(
-            children: [
-              for (final item in detail.results)
-                ReviewCard(
-                  order: item.order,
-                  promptText: null,
-                  promptAudioUrl: item.promptAudioUrl,
-                  isCorrect: item.isCorrect,
-                  yourAnswerText: item.yourAnswer.text,
-                  correctAnswerText: item.correctAnswer.text,
-                  detailTitle: item.detail.type == 'word'
-                      ? '${item.detail.truku ?? ''} · ${item.detail.zh}'
-                      : item.detail.zh,
-                  detailSubtitle: item.detail.context,
-                  explanation: item.detail.explanation,
-                  detailAudioUrl: item.detail.audioUrl,
-                  player: _player,
-                  sessionId: widget.sessionId,
-                  questionId: item.questionId,
-                  questionType: 'listening',
-                ),
-            ],
+            children: [for (final item in detail.results) _buildItem(item)],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildItem(ListeningHistoryResultItem item) {
+    final text = reviewDetailText(
+      item.detail,
+      isSentence: item.isSentence,
+      wordSubtitle: null,
+    );
+    return ReviewCard(
+      order: item.order,
+      promptText: null,
+      promptAudioUrl: item.promptAudioUrl,
+      isCorrect: item.isCorrect,
+      yourAnswerText: item.yourAnswer.text,
+      correctAnswerText: item.correctAnswer.text,
+      detailTitle: text.title,
+      detailSubtitle: text.subtitle,
+      explanation: text.explanation,
+      detailAudioUrl: item.detail.audioUrl,
+      imageUrl: item.imageUrl,
+      player: _player,
+      sessionId: widget.sessionId,
+      questionId: item.questionId,
+      questionType: 'listening',
     );
   }
 

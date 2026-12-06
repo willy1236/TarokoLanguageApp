@@ -5,10 +5,25 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/audio_url.dart';
+import '../../models/history_models.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/history_service.dart';
 import '../../shared/widgets/report_sheet.dart';
 import '../../core/constants/app_typography.dart';
+
+/// 閱讀與聽力詳解共用的 [ReviewCard] 詳解區文字，單字與句子兩種格式。
+/// [wordSubtitle] 只用在單字題：閱讀放英文，聽力沒有副標。
+({String title, String? subtitle, String? explanation}) reviewDetailText(
+  QuizItemDetail detail, {
+  required bool isSentence,
+  required String? wordSubtitle,
+}) => isSentence
+    ? (title: detail.truku, subtitle: detail.zh, explanation: detail.context)
+    : (
+        title: '${detail.truku} · ${detail.zh}',
+        subtitle: wordSubtitle,
+        explanation: detail.explanation,
+      );
 
 class ReviewCard extends StatelessWidget {
   final int order;
@@ -21,6 +36,9 @@ class ReviewCard extends StatelessWidget {
   final String? detailSubtitle;
   final String? explanation;
   final String? detailAudioUrl;
+
+  /// 詳解區上方的插圖，載入失敗就不顯示。
+  final String? imageUrl;
   final AudioPlayer player;
   final String sessionId;
   final String questionId;
@@ -38,6 +56,7 @@ class ReviewCard extends StatelessWidget {
     required this.detailSubtitle,
     required this.explanation,
     required this.detailAudioUrl,
+    this.imageUrl,
     required this.player,
     required this.sessionId,
     required this.questionId,
@@ -139,9 +158,9 @@ class ReviewCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              if (promptText != null)
+          if (promptText != null)
+            Row(
+              children: [
                 Expanded(
                   child: Text(
                     promptText!,
@@ -152,57 +171,55 @@ class ReviewCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (promptAudioUrl != null)
-                Padding(
-                  padding: promptText == null
-                      ? EdgeInsets.zero
-                      : const EdgeInsets.only(left: 8),
-                  child: Column(
-                    children: [
-                      GestureDetector(
-                        onTap: () => _play(context, promptAudioUrl),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.gold,
-                          ),
-                          child: const Icon(
-                            Icons.volume_up,
-                            size: 18,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _singleAudio
-                            ? '發音'
-                            : context.modeText('原題發音', kids: '題目的聲音'),
-                        style: TextStyle(
-                          fontSize: AppTypography.caption,
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                    ],
+                if (promptAudioUrl != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: _promptAudioButton(context),
                   ),
+              ],
+            ),
+          if (promptText != null) const SizedBox(height: 12),
+          // 沒有題幹時發音按鈕放在作答區右側，不獨佔一列。
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    _answerRow(
+                      context.modeText('你的作答', kids: '你選的'),
+                      yourAnswerText,
+                      isCorrect ? AppColors.moss : AppColors.danger,
+                    ),
+                    if (!isCorrect) ...[
+                      const SizedBox(height: 6),
+                      _answerRow('正確答案', correctAnswerText, AppColors.moss),
+                    ],
+                  ],
+                ),
+              ),
+              if (promptText == null && promptAudioUrl != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _promptAudioButton(context),
                 ),
             ],
           ),
           const SizedBox(height: 12),
-          _answerRow(
-            context.modeText('你的作答', kids: '你選的'),
-            yourAnswerText,
-            isCorrect ? AppColors.moss : AppColors.danger,
-          ),
-          if (!isCorrect) ...[
-            const SizedBox(height: 6),
-            _answerRow('正確答案', correctAnswerText, AppColors.moss),
-          ],
-          const SizedBox(height: 12),
           const Divider(height: 1, color: AppColors.creamDeep),
           const SizedBox(height: 12),
+          if (imageUrl != null) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 120),
+              child: Image.network(
+                imageUrl!,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: [
               Expanded(
@@ -305,6 +322,33 @@ class ReviewCard extends StatelessWidget {
     );
   }
 
+  Widget _promptAudioButton(BuildContext context) {
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: () => _play(context, promptAudioUrl),
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.gold,
+            ),
+            child: const Icon(Icons.volume_up, size: 18, color: AppColors.ink),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _singleAudio ? '發音' : context.modeText('原題發音', kids: '題目的聲音'),
+          style: TextStyle(
+            fontSize: AppTypography.caption,
+            color: AppColors.inkMuted,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _answerRow(String label, String value, Color valueColor) {
     return Row(
       children: [
@@ -344,6 +388,9 @@ class ScoreHeader extends StatelessWidget {
   /// 精簡模式時標題字級 +2；分數是展示字級，不隨模式變動。
   final bool seniorMode;
 
+  /// 標題上方的返回鍵，各詳解畫面都用 `AppBackButton(onDark: true)`。
+  final Widget? leading;
+
   const ScoreHeader({
     super.key,
     required this.title,
@@ -351,17 +398,21 @@ class ScoreHeader extends StatelessWidget {
     required this.total,
     this.footer,
     this.seniorMode = false,
+    this.leading,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      padding: EdgeInsets.fromLTRB(24, leading == null ? 28 : 4, 24, 24),
       color: AppColors.primary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (leading != null)
+            // IconButton 的 48px 觸控區讓箭頭內縮 12px，往左抵銷讓箭頭與標題左緣對齊。
+            Transform.translate(offset: const Offset(-12, 0), child: leading!),
           Text(
             title,
             style: AppTypography.latin(

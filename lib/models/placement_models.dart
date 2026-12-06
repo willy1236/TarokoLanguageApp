@@ -10,6 +10,7 @@
 // 單字（word_detail）與聽力（mode + detail）的逐題詳解欄位不完全相同，
 // 用 PlacementResultItem 的 nullable 欄位分別承接。
 
+import 'history_models.dart';
 import 'quiz_models.dart';
 import 'listening_models.dart';
 
@@ -116,7 +117,7 @@ class PlacementResultItem {
   // 聽力分級才有：
   final String? mode;
   final String? promptAudioUrl;
-  final ListeningDetail? detail;
+  final QuizItemDetail? detail;
 
   const PlacementResultItem({
     required this.questionId,
@@ -157,7 +158,7 @@ class PlacementResultItem {
       promptAudioUrl: json['prompt_audio_url'] as String?,
       detail: json['detail'] == null
           ? null
-          : ListeningDetail.fromJson(json['detail'] as Map<String, dynamic>),
+          : QuizItemDetail.fromJson(json['detail'] as Map<String, dynamic>),
     );
   }
 }

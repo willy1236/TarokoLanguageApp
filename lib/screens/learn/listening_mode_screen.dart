@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../models/history_models.dart';
 import '../../models/level_info.dart';
+import '../../models/quiz_scope.dart';
 import '../../services/history_service.dart';
 import '../../services/learn_refresh_notifier.dart';
 import '../../services/display_mode_controller.dart';
@@ -13,49 +14,18 @@ import '../../shared/widgets/truku_widgets.dart';
 import '../history/listening_history_detail_screen.dart';
 import 'listening_placement_screen.dart';
 import 'listening_quiz_screen.dart';
+import 'quiz_scope_level_picker.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/date_format.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/pressable.dart';
 
-Color _levelColor(String level) {
-  if (level.contains('高')) {
-    return level.contains('中') ? AppColors.primary : AppColors.inkMuted;
-  }
-  if (level.contains('中')) return AppColors.gold;
-  return AppColors.moss;
-}
-
-class _ModeOption {
-  final String value;
-  final String title;
-  final String subtitle;
-
-  const _ModeOption({
-    required this.value,
-    required this.title,
-    required this.subtitle,
-  });
-}
-
-/// 文案依顯示模式切換，所以要在 build 時產生，不能是常數清單。
-List<_ModeOption> _modeOptions(BuildContext context) => [
-  _ModeOption(
-    value: 'word_to_zh',
-    title: context.modeText('詞彙聽力．聽音辨義', kids: '聽一聽，選一選'),
-    subtitle: context.modeText('聽 Truku 發音，選中文意思', kids: '聽族語，選出它的意思'),
-  ),
-  _ModeOption(
-    value: 'word_to_truku',
-    title: context.modeText('詞彙聽力．聽音辨詞', kids: '聽一聽，找一找'),
-    subtitle: context.modeText('聽 Truku 發音，選正確 Truku 拼寫', kids: '聽族語，找出它怎麼寫'),
-  ),
-  _ModeOption(
-    value: 'sentence_to_zh',
-    title: context.modeText('句子聽力．聽音辨義', kids: '聽句子，選意思'),
-    subtitle: context.modeText('聽 Truku 句子，選中文意思', kids: '聽一句族語，選出它在說什麼'),
-  ),
-];
+/// 文案依顯示模式切換，所以要在 build 時產生。
+String _scopeSubtitle(BuildContext context, QuizScope scope) => switch (scope) {
+  QuizScope.word => context.modeText('聽單字，每題選中文或族語', kids: '聽一聽，選出意思或族語'),
+  QuizScope.sentence => context.modeText('聽句子，每題選中文或族語', kids: '聽一句族語，選出意思或原句'),
+  QuizScope.mixed => context.modeText('單字和句子各 5 題', kids: '單字和句子都有'),
+};
 
 class ListeningModeScreen extends StatefulWidget {
   const ListeningModeScreen({super.key});
@@ -67,8 +37,6 @@ class ListeningModeScreen extends StatefulWidget {
 class _ListeningModeScreenState extends State<ListeningModeScreen> {
   late Future<List<LevelInfo>> _levelsFuture;
   late Future<HistoryListResult> _recentListeningFuture;
-  String? _selectedMode;
-  String? _selectedLevel;
   String? _listeningSuggestedLevel;
   bool _suggestedLevelLoaded = false;
 
@@ -126,14 +94,11 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
     _loadSuggestedLevel();
   }
 
-  void _start() {
-    final mode = _selectedMode;
-    final level = _selectedLevel;
-    if (mode == null || level == null) return;
+  void _start(String level, QuizScope scope) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ListeningQuizScreen(mode: mode, level: level),
+        builder: (_) => ListeningQuizScreen(level: level, scope: scope),
       ),
     );
   }
@@ -175,46 +140,15 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
                         level: _listeningSuggestedLevel!,
                       ),
                     ),
-                  _buildSectionLabel(context.modeText('選擇模式', kids: '你想怎麼玩？')),
-                  const SizedBox(height: 10),
-                  for (final option in _modeOptions(context)) ...[
-                    _ModeCard(
-                      option: option,
-                      selected: _selectedMode == option.value,
-                      onTap: () => setState(() => _selectedMode = option.value),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  const SizedBox(height: 12),
-                  _buildSectionLabel(context.modeText('選擇級別', kids: '選一個關卡')),
-                  const SizedBox(height: 10),
-                  if (levels.isEmpty)
-                    Text(
-                      context.modeText('目前沒有可用的級別', kids: '現在還沒有關卡喔'),
-                      style: AppTypography.bodyLargeStyle(
-                        color: AppColors.inkMuted,
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final level in levels)
-                          _LevelChip(
-                            level: level,
-                            selected: _selectedLevel == level.level,
-                            isRecommended:
-                                _suggestedLevelLoaded &&
-                                _listeningSuggestedLevel != null &&
-                                level.level == _listeningSuggestedLevel,
-                            onTap: () =>
-                                setState(() => _selectedLevel = level.level),
-                          ),
-                      ],
-                    ),
-                  const SizedBox(height: 28),
-                  _buildStartButton(context),
+                  QuizScopeLevelPicker(
+                    levels: levels,
+                    scopeSubtitle: _scopeSubtitle,
+                    emptyText: context.modeText('目前沒有可用的級別', kids: '現在還沒有關卡喔'),
+                    recommendedLevel: _suggestedLevelLoaded
+                        ? _listeningSuggestedLevel
+                        : null,
+                    onStart: _start,
+                  ),
                   const SizedBox(height: 28),
                   _buildSectionLabel(context.modeText('最近練習', kids: '最近玩過的')),
                   const SizedBox(height: 10),
@@ -277,7 +211,7 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
         builder: (_) => ListeningHistoryDetailScreen(
           sessionId: record.sessionId,
           level: record.level,
-          modeLabel: record.modeLabel,
+          scopeLabel: record.scopeLabel,
         ),
       ),
     );
@@ -318,32 +252,6 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
     );
   }
 
-  Widget _buildStartButton(BuildContext context) {
-    final enabled = _selectedMode != null && _selectedLevel != null;
-    return Pressable(
-      onTap: enabled ? _start : null,
-      child: Container(
-        width: double.infinity,
-        height: 52,
-        decoration: BoxDecoration(
-          color: enabled ? AppColors.primary : AppColors.creamDeep,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Center(
-          child: Text(
-            context.modeText('開始測驗', kids: '開始'),
-            style: AppTypography.serif(
-              fontSize: AppTypography.bodyLarge,
-              fontWeight: FontWeight.w600,
-              color: enabled ? AppColors.creamLight : AppColors.fog,
-              letterSpacing: 1.5,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildError(BuildContext context, Object? error) {
     final isUnauthorized = isAuthError(error);
     return Center(
@@ -354,124 +262,6 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
               ? context.modeText('請先登入', kids: '要先登入喔')
               : context.modeText('載入失敗，請稍後再試', kids: '載入不出來，等一下再試試'),
           style: AppTypography.titleStyle(color: AppColors.ink),
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeCard extends StatelessWidget {
-  final _ModeOption option;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ModeCard({
-    required this.option,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.cream : AppColors.creamLight,
-          borderRadius: BorderRadius.circular(14),
-          border: Border(
-            left: BorderSide(
-              color: selected ? AppColors.primary : AppColors.creamDeep,
-              width: 3,
-            ),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              option.title,
-              style: AppTypography.titleStyle(
-                color: selected ? AppColors.primary : AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              option.subtitle,
-              style: AppTypography.bodyStyle(color: AppColors.inkMuted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LevelChip extends StatelessWidget {
-  final LevelInfo level;
-  final bool selected;
-  final bool isRecommended;
-  final VoidCallback onTap;
-
-  const _LevelChip({
-    required this.level,
-    required this.selected,
-    required this.onTap,
-    this.isRecommended = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _levelColor(level.level);
-    return Pressable(
-      onTap: onTap,
-      selected: selected,
-      // 「推薦」只有星號圖示，沒有文字；補進語意讓讀屏聽得到。
-      semanticLabel: isRecommended
-          ? context.modeText('${level.level}，推薦', kids: '${level.level}，建議')
-          : level.level,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? color : AppColors.creamLight,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? color : AppColors.creamDeep,
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.creamLight : color,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              level.level,
-              style: AppTypography.serif(
-                fontSize: AppTypography.body,
-                fontWeight: FontWeight.w600,
-                color: selected ? AppColors.creamLight : AppColors.inkSoft,
-              ),
-            ),
-            if (isRecommended) ...[
-              const SizedBox(width: 4),
-              Icon(
-                Icons.star,
-                size: 12,
-                color: selected ? AppColors.creamLight : AppColors.gold,
-              ),
-            ],
-          ],
         ),
       ),
     );
@@ -525,8 +315,8 @@ class _RecentPracticeRow extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       _badge(record.statusLabel, AppColors.primary),
-                      if (record.modeLabel != null)
-                        _badge(record.modeLabel!, AppColors.moss),
+                      if (record.scopeLabel != null)
+                        _badge(record.scopeLabel!, AppColors.moss),
                     ],
                   ),
                   const SizedBox(height: 6),

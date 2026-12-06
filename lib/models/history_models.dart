@@ -1,6 +1,7 @@
 // 對應 /api/history、/api/history/quiz/:session_id、/api/history/listening/:session_id
 // 規格參考：說明文件/API/測驗紀錄.md
 
+import 'quiz_scope.dart';
 import 'page_info.dart';
 
 class HistoryRecord {
@@ -10,8 +11,8 @@ class HistoryRecord {
   final String status; // 'in_progress' | 'completed'
   final String statusLabel;
   final String level;
-  final String? mode; // 僅 listening 有
-  final String? modeLabel;
+  final QuizScope scope;
+  final String? scopeLabel;
   final int? score; // 進行中為 null
   final int answeredCount;
   final int totalQuestions;
@@ -26,8 +27,8 @@ class HistoryRecord {
     required this.status,
     required this.statusLabel,
     required this.level,
-    required this.mode,
-    required this.modeLabel,
+    required this.scope,
+    required this.scopeLabel,
     required this.score,
     required this.answeredCount,
     required this.totalQuestions,
@@ -50,8 +51,8 @@ class HistoryRecord {
       status: json['status'] as String,
       statusLabel: json['status_label'] as String? ?? '',
       level: json['level'] as String? ?? '',
-      mode: json['mode'] as String?,
-      modeLabel: json['mode_label'] as String?,
+      scope: QuizScope.fromApi(json['scope'] as String?),
+      scopeLabel: json['scope_label'] as String?,
       score: json['score'] as int?,
       answeredCount: json['answered_count'] as int? ?? 0,
       totalQuestions: json['total_questions'] as int? ?? 0,
@@ -94,41 +95,6 @@ class HistoryAnswerOption {
 
 // ── 單字測驗詳解 ──────────────────────────────────────────────────────────────
 
-class QuizWordDetail {
-  final int wordId;
-  final String truku;
-  final String zh;
-  final String? en;
-  final String? category;
-  final String level;
-  final String? audioUrl;
-  final String? explanation;
-
-  const QuizWordDetail({
-    required this.wordId,
-    required this.truku,
-    required this.zh,
-    required this.en,
-    required this.category,
-    required this.level,
-    required this.audioUrl,
-    required this.explanation,
-  });
-
-  factory QuizWordDetail.fromJson(Map<String, dynamic> json) {
-    return QuizWordDetail(
-      wordId: json['word_id'] as int,
-      truku: json['truku'] as String? ?? '',
-      zh: json['zh'] as String? ?? '',
-      en: json['en'] as String?,
-      category: json['category'] as String?,
-      level: json['level'] as String? ?? '',
-      audioUrl: json['audio_url'] as String?,
-      explanation: json['explanation'] as String?,
-    );
-  }
-}
-
 class QuizHistoryResultItem {
   final String questionId;
   final int order;
@@ -137,7 +103,10 @@ class QuizHistoryResultItem {
   final bool isCorrect;
   final HistoryAnswerOption yourAnswer;
   final HistoryAnswerOption correctAnswer;
-  final QuizWordDetail wordDetail;
+  final bool isSentence;
+  final String? audioUrl;
+  final String? imageUrl;
+  final QuizItemDetail detail;
 
   const QuizHistoryResultItem({
     required this.questionId,
@@ -147,7 +116,10 @@ class QuizHistoryResultItem {
     required this.isCorrect,
     required this.yourAnswer,
     required this.correctAnswer,
-    required this.wordDetail,
+    required this.isSentence,
+    required this.audioUrl,
+    required this.imageUrl,
+    required this.detail,
   });
 
   factory QuizHistoryResultItem.fromJson(Map<String, dynamic> json) {
@@ -163,8 +135,11 @@ class QuizHistoryResultItem {
       correctAnswer: HistoryAnswerOption.fromJson(
         json['correct_answer'] as Map<String, dynamic>? ?? const {},
       ),
-      wordDetail: QuizWordDetail.fromJson(
-        json['word_detail'] as Map<String, dynamic>? ?? const {},
+      isSentence: json['item_type'] == 'sentence',
+      audioUrl: json['audio_url'] as String?,
+      imageUrl: json['image_url'] as String?,
+      detail: QuizItemDetail.fromJson(
+        json['detail'] as Map<String, dynamic>? ?? const {},
       ),
     );
   }
@@ -198,22 +173,23 @@ class QuizHistoryDetail {
   }
 }
 
-// ── 聽力測驗詳解 ──────────────────────────────────────────────────────────────
+// ── 逐題詳解（單字、聽力共用） ────────────────────────────────────────────────
 
-class ListeningResultDetail {
+class QuizItemDetail {
   final String type; // 'word' | 'sentence'
   final int id;
-  final String? truku;
+  final String truku;
   final String zh;
   final String? en;
   final String? category;
   final String level;
   final String? audioUrl;
+  final String? imageUrl;
   final String? explanation;
   final String? context;
   final String? source;
 
-  const ListeningResultDetail({
+  const QuizItemDetail({
     required this.type,
     required this.id,
     required this.truku,
@@ -222,27 +198,31 @@ class ListeningResultDetail {
     required this.category,
     required this.level,
     required this.audioUrl,
+    required this.imageUrl,
     required this.explanation,
     required this.context,
     required this.source,
   });
 
-  factory ListeningResultDetail.fromJson(Map<String, dynamic> json) {
-    return ListeningResultDetail(
+  factory QuizItemDetail.fromJson(Map<String, dynamic> json) {
+    return QuizItemDetail(
       type: json['type'] as String? ?? '',
       id: json['id'] as int? ?? 0,
-      truku: json['truku'] as String?,
+      truku: json['truku'] as String? ?? '',
       zh: json['zh'] as String? ?? '',
       en: json['en'] as String?,
       category: json['category'] as String?,
       level: json['level'] as String? ?? '',
       audioUrl: json['audio_url'] as String?,
+      imageUrl: json['image_url'] as String?,
       explanation: json['explanation'] as String?,
       context: json['context'] as String?,
       source: json['source'] as String?,
     );
   }
 }
+
+// ── 聽力測驗詳解 ──────────────────────────────────────────────────────────────
 
 class ListeningHistoryResultItem {
   final String questionId;
@@ -251,7 +231,9 @@ class ListeningHistoryResultItem {
   final bool isCorrect;
   final HistoryAnswerOption yourAnswer;
   final HistoryAnswerOption correctAnswer;
-  final ListeningResultDetail detail;
+  final bool isSentence;
+  final String? imageUrl;
+  final QuizItemDetail detail;
 
   const ListeningHistoryResultItem({
     required this.questionId,
@@ -260,6 +242,8 @@ class ListeningHistoryResultItem {
     required this.isCorrect,
     required this.yourAnswer,
     required this.correctAnswer,
+    this.isSentence = false,
+    this.imageUrl,
     required this.detail,
   });
 
@@ -275,7 +259,9 @@ class ListeningHistoryResultItem {
       correctAnswer: HistoryAnswerOption.fromJson(
         json['correct_answer'] as Map<String, dynamic>? ?? const {},
       ),
-      detail: ListeningResultDetail.fromJson(
+      isSentence: json['item_type'] == 'sentence',
+      imageUrl: json['image_url'] as String?,
+      detail: QuizItemDetail.fromJson(
         json['detail'] as Map<String, dynamic>? ?? const {},
       ),
     );
@@ -284,7 +270,9 @@ class ListeningHistoryResultItem {
 
 class ListeningHistoryDetail {
   final String sessionId;
-  final String mode;
+
+  /// 舊版 App 開的測驗才有值。
+  final String? mode;
   final int score;
   final int total;
   final String? completedAt;
@@ -302,7 +290,7 @@ class ListeningHistoryDetail {
   factory ListeningHistoryDetail.fromJson(Map<String, dynamic> json) {
     return ListeningHistoryDetail(
       sessionId: json['session_id'] as String,
-      mode: json['mode'] as String? ?? '',
+      mode: json['mode'] as String?,
       score: json['score'] as int? ?? 0,
       total: json['total'] as int? ?? 0,
       completedAt: json['completed_at'] as String?,

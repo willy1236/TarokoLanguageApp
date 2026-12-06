@@ -13,6 +13,8 @@ List<QuizFlowQuestion> quizQuestionsToFlow(List<QuizQuestion> questions) => [
       prompt: q.prompt,
       audioUrl: q.promptAudioUrl,
       selectedOptionId: q.selectedOptionId,
+      imageUrl: q.imageUrl,
+      isSentence: q.isSentence,
       options: [
         for (final o in q.options) QuizFlowOption(id: o.id, text: o.text),
       ],
@@ -27,6 +29,8 @@ List<QuizFlowQuestion> listeningQuestionsToFlow(
       id: q.questionId,
       audioUrl: q.promptAudioUrl,
       selectedOptionId: q.selectedOptionId,
+      imageUrl: q.imageUrl,
+      isSentence: q.isSentence,
       options: [
         for (final o in q.options) QuizFlowOption(id: o.optionId, text: o.text),
       ],

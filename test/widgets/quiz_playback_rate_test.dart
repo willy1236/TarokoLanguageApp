@@ -60,6 +60,8 @@ QuizFlowController<String> _controller({int questions = 2}) {
   final c = QuizFlowController<String>(
     start: () async => QuizFlowSession(
       sessionId: 's1',
+      scope: null,
+      conflictingScope: null,
       level: '初級',
       questions: [
         for (var i = 1; i <= questions; i++)
@@ -86,7 +88,7 @@ Widget _view(QuizFlowController<String> c, QuizAudio audio) => QuizFlowView(
   audio: audio,
   unitCaption: 'LEVEL · A1',
   unitTitle: '初級單字',
-  cardCaption: '選出正確答案',
+  cardCaption: (_, _) => '選出正確答案',
   onRetry: () async {},
   onConfirm: () async => c.confirmAndNext(),
 );

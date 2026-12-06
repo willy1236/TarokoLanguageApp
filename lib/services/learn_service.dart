@@ -2,6 +2,7 @@ import '../core/constants/api.dart';
 import '../core/network/api_client.dart';
 import '../models/level_info.dart';
 import '../models/quiz_models.dart';
+import '../models/quiz_scope.dart';
 
 class LearnService {
   static Future<List<LevelInfo>> fetchLevels() async {
@@ -16,8 +17,11 @@ class LearnService {
         .toList();
   }
 
-  static Future<QuizSession> startQuiz(String level) async {
-    final json = await ApiClient.post('/api/quiz/start', {'level': level});
+  static Future<QuizSession> startQuiz(String level, QuizScope scope) async {
+    final json = await ApiClient.post('/api/quiz/start', {
+      'level': level,
+      'scope': scope.apiValue,
+    });
     final data = ApiClient.unwrapData(json);
     return QuizSession.fromJson(data);
   }

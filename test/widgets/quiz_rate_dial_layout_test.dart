@@ -19,6 +19,8 @@ QuizFlowController<String> _controller() {
   final c = QuizFlowController<String>(
     start: () async => QuizFlowSession(
       sessionId: 's1',
+      scope: null,
+      conflictingScope: null,
       level: '初級',
       questions: const [
         QuizFlowQuestion(
@@ -75,7 +77,7 @@ void main() {
             audio: QuizAudio(),
             unitCaption: 'LEVEL · A1',
             unitTitle: '初級單字',
-            cardCaption: '選出正確答案',
+            cardCaption: (_, _) => '選出正確答案',
             onRetry: () async {},
             onConfirm: () async => c.confirmAndNext(),
           ),

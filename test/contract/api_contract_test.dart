@@ -24,6 +24,7 @@ import 'package:flutter_application_1/models/level_info.dart';
 import 'package:flutter_application_1/models/listening_models.dart';
 import 'package:flutter_application_1/models/millet_transaction.dart';
 import 'package:flutter_application_1/models/quiz_models.dart';
+import 'package:flutter_application_1/models/quiz_scope.dart';
 import 'package:flutter_application_1/models/shop_item.dart';
 import 'package:flutter_application_1/models/terms_models.dart';
 import 'package:flutter_application_1/models/user_model.dart';
@@ -429,6 +430,83 @@ void main() {
       return;
     }
     expect(recorded, greaterThan(0));
+  });
+
+  // 選範圍的新格式要等後端上線才錄得到，先用規格範例確認解析得了。
+  test('api_spec/get_api_levels_sentences.json → LevelInfo（規格範例，帶句子數）', () {
+    final json = loadSpecFixtureMap('get_api_levels_sentences.json');
+    final levels = [
+      for (final l in json['levels'] as List<dynamic>)
+        LevelInfo.fromJson(l as Map<String, dynamic>),
+    ];
+    expect(levels, isNotEmpty);
+    expect(levels.every((l) => l.sentenceCount > 0), isTrue);
+  });
+
+  test('api_spec/post_api_quiz_start_scope.json → QuizSession（規格範例，帶範圍）', () {
+    final session = QuizSession.fromJson(
+      loadSpecFixtureMap('post_api_quiz_start_scope.json'),
+    );
+    expect(session.scope, QuizScope.mixed);
+    expect(session.conflictingScope, isNull);
+    expect(session.questions.map((q) => q.isSentence), [false, true]);
+    expect(session.questions.first.imageUrl, isNotEmpty);
+    expect(session.questions.last.imageUrl, isNull);
+  });
+
+  test('api_spec/get_api_history_quiz_detail_scope.json → QuizHistoryDetail（規格範例，帶句子題）', () {
+    final detail = QuizHistoryDetail.fromJson(
+      loadSpecFixtureMap('get_api_history_quiz_detail_scope.json'),
+    );
+    expect(detail.results.map((r) => r.isSentence), [false, true]);
+    expect(detail.results.map((r) => r.detail.type), ['word', 'sentence']);
+    expect(detail.results.every((r) => r.audioUrl!.isNotEmpty), isTrue);
+    expect(detail.results.first.imageUrl, isNotEmpty);
+    expect(detail.results.last.imageUrl, isNull);
+    expect(detail.results.last.detail.context, isNotEmpty);
+  });
+
+  test('api_spec/get_api_history_scope.json → HistoryListResult（規格範例，帶範圍）', () {
+    final result = HistoryListResult.fromJson(
+      loadSpecFixtureMap('get_api_history_scope.json'),
+    );
+    expect(result.records.map((r) => r.scope), [
+      QuizScope.mixed,
+      QuizScope.sentence,
+    ]);
+    expect(result.records.map((r) => r.scopeLabel), ['單字＋句子', '句子']);
+  });
+
+  test(
+    'api_spec/post_api_listening_start_scope.json → ListeningSession（規格範例，帶範圍）',
+    () {
+      final session = ListeningSession.fromJson(
+        loadSpecFixtureMap('post_api_listening_start_scope.json'),
+      );
+      expect(session.mode, isNull);
+      expect(session.scope, QuizScope.mixed);
+      expect(session.conflictingScope, isNull);
+      expect(session.questions.map((q) => q.isSentence), [false, true]);
+      expect(session.questions.map((q) => q.answerLang), [
+        ListeningAnswerLang.zh,
+        ListeningAnswerLang.truku,
+      ]);
+      expect(session.questions.first.imageUrl, isNotEmpty);
+      expect(session.questions.last.imageUrl, isNull);
+    },
+  );
+
+  test('api_spec/post_api_listening_submit_scope.json → ListeningResult（規格範例，帶句子題）', () {
+    final result = ListeningResult.fromJson(
+      loadSpecFixtureMap('post_api_listening_submit_scope.json'),
+    );
+    expect(result.mode, isNull);
+    expect(result.results.map((r) => r.isSentence), [false, true]);
+    expect(result.results.map((r) => r.detail.type), ['word', 'sentence']);
+    expect(result.results.first.imageUrl, isNotEmpty);
+    expect(result.results.first.detail.imageUrl, isNotEmpty);
+    expect(result.results.last.imageUrl, isNull);
+    expect(result.results.last.detail.context, isNotEmpty);
   });
 
   // 上架 YouTube 會寫正式資料，不錄製，用規格範例確認解析得了。

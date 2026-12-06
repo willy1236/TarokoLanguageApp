@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_application_1/core/network/api_client.dart';
+import 'package:flutter_application_1/models/quiz_scope.dart';
 import 'package:flutter_application_1/screens/learn/quiz_flow/quiz_flow_controller.dart';
 import 'package:flutter_application_1/services/learn_refresh_notifier.dart';
 
@@ -34,7 +35,8 @@ class _Harness {
 
   _Harness(
     this.session, {
-    Future<QuizConflictChoice> Function(String, String)? confirmConflict,
+    Future<QuizConflictChoice> Function(QuizTarget, QuizTarget)?
+    confirmConflict,
     bool canAbandon = false,
     String? emptyMessage,
   }) {
@@ -70,6 +72,8 @@ void main() {
     final h = _Harness(
       QuizFlowSession(
         sessionId: 's',
+        scope: null,
+        conflictingScope: null,
         questions: [q('q1', selected: 2), q('q2'), q('q3', selected: 1)],
       ),
     );
@@ -83,6 +87,8 @@ void main() {
     final h = _Harness(
       QuizFlowSession(
         sessionId: 's',
+        scope: null,
+        conflictingScope: null,
         questions: [q('q1', selected: 1), q('q2', selected: 2)],
       ),
     );
@@ -92,7 +98,14 @@ void main() {
   });
 
   test('選取即時落地；儲存失敗觸發回呼但不擋作答', () async {
-    final h = _Harness(QuizFlowSession(sessionId: 's', questions: [q('q1')]));
+    final h = _Harness(
+      QuizFlowSession(
+        sessionId: 's',
+        scope: null,
+        conflictingScope: null,
+        questions: [q('q1')],
+      ),
+    );
     h.saveError = StateError('offline');
     await h.flow.load();
     h.flow.select(2);
@@ -103,7 +116,14 @@ void main() {
   });
 
   test('交卷後晚到的單題 409 SESSION_ALREADY_COMPLETED 被忽略', () async {
-    final h = _Harness(QuizFlowSession(sessionId: 's', questions: [q('q1')]));
+    final h = _Harness(
+      QuizFlowSession(
+        sessionId: 's',
+        scope: null,
+        conflictingScope: null,
+        questions: [q('q1')],
+      ),
+    );
     h.saveError = ApiException(
       statusCode: 409,
       code: 'SESSION_ALREADY_COMPLETED',
@@ -120,6 +140,8 @@ void main() {
     final h = _Harness(
       QuizFlowSession(
         sessionId: 's',
+        scope: null,
+        conflictingScope: null,
         questions: [q('q1'), q('q2'), q('q3', selected: 1)],
       ),
     );
@@ -143,7 +165,12 @@ void main() {
 
   test('送出中連點只呼叫一次 submit', () async {
     final h = _Harness(
-      QuizFlowSession(sessionId: 's', questions: [q('q1', selected: 1)]),
+      QuizFlowSession(
+        sessionId: 's',
+        scope: null,
+        conflictingScope: null,
+        questions: [q('q1', selected: 1)],
+      ),
     );
     h.submitGate = Completer<String>();
     await h.flow.load();
@@ -157,7 +184,12 @@ void main() {
 
   test('送出失敗進入錯誤狀態', () async {
     final h = _Harness(
-      QuizFlowSession(sessionId: 's', questions: [q('q1', selected: 1)]),
+      QuizFlowSession(
+        sessionId: 's',
+        scope: null,
+        conflictingScope: null,
+        questions: [q('q1', selected: 1)],
+      ),
     );
     h.submitGate = Completer<String>();
     await h.flow.load();
@@ -171,7 +203,12 @@ void main() {
 
   test('沒有題目時依 emptyMessage 顯示錯誤', () async {
     final h = _Harness(
-      const QuizFlowSession(sessionId: 's', questions: []),
+      const QuizFlowSession(
+        sessionId: 's',
+        scope: null,
+        conflictingScope: null,
+        questions: [],
+      ),
       emptyMessage: '沒有題目',
     );
     await h.flow.load();
@@ -183,18 +220,22 @@ void main() {
     // 舊測驗是 A1（已答一題），使用者這次想開 A2。
     QuizFlowSession conflict() => QuizFlowSession(
       sessionId: 'old',
+      conflictingScope: null,
       level: 'A1',
+      scope: QuizScope.word,
       conflictingLevel: 'A2',
       questions: [q('q1', selected: 1), q('q2')],
     );
     final fresh = QuizFlowSession(
       sessionId: 'new',
+      scope: null,
+      conflictingScope: null,
       level: 'A2',
       questions: [q('n1'), q('n2')],
     );
 
     test('選返回時回傳 false', () async {
-      final asked = <(String, String)>[];
+      final asked = <(QuizTarget, QuizTarget)>[];
       final h = _Harness(
         conflict(),
         canAbandon: true,
@@ -204,7 +245,12 @@ void main() {
         },
       );
       expect(await h.flow.load(), isFalse);
-      expect(asked, [('A1', 'A2')]);
+      expect(asked, [
+        (
+          (level: 'A1', scope: QuizScope.word),
+          (level: 'A2', scope: QuizScope.word),
+        ),
+      ]);
       expect(h.calls, ['start']);
       expect(h.flow.phase, QuizFlowPhase.loading);
     });
@@ -300,6 +346,8 @@ void main() {
         conflict(),
         QuizFlowSession(
           sessionId: 'other-device',
+          scope: null,
+          conflictingScope: null,
           level: 'A3',
           conflictingLevel: 'A2',
           questions: [q('x1')],
@@ -323,7 +371,12 @@ void main() {
 
   test('dispose 後才回來的送出結果被忽略', () async {
     final h = _Harness(
-      QuizFlowSession(sessionId: 's', questions: [q('q1', selected: 1)]),
+      QuizFlowSession(
+        sessionId: 's',
+        scope: null,
+        conflictingScope: null,
+        questions: [q('q1', selected: 1)],
+      ),
     );
     h.submitGate = Completer<String>();
     await h.flow.load();

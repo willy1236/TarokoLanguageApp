@@ -1,0 +1,61 @@
+{
+  "_source": "Truku_backend 說明文件/API/聽力測驗.md §3（v2.0，分支 feat/quiz-scope-redesign），加一題句子題",
+  "session_id": "550e8400-...",
+  "mode": null,
+  "scope": "mixed",
+  "score": 7,
+  "total": 10,
+  "completed_at": "2026-05-21T10:35:00Z",
+  "results": [
+    {
+      "question_id": "q-001",
+      "order": 1,
+      "item_type": "word",
+      "answer_lang": "zh",
+      "prompt_audio_url": "https://.../huling.mp3",
+      "image_url": "https://storage.googleapis.com/truku-media/學習詞表/圖片/0123.jpg",
+      "is_correct": false,
+      "your_answer": { "option_id": 205, "text": "貓" },
+      "correct_answer": { "option_id": 101, "text": "狗" },
+      "detail": {
+        "type": "word",
+        "id": 101,
+        "truku": "huling",
+        "zh": "狗",
+        "en": "dog",
+        "category": "nature",
+        "level": "初級",
+        "audio_url": "https://.../huling.mp3",
+        "explanation": "犬科哺乳動物...",
+        "context": null,
+        "source": null,
+        "image_url": "https://storage.googleapis.com/truku-media/學習詞表/圖片/0123.jpg"
+      }
+    },
+    {
+      "question_id": "q-002",
+      "order": 2,
+      "item_type": "sentence",
+      "answer_lang": "truku",
+      "prompt_audio_url": "https://.../sentence.mp3",
+      "image_url": null,
+      "is_correct": true,
+      "your_answer": { "option_id": 5012, "text": "Embiyax su hug?" },
+      "correct_answer": { "option_id": 5012, "text": "Embiyax su hug?" },
+      "detail": {
+        "type": "sentence",
+        "id": 5012,
+        "truku": "Embiyax su hug?",
+        "zh": "你好嗎？",
+        "en": null,
+        "category": null,
+        "level": "初級",
+        "audio_url": "https://.../sentence.mp3",
+        "explanation": null,
+        "context": "早安",
+        "source": "conversation",
+        "image_url": null
+      }
+    }
+  ]
+}
