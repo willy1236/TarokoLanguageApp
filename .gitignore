@@ -54,3 +54,6 @@ app.*.map.json
 
 # API inspector 錄製的原始輸出（fixture 本身要進版控，這個中繼 log 不用）
 fixtures.log
+
+# Orca worktree 與工作資料
+.orca/

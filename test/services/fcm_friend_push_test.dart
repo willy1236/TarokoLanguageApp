@@ -24,7 +24,7 @@ void main() {
     );
   });
 
-  test('邀請被接受、羈絆展示以 friend_code 找人', () {
+  test('邀請被接受、連結展示以 friend_code 找人', () {
     for (final type in [
       'friend_accepted',
       'friend_bond_showcase_requested',

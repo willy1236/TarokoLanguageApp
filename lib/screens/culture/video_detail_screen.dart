@@ -1,5 +1,6 @@
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
@@ -98,7 +99,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
             videoId: youtube.videoId,
             autoPlay: true,
             params: const YoutubePlayerParams(showFullscreenButton: true),
-          );
+          )..setFullScreenListener(_onYoutubeFullscreenChanged);
         }
         _video = detail;
         return;
@@ -144,11 +145,40 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
     setState(() => _videoAspectRatio = ratio);
   }
 
+  /// youtube_player_iframe 的全螢幕只是 overlay 撐滿畫面，不轉向也不藏系統列，
+  /// 這裡補上與 better_player 全螢幕一致的行為。退出時鎖直向：若放開方向，
+  /// 手機還橫拿著時套件的 autoFullScreen 會立刻再進全螢幕，看起來像退不出去。
+  void _onYoutubeFullscreenChanged(bool isFullscreen) {
+    if (isFullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    } else {
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: SystemUiOverlay.values,
+      );
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+      ]);
+    }
+  }
+
   @override
   void dispose() {
     _playerController?.removeEventsListener(_onPlayerEvent);
     _playerController?.dispose();
-    _youtubeController?.close();
+    final youtube = _youtubeController;
+    if (youtube != null) {
+      youtube.close();
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: SystemUiOverlay.values,
+      );
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    }
     super.dispose();
   }
 

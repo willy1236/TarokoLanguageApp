@@ -54,7 +54,7 @@ void main() {
     );
   });
 
-  test('解除好友、封鎖、解除封鎖、羈絆展示都以好友碼指定', () async {
+  test('解除好友、封鎖、解除封鎖、連結展示都以好友碼指定', () async {
     respond({
       '/api/friends/BBBB2345': {'ok': true},
       '/api/friends/blocks': jsonResponse({'blocked': true}, status: 201),

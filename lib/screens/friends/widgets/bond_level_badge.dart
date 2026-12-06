@@ -1,4 +1,4 @@
-// 羈絆等級徽章。六級名稱與後端 bond_level.name 一致：初識/相識/語伴/摯友/知己/一世之交。
+// 連結等級徽章。六級名稱與後端 bond_level.name 一致：初識/相識/語伴/摯友/知己/一世之交。
 
 import 'package:flutter/material.dart';
 
@@ -26,7 +26,7 @@ class BondLevelBadge extends StatelessWidget {
       border: Border.all(color: AppColors.gold.withValues(alpha: 0.4)),
     ),
     child: Text(
-      '羈絆 · $name',
+      '連結 · $name',
       style: AppTypography.subtitleStyle(
         seniorMode: seniorMode,
         color: AppColors.goldDeep,

@@ -187,8 +187,8 @@ class _FriendsListScreenState extends State<FriendsListScreen> {
     if (f.showcase.mutual) {
       final confirmed = await showConfirmDialog(
         context,
-        title: '取消顯示羈絆？',
-        message: '對方檔案上將立即看不到你們的羈絆等級。',
+        title: '取消顯示連結？',
+        message: '對方檔案上將立即看不到你們的連結等級。',
         cancelText: '返回',
         confirmText: '取消顯示',
       );
@@ -497,7 +497,7 @@ class _FriendsListScreenState extends State<FriendsListScreen> {
     ];
   }
 
-  /// 帳號刪除中／被鎖的好友：灰階顯示、不能開檔案／傳訊／切換羈絆展示，
+  /// 帳號刪除中／被鎖的好友：灰階顯示、不能開檔案／傳訊／切換連結展示，
   /// 保留在列表避免使用者誤會被刪好友（後端決策 #17）。
   /// [hasHistory] 為 true 時可點進聊天室看歷史訊息（輸入列在聊天室內停用）。
   Widget _unavailableFriendCard(

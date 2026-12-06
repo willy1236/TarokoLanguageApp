@@ -1,4 +1,4 @@
-// 羈絆展示同意狀態的可點擊 chip，三態：未同意/等待對方同意/雙方已顯示。
+// 連結展示同意狀態的可點擊 chip，三態：未同意/等待對方同意/雙方已顯示。
 
 import 'package:flutter/material.dart';
 

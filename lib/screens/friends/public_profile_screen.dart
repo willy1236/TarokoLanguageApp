@@ -1,4 +1,4 @@
-// 公開個人檔案唯讀頁。顯示暱稱/自我介紹/好友碼/加入天數/羈絆等級，
+// 公開個人檔案唯讀頁。顯示暱稱/自我介紹/好友碼/加入天數/連結等級，
 // 並提供加好友／封鎖／解除封鎖／刪除好友等操作（見右上角選單）。
 //
 // 後端 GET /api/users/:friend_code 不回傳「我與對方的關係狀態」，因此改由前端
@@ -485,13 +485,13 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '羈絆好友',
+              '連結好友',
               style: AppTypography.captionStyle(
                 seniorMode: seniorMode,
                 color: AppColors.inkMuted,
               ),
             ),
-            // 每筆要帶出是誰，只放等級徽章會被讀成「檢視者與此人的羈絆」。
+            // 每筆要帶出是誰，只放等級徽章會被讀成「檢視者與此人的連結」。
             for (final item in items) ...[
               const SizedBox(height: 10),
               Row(

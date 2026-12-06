@@ -1,7 +1,7 @@
 // 點好友相關通知後導到對應畫面（main.dart 註冊給 FcmService.onFriendPushTapped）。
 //   friend_request → 好友邀請頁
 //   friend_message → 與對方的聊天室（已在最上層就重載，不重複疊頁）
-//   friend_accepted／羈絆展示 → 對方公開頁
+//   friend_accepted／連結展示 → 對方公開頁
 // payload 只帶好友碼，聊天室要的暱稱、頭像由好友列表查。私訊不論對方是不是
 // 好友都開聊天室：陌生人可以先傳幾則破冰訊息（好友社交串接指南 §87），查不到
 // 或查詢失敗時不帶暱稱頭像，由聊天室從訊息 API 的 partner 補上。

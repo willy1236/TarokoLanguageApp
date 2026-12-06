@@ -9,7 +9,8 @@ import 'package:flutter/widgets.dart';
 /// 不觸發。內層能橫滑的元件（輪播、chip 列）在手勢競技場裡較深、會先贏，不必排除。
 ///
 /// 滑動中 [child] 跟手微移並略淡化，[onDragProgress] 同步回報進度給膠囊預移色塊；
-/// 不到門檻放開時平滑彈回，換段時直接歸零，新內容從正常位置出現。
+/// 不到門檻放開時平滑彈回。[index] 一變（滑動或點膠囊換段都算），新內容從換段
+/// 方向那一側淡入滑進定位；舊內容不保留，否則每段的整頁內容都要同時建兩份。
 class SwipeSegmentSwitcher extends StatefulWidget {
   final int index;
   final int count;
@@ -29,7 +30,7 @@ class SwipeSegmentSwitcher extends StatefulWidget {
     required this.onChanged,
     required this.child,
     this.onDragProgress,
-    this.distanceFraction = 0.4,
+    this.distanceFraction = 0.25,
   });
 
   @override
@@ -37,12 +38,18 @@ class SwipeSegmentSwitcher extends StatefulWidget {
 }
 
 class _SwipeSegmentSwitcherState extends State<SwipeSegmentSwitcher>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _maxShift = 24.0;
   static const _minOpacity = 0.85;
+  static const _enterShift = 48.0;
+  static const _enterMinOpacity = 0.4;
 
   late final AnimationController _settle;
   double _settleFrom = 0;
+
+  // 換段進場動畫：value 0 → 1，[_enterDirection] 正值代表從右邊滑進來。
+  late final AnimationController _enter;
+  double _enterDirection = 0;
 
   Offset _start = Offset.zero;
   Offset _last = Offset.zero;
@@ -55,11 +62,25 @@ class _SwipeSegmentSwitcherState extends State<SwipeSegmentSwitcher>
       vsync: this,
       duration: const Duration(milliseconds: 200),
     )..addListener(_onSettleTick);
+    _enter = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+      value: 1,
+    )..addListener(() => setState(() {}));
+  }
+
+  @override
+  void didUpdateWidget(SwipeSegmentSwitcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.index == oldWidget.index) return;
+    _enterDirection = widget.index > oldWidget.index ? 1 : -1;
+    _enter.forward(from: 0);
   }
 
   @override
   void dispose() {
     _settle.dispose();
+    _enter.dispose();
     super.dispose();
   }
 
@@ -121,6 +142,7 @@ class _SwipeSegmentSwitcherState extends State<SwipeSegmentSwitcher>
 
   @override
   Widget build(BuildContext context) {
+    final enter = Curves.easeOutCubic.transform(_enter.value);
     return RawGestureDetector(
       behavior: HitTestBehavior.translucent,
       gestures: {
@@ -144,9 +166,14 @@ class _SwipeSegmentSwitcherState extends State<SwipeSegmentSwitcher>
             ),
       },
       child: Transform.translate(
-        offset: Offset(-_progress * _maxShift, 0),
+        offset: Offset(
+          -_progress * _maxShift + _enterDirection * _enterShift * (1 - enter),
+          0,
+        ),
         child: Opacity(
-          opacity: 1 - _progress.abs() * (1 - _minOpacity),
+          opacity:
+              (1 - _progress.abs() * (1 - _minOpacity)) *
+              (_enterMinOpacity + (1 - _enterMinOpacity) * enter),
           child: widget.child,
         ),
       ),
