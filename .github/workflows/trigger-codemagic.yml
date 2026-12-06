@@ -1,9 +1,16 @@
-name: Codemagic iOS CD
+name: 升版自動發布 iOS／Android
 
 # pubspec.yaml 合進 master 後先比對版號，有升版才排隊等核准觸發 Codemagic ios-testflight。
 # 只改套件不改版號時不觸發；同一 build 號重跑會被 App Store Connect 拒收。
 # 需要 repo secret CODEMAGIC_API_TOKEN（Codemagic → Settings → API token）
 # 與 repo variable CODEMAGIC_APP_ID（Codemagic App 網址中的 ID）。
+#
+# 同一次 run 另有 play job 在 GitHub 上編 release AAB 並上傳 Google Play 封閉測試，
+# 與 iOS 共用 codemagic 環境，一次核准兩個 job 一起放行。需要：
+#   secrets   ANDROID_KEYSTORE_BASE64（keystore 檔的 base64）、ANDROID_KEYSTORE_PASSWORD、
+#             ANDROID_KEY_ALIAS、ANDROID_KEY_PASSWORD、PLAY_SERVICE_ACCOUNT_JSON（服務帳戶 JSON 全文）
+#   variable  PLAY_TRACK（封閉測試軌道名稱）
+# 版本說明讀 distribution/whatsnew/，升版時要一併更新。
 on:
   push:
     branches: [master]
@@ -88,3 +95,76 @@ jobs:
             echo
             echo "https://codemagic.io/app/$APP_ID/build/$build_id"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  play:
+    name: 編 AAB 並上傳 Play 封閉測試
+    needs: diff
+    if: needs.diff.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment: codemagic
+    env:
+      PLAY_TRACK: ${{ vars.PLAY_TRACK }}
+    steps:
+      - name: 檢查 secrets 與 variables
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=""
+          [ -z "$KEYSTORE_BASE64" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -z "$KEYSTORE_PASSWORD" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && missing="$missing ANDROID_KEY_ALIAS"
+          [ -z "$KEY_PASSWORD" ] && missing="$missing ANDROID_KEY_PASSWORD"
+          [ -z "$SERVICE_ACCOUNT_JSON" ] && missing="$missing PLAY_SERVICE_ACCOUNT_JSON"
+          [ -z "$PLAY_TRACK" ] && missing="$missing PLAY_TRACK(variable)"
+          if [ -n "$missing" ]; then
+            echo "::error::缺少 secret／variable：$missing"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # android/app/build.gradle.kts 的 source/targetCompatibility 與 jvmTarget 都是 17
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - name: 還原簽章金鑰
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - run: flutter pub get
+
+      - run: flutter build appbundle --release
+
+      - name: 上傳 Google Play
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: tw.yujiantailuge.app
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          track: ${{ vars.PLAY_TRACK }}
+          status: completed
+          whatsNewDirectory: distribution/whatsnew
