@@ -104,39 +104,51 @@ void main() {
     expect(find.text('發音'), findsNothing);
   });
 
-  testWidgets('無題幹時發音按鈕在卡片右側，與有題幹時同側', (tester) async {
-    final player = AudioPlayer();
-    Future<double> buttonRight({required bool withPrompt}) async {
+  for (final scale in [1.0, 1.6]) {
+    testWidgets('無題幹時發音按鈕與作答同列且在右側，長文字換行不溢出（字級 $scale）', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final player = AudioPlayer();
       await tester.pumpWidget(
-        wrap(
-          SingleChildScrollView(
-            child: ReviewCard(
-              order: 1,
-              promptText: withPrompt ? 'embiyax su hug?' : null,
-              promptAudioUrl: 'https://example.com/a.mp3',
-              isCorrect: true,
-              yourAnswerText: 'a',
-              correctAnswerText: 'a',
-              detailTitle: 't',
-              detailSubtitle: null,
-              explanation: null,
-              detailAudioUrl: 'https://example.com/a.mp3',
-              player: player,
-              sessionId: 's',
-              questionId: 'q',
-              questionType: 'quiz',
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(360, 800),
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: ReviewCard(
+                  order: 1,
+                  promptText: null,
+                  promptAudioUrl: 'https://example.com/a.mp3',
+                  isCorrect: false,
+                  yourAnswerText: '很長很長很長很長很長很長很長很長很長很長很長很長的作答文字',
+                  correctAnswerText: '很長很長很長很長很長很長很長很長很長很長很長很長的正確答案',
+                  detailTitle: 't',
+                  detailSubtitle: null,
+                  explanation: null,
+                  detailAudioUrl: 'https://example.com/a.mp3',
+                  player: player,
+                  sessionId: 's',
+                  questionId: 'q',
+                  questionType: 'quiz',
+                ),
+              ),
             ),
           ),
         ),
       );
-      return tester.getTopRight(find.byIcon(Icons.volume_up)).dx;
-    }
 
-    final withPrompt = await buttonRight(withPrompt: true);
-    final withoutPrompt = await buttonRight(withPrompt: false);
-    expect(withoutPrompt, withPrompt);
-    expect(withoutPrompt, greaterThan(300));
-  });
+      final button = tester.getRect(find.byIcon(Icons.volume_up));
+      final label = tester.getRect(find.text('你的作答'));
+      expect(button.left, greaterThan(label.right));
+      expect(button.top, lessThan(tester.getRect(find.text('正確答案')).bottom));
+      expect(button.bottom, greaterThan(label.top));
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final width in [360.0, 800.0]) {
     for (final scale in [1.0, 1.6]) {

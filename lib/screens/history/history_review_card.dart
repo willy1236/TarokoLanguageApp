@@ -158,9 +158,9 @@ class ReviewCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              if (promptText != null)
+          if (promptText != null)
+            Row(
+              children: [
                 Expanded(
                   child: Text(
                     promptText!,
@@ -170,55 +170,41 @@ class ReviewCard extends StatelessWidget {
                       color: AppColors.ink,
                     ),
                   ),
-                )
-              else
-                const Spacer(),
-              if (promptAudioUrl != null)
+                ),
+                if (promptAudioUrl != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: _promptAudioButton(context),
+                  ),
+              ],
+            ),
+          if (promptText != null) const SizedBox(height: 12),
+          // 沒有題幹時發音按鈕放在作答區右側，不獨佔一列。
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    _answerRow(
+                      context.modeText('你的作答', kids: '你選的'),
+                      yourAnswerText,
+                      isCorrect ? AppColors.moss : AppColors.danger,
+                    ),
+                    if (!isCorrect) ...[
+                      const SizedBox(height: 6),
+                      _answerRow('正確答案', correctAnswerText, AppColors.moss),
+                    ],
+                  ],
+                ),
+              ),
+              if (promptText == null && promptAudioUrl != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
-                  child: Column(
-                    children: [
-                      GestureDetector(
-                        onTap: () => _play(context, promptAudioUrl),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.gold,
-                          ),
-                          child: const Icon(
-                            Icons.volume_up,
-                            size: 18,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _singleAudio
-                            ? '發音'
-                            : context.modeText('原題發音', kids: '題目的聲音'),
-                        style: TextStyle(
-                          fontSize: AppTypography.caption,
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: _promptAudioButton(context),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          _answerRow(
-            context.modeText('你的作答', kids: '你選的'),
-            yourAnswerText,
-            isCorrect ? AppColors.moss : AppColors.danger,
-          ),
-          if (!isCorrect) ...[
-            const SizedBox(height: 6),
-            _answerRow('正確答案', correctAnswerText, AppColors.moss),
-          ],
           const SizedBox(height: 12),
           const Divider(height: 1, color: AppColors.creamDeep),
           const SizedBox(height: 12),
@@ -333,6 +319,33 @@ class ReviewCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _promptAudioButton(BuildContext context) {
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: () => _play(context, promptAudioUrl),
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.gold,
+            ),
+            child: const Icon(Icons.volume_up, size: 18, color: AppColors.ink),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _singleAudio ? '發音' : context.modeText('原題發音', kids: '題目的聲音'),
+          style: TextStyle(
+            fontSize: AppTypography.caption,
+            color: AppColors.inkMuted,
+          ),
+        ),
+      ],
     );
   }
 
