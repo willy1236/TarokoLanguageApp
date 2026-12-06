@@ -1,7 +1,8 @@
 // 冷啟動時檢查有沒有新版本（規格：docs/app-update-prompt-spec.md）。
 //
-// 最新版本取「商店公開版本」與「Remote Config 版本」兩者較新的那個，平常只提醒；
-// 目前版本低於 Remote Config 的最低版本時改成強制更新。任何失敗都安靜略過，不擋人。
+// 先讀 Remote Config；只有它顯示可能要更新（最新版或最低版本高於目前版本）才查商店，
+// 商店版本是上限：比商店新的版本視為還沒上架，不提醒也不強制。
+// 查不到商店版本時照 Remote Config 判斷。任何失敗都安靜略過，不擋人。
 
 import 'dart:async';
 import 'dart:convert';
@@ -32,33 +33,23 @@ class AvailableUpdate {
   });
 }
 
-/// 選出要提示的版本；不需提示時回傳 null。純函式，方便測試。
-AppVersion? pickUpdateVersion({
+/// Remote Config 顯示可能要更新時才需要查商店確認；否則完全不查。
+bool shouldCheckStore({
   required AppVersion current,
-  AppVersion? store,
   AppVersion? remote,
-  String? skipped,
-}) {
-  AppVersion? latest;
-  for (final v in [store, remote]) {
-    if (v == null) continue;
-    // 名稱相同時留有 build number 的那個，略過紀錄才分得出同名的不同 build。
-    final c = latest == null ? 1 : v.compareTo(latest);
-    if (c > 0 || (c == 0 && latest!.build == null)) latest = v;
-  }
-  if (latest == null || !(latest > current)) return null;
-  if (skipped == latest.toString()) return null;
-  return latest;
-}
-
-/// 目前版本低於最低版本時必須更新。沒設最低版本（Remote Config 留空）就不強制。
-bool isUpdateRequired({required AppVersion current, AppVersion? minimum}) =>
-    minimum != null && minimum > current;
+  AppVersion? minimum,
+}) =>
+    (remote != null && remote > current) ||
+    (minimum != null && minimum > current);
 
 /// 決定要不要提示、提示成哪一種；不需提示時回傳 null。純函式，方便測試。
 ///
-/// 低於 [minimum] 時強制更新，不看 [skipped]，沒有連結也照樣擋；
-/// 否則照 [pickUpdateVersion] 提醒，沒有連結就不提示。
+/// [store] 為 null 代表沒查商店或查不到，此時只看 Remote Config。
+/// 查得到時它是上限：比商店新的版本視為還沒上架。
+/// - 低於 [minimum] 且 [minimum] 已上架：強制更新，不看 [skipped]，沒有連結也照樣擋；
+///   提示版本取已上架中最新者。
+/// - 否則 [remote] 高於目前版本時提醒，提示版本為商店版本（查不到商店則為 [remote]）；
+///   已略過的版本、沒有連結都不提示。
 AvailableUpdate? decideUpdate({
   required AppVersion current,
   AppVersion? store,
@@ -67,26 +58,28 @@ AvailableUpdate? decideUpdate({
   String? skipped,
   String? url,
 }) {
-  if (minimum != null && isUpdateRequired(current: current, minimum: minimum)) {
-    // 最新版本查不到、或比最低版本還舊（設定有誤）時，至少要升到最低版本。
-    final latest = pickUpdateVersion(
-      current: current,
-      store: store,
-      remote: remote,
-    );
-    return AvailableUpdate(
-      version: latest != null && latest > minimum ? latest : minimum,
-      url: url,
-      required: true,
-    );
+  if (!shouldCheckStore(current: current, remote: remote, minimum: minimum)) {
+    return null;
   }
-  final version = pickUpdateVersion(
-    current: current,
-    store: store,
-    remote: remote,
-    skipped: skipped,
-  );
-  if (version == null || url == null) return null;
+  // 商店只有版本名稱，同名視為商店已有該版。
+  bool published(AppVersion v) => store == null || !(v > store);
+
+  if (minimum != null && minimum > current && published(minimum)) {
+    // 名稱相同時留有 build number 的那個，略過紀錄才分得出同名的不同 build。
+    var version = minimum;
+    for (final v in [store, remote]) {
+      if (v == null || !published(v)) continue;
+      final c = v.compareTo(version);
+      if (c > 0 || (c == 0 && version.build == null)) version = v;
+    }
+    return AvailableUpdate(version: version, url: url, required: true);
+  }
+
+  if (remote == null || !(remote > current)) return null;
+  final version = store ?? remote;
+  if (!(version > current) || skipped == version.toString() || url == null) {
+    return null;
+  }
   return AvailableUpdate(version: version, url: url);
 }
 
@@ -95,6 +88,10 @@ class AppUpdateService {
 
   static const _skippedKey = 'app_update_skipped_version';
   static const _timeout = Duration(seconds: 10);
+
+  // 3 秒涵蓋行動網路下 iTunes lookup 與 Play 頁面的一般回應時間，
+  // 又不讓舊版 App 在查詢上多卡太久。
+  static const _forcedStoreTimeout = Duration(seconds: 3);
 
   // Remote Config 參數名稱（Firebase 主控台需建立同名參數）。
   static const _rcAndroidVersion = 'latest_version_android';
@@ -125,31 +122,33 @@ class AppUpdateService {
     final current = AppVersion.tryParse('${info.version}+${info.buildNumber}');
     if (current == null) return null;
 
-    // 兩個來源各自失敗不影響另一邊。
-    final storeFuture = _orNull(_fetchStoreVersion(info.packageName), '商店版本查詢');
     final remote = await _orNull(_fetchRemoteConfig(), 'Remote Config 讀取');
-    final url = (remote?.url.isNotEmpty ?? false)
-        ? remote!.url
+    if (remote == null ||
+        !shouldCheckStore(
+          current: current,
+          remote: remote.version,
+          minimum: remote.minimum,
+        )) {
+      return null;
+    }
+    final url = remote.url.isNotEmpty
+        ? remote.url
         : _defaultStoreUrl(info.packageName);
 
-    // 強制更新只看 Remote Config：商店查詢最長要等逾時，不能讓太舊的 App
-    // 趁這段時間走完登入與條款流程。
-    if (isUpdateRequired(current: current, minimum: remote?.minimum)) {
-      return decideUpdate(
-        current: current,
-        remote: remote?.version,
-        minimum: remote?.minimum,
-        url: url,
-      );
-    }
-
-    final store = await storeFuture;
+    // 強制更新要等商店結果才能判斷，但不能讓太舊的 App 趁查詢逾時的空檔走完登入與
+    // 條款流程，所以等待上限縮短；逾時視為查不到，照 Remote Config 強制。
+    final forced = remote.minimum != null && remote.minimum! > current;
+    final store = await _orNull(
+      _fetchStoreVersion(info.packageName)
+          .timeout(forced ? _forcedStoreTimeout : _timeout),
+      '商店版本查詢',
+    );
     final prefs = await SharedPreferences.getInstance();
     return decideUpdate(
       current: current,
       store: store,
-      remote: remote?.version,
-      minimum: remote?.minimum,
+      remote: remote.version,
+      minimum: remote.minimum,
       skipped: prefs.getString(_skippedKey),
       url: url,
     );
