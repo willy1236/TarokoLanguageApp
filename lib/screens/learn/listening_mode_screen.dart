@@ -14,19 +14,11 @@ import '../../shared/widgets/truku_widgets.dart';
 import '../history/listening_history_detail_screen.dart';
 import 'listening_placement_screen.dart';
 import 'listening_quiz_screen.dart';
-import 'quiz_flow/quiz_scope_label.dart';
+import 'quiz_scope_level_picker.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/date_format.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/pressable.dart';
-
-Color _levelColor(String level) {
-  if (level.contains('高')) {
-    return level.contains('中') ? AppColors.primary : AppColors.inkMuted;
-  }
-  if (level.contains('中')) return AppColors.gold;
-  return AppColors.moss;
-}
 
 /// 文案依顯示模式切換，所以要在 build 時產生。
 String _scopeSubtitle(BuildContext context, QuizScope scope) => switch (scope) {
@@ -45,8 +37,6 @@ class ListeningModeScreen extends StatefulWidget {
 class _ListeningModeScreenState extends State<ListeningModeScreen> {
   late Future<List<LevelInfo>> _levelsFuture;
   late Future<HistoryListResult> _recentListeningFuture;
-  QuizScope _selectedScope = QuizScope.word;
-  String? _selectedLevel;
   String? _listeningSuggestedLevel;
   bool _suggestedLevelLoaded = false;
 
@@ -104,27 +94,11 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
     _loadSuggestedLevel();
   }
 
-  /// 切換範圍；已選的級別在新範圍出不了題就清掉。
-  void _selectScope(QuizScope scope, List<LevelInfo> levels) {
-    setState(() {
-      _selectedScope = scope;
-      if (!_canStartSelected(levels)) _selectedLevel = null;
-    });
-  }
-
-  /// 重抓後題庫可能變少，所以開始前看目前的 [levels]，不只看有沒有選。
-  bool _canStartSelected(List<LevelInfo> levels) => levels.any(
-    (l) => l.level == _selectedLevel && l.canStart(_selectedScope),
-  );
-
-  void _start() {
-    final level = _selectedLevel;
-    if (level == null) return;
+  void _start(String level, QuizScope scope) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            ListeningQuizScreen(level: level, scope: _selectedScope),
+        builder: (_) => ListeningQuizScreen(level: level, scope: scope),
       ),
     );
   }
@@ -166,49 +140,15 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
                         level: _listeningSuggestedLevel!,
                       ),
                     ),
-                  _buildSectionLabel(context.modeText('選擇範圍', kids: '想練什麼？')),
-                  const SizedBox(height: 10),
-                  for (final scope in QuizScope.values) ...[
-                    _ScopeCard(
-                      scope: scope,
-                      selected: _selectedScope == scope,
-                      onTap: () => _selectScope(scope, levels),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  const SizedBox(height: 12),
-                  _buildSectionLabel(context.modeText('選擇級別', kids: '選一個關卡')),
-                  const SizedBox(height: 10),
-                  if (levels.isEmpty)
-                    Text(
-                      context.modeText('目前沒有可用的級別', kids: '現在還沒有關卡喔'),
-                      style: AppTypography.bodyLargeStyle(
-                        color: AppColors.inkMuted,
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final level in levels)
-                          _LevelChip(
-                            level: level,
-                            enabled: level.canStart(_selectedScope),
-                            selected:
-                                _selectedLevel == level.level &&
-                                level.canStart(_selectedScope),
-                            isRecommended:
-                                _suggestedLevelLoaded &&
-                                _listeningSuggestedLevel != null &&
-                                level.level == _listeningSuggestedLevel,
-                            onTap: () =>
-                                setState(() => _selectedLevel = level.level),
-                          ),
-                      ],
-                    ),
-                  const SizedBox(height: 28),
-                  _buildStartButton(context, _canStartSelected(levels)),
+                  QuizScopeLevelPicker(
+                    levels: levels,
+                    scopeSubtitle: _scopeSubtitle,
+                    emptyText: context.modeText('目前沒有可用的級別', kids: '現在還沒有關卡喔'),
+                    recommendedLevel: _suggestedLevelLoaded
+                        ? _listeningSuggestedLevel
+                        : null,
+                    onStart: _start,
+                  ),
                   const SizedBox(height: 28),
                   _buildSectionLabel(context.modeText('最近練習', kids: '最近玩過的')),
                   const SizedBox(height: 10),
@@ -312,31 +252,6 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
     );
   }
 
-  Widget _buildStartButton(BuildContext context, bool enabled) {
-    return Pressable(
-      onTap: enabled ? _start : null,
-      child: Container(
-        width: double.infinity,
-        height: 52,
-        decoration: BoxDecoration(
-          color: enabled ? AppColors.primary : AppColors.creamDeep,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Center(
-          child: Text(
-            context.modeText('開始測驗', kids: '開始'),
-            style: AppTypography.serif(
-              fontSize: AppTypography.bodyLarge,
-              fontWeight: FontWeight.w600,
-              color: enabled ? AppColors.creamLight : AppColors.fog,
-              letterSpacing: 1.5,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildError(BuildContext context, Object? error) {
     final isUnauthorized = isAuthError(error);
     return Center(
@@ -347,131 +262,6 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
               ? context.modeText('請先登入', kids: '要先登入喔')
               : context.modeText('載入失敗，請稍後再試', kids: '載入不出來，等一下再試試'),
           style: AppTypography.titleStyle(color: AppColors.ink),
-        ),
-      ),
-    );
-  }
-}
-
-class _ScopeCard extends StatelessWidget {
-  final QuizScope scope;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ScopeCard({
-    required this.scope,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.cream : AppColors.creamLight,
-          borderRadius: BorderRadius.circular(14),
-          border: Border(
-            left: BorderSide(
-              color: selected ? AppColors.primary : AppColors.creamDeep,
-              width: 3,
-            ),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              quizScopeLabel(context, scope),
-              style: AppTypography.titleStyle(
-                color: selected ? AppColors.primary : AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _scopeSubtitle(context, scope),
-              style: AppTypography.bodyStyle(color: AppColors.inkMuted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LevelChip extends StatelessWidget {
-  final LevelInfo level;
-
-  /// 題庫在目前範圍出不出得了題。
-  final bool enabled;
-  final bool selected;
-  final bool isRecommended;
-  final VoidCallback onTap;
-
-  const _LevelChip({
-    required this.level,
-    required this.enabled,
-    required this.selected,
-    required this.onTap,
-    this.isRecommended = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _levelColor(level.level);
-    return Pressable(
-      onTap: enabled ? onTap : null,
-      selected: selected,
-      // 「推薦」只有星號圖示，沒有文字；補進語意讓讀屏聽得到。
-      semanticLabel: isRecommended
-          ? context.modeText('${level.level}，推薦', kids: '${level.level}，建議')
-          : level.level,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.4,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? color : AppColors.creamLight,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: selected ? color : AppColors.creamDeep,
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.creamLight : color,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                level.level,
-                style: AppTypography.serif(
-                  fontSize: AppTypography.body,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? AppColors.creamLight : AppColors.inkSoft,
-                ),
-              ),
-              if (isRecommended) ...[
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.star,
-                  size: 12,
-                  color: selected ? AppColors.creamLight : AppColors.gold,
-                ),
-              ],
-            ],
-          ),
         ),
       ),
     );

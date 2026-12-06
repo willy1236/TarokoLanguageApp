@@ -14,13 +14,13 @@ import 'package:flutter_application_1/screens/learn/lesson_card_screen.dart';
 import 'package:flutter_application_1/screens/learn/listening_placement_screen.dart';
 import 'package:flutter_application_1/screens/learn/quiz_flow/quiz_flow_adapters.dart';
 import 'package:flutter_application_1/screens/learn/quiz_flow/quiz_scope_label.dart';
+import 'package:flutter_application_1/screens/learn/quiz_scope_level_picker.dart';
 import 'package:flutter_application_1/screens/learn/quiz_placement_screen.dart';
 import 'package:flutter_application_1/screens/learn/vocab_level_screen.dart';
 import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/services/learn_service.dart';
 import 'package:flutter_application_1/shared/widgets/async_state_view.dart';
 import 'package:flutter_application_1/shared/widgets/confirm_dialog.dart';
-import 'package:flutter_application_1/shared/widgets/filter_pill.dart';
 import 'package:flutter_application_1/shared/widgets/truku_painters.dart';
 
 import '../../helpers/display_mode_test_helpers.dart';
@@ -260,10 +260,16 @@ void main() {
       return calls;
     }
 
-    Finder pill(String label) => find.widgetWithText(FilterPill, label);
+    Finder pill(String label) => find.widgetWithText(QuizScopeCard, label);
 
     bool pillSelected(WidgetTester tester, String label) =>
-        tester.widget<FilterPill>(pill(label)).selected;
+        tester.widget<QuizScopeCard>(pill(label)).selected;
+
+    /// 選級別膠囊後按「開始測驗」，對應單字頁的開始流程。
+    Future<void> chooseAndStart(WidgetTester tester, String level) async {
+      await tapText(tester, level);
+      await tapText(tester, '開始測驗');
+    }
 
     testWidgets('given 單字測驗頁 when 進頁 then 範圍三選一在「選擇級別」上方、預設「單字」', (
       tester,
@@ -293,18 +299,22 @@ void main() {
       expect(pill('單字＋句子'), findsOneWidget);
     });
 
-    testWidgets('given 切換範圍 when 看等級列 then 數量文字跟著範圍', (tester) async {
+    testWidgets('given 切換範圍 when 看級別膠囊下方 then 只顯示選中級別、數量文字跟著範圍', (
+      tester,
+    ) async {
       await pumpLevels(tester);
-      expect(find.text('100 個單字'), findsOneWidget);
+      expect(find.textContaining('個單字'), findsNothing);
 
-      await tapOne(tester, pill('句子'), '句子');
-      expect(find.text('5 個句子'), findsNWidgets(2));
-      expect(find.text('100 個句子'), findsOneWidget);
-      expect(find.text('100 個單字'), findsNothing);
+      await tapText(tester, '初級');
+      expect(find.text('100 個單字'), findsOneWidget);
 
       await tapOne(tester, pill('單字＋句子'), '單字＋句子');
       expect(find.text('100 個單字・5 個句子'), findsOneWidget);
-      expect(find.text('4 個單字・6 個句子'), findsOneWidget);
+
+      await tapOne(tester, pill('句子'), '句子');
+      await tapText(tester, '中級');
+      expect(find.text('100 個句子'), findsOneWidget);
+      expect(find.text('100 個單字'), findsNothing);
     });
 
     testWidgets('given 選「句子」 when 點可開始的等級 then 送 {level, scope: sentence}', (
@@ -316,7 +326,7 @@ void main() {
       );
 
       await tapOne(tester, pill('句子'), '句子');
-      await tapText(tester, '中級');
+      await chooseAndStart(tester, '中級');
 
       expect(bodiesOf(calls, '/api/quiz/start'), [
         {'level': '中級', 'scope': 'sentence'},
@@ -331,7 +341,7 @@ void main() {
     testWidgets('given 沒切範圍 when 點等級 then 送 scope: word', (tester) async {
       final calls = await pumpLevels(tester);
 
-      await tapText(tester, '初級');
+      await chooseAndStart(tester, '初級');
 
       expect(bodiesOf(calls, '/api/quiz/start'), [
         {'level': '初級', 'scope': 'word'},
@@ -362,6 +372,7 @@ void main() {
             isFalse,
           );
           await tapText(tester, c.level);
+          await tapText(tester, '開始測驗');
 
           expect(find.byType(LessonCardScreen), findsNothing);
           expect(bodiesOf(calls, '/api/quiz/start'), isEmpty);
@@ -380,7 +391,7 @@ void main() {
       );
 
       await tapOne(tester, pill('單字＋句子'), '單字＋句子');
-      await tapText(tester, '高級');
+      await chooseAndStart(tester, '高級');
 
       expect(bodiesOf(calls, '/api/quiz/start'), [
         {'level': '高級', 'scope': 'mixed'},
@@ -399,7 +410,7 @@ void main() {
         ),
       );
 
-      await tapText(tester, '初級');
+      await chooseAndStart(tester, '初級');
       expect(find.byType(TrukuErrorView), findsOneWidget);
       expect(find.text('這個級別的題目不足'), findsOneWidget);
 

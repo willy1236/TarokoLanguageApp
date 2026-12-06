@@ -10,16 +10,21 @@ import '../../services/history_service.dart';
 import '../../services/learn_refresh_notifier.dart';
 import '../../services/learn_service.dart';
 import '../../services/user_service.dart';
-import '../../shared/widgets/filter_pill.dart';
-import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/truku_widgets.dart';
 import '../history/quiz_history_detail_screen.dart';
 import 'lesson_card_screen.dart';
-import 'quiz_flow/quiz_scope_label.dart';
+import 'quiz_scope_level_picker.dart';
 import 'quiz_placement_screen.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/date_format.dart';
 import '../../shared/widgets/app_back_button.dart';
+
+/// 文案依顯示模式切換，所以要在 build 時產生。
+String _scopeSubtitle(BuildContext context, QuizScope scope) => switch (scope) {
+  QuizScope.word => context.modeText('看單字，每題選中文或族語', kids: '看單字，選出意思或族語'),
+  QuizScope.sentence => context.modeText('看句子，每題選中文或族語', kids: '看一句話，選出意思或族語'),
+  QuizScope.mixed => context.modeText('單字和句子混合出題', kids: '單字和句子都有'),
+};
 
 class VocabLevelScreen extends StatefulWidget {
   const VocabLevelScreen({super.key});
@@ -33,7 +38,6 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
   late Future<HistoryListResult> _recentQuizzesFuture;
   String? _quizSuggestedLevel;
   bool _suggestedLevelLoaded = false;
-  QuizScope _scope = QuizScope.word;
 
   @override
   void initState() {
@@ -76,6 +80,15 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
       if (!mounted) return;
       setState(() => _suggestedLevelLoaded = true);
     }
+  }
+
+  void _start(String level, QuizScope scope) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LessonCardScreen(level: level, scope: scope),
+      ),
+    );
   }
 
   Future<void> _goToPlacement() async {
@@ -123,31 +136,16 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
                         level: _quizSuggestedLevel!,
                       ),
                     ),
-                  _buildSectionLabel(context.modeText('選擇範圍', kids: '想練什麼？')),
-                  const SizedBox(height: 10),
-                  _buildScopePicker(context),
-                  const SizedBox(height: 20),
-                  _buildSectionLabel(context.modeText('選擇級別', kids: '選一個關卡')),
-                  const SizedBox(height: 10),
-                  if (levels.isEmpty)
-                    Text(
-                      context.modeText('目前沒有可學習的級別', kids: '現在還沒有關卡喔'),
-                      style: AppTypography.bodyLargeStyle(
-                        color: AppColors.inkMuted,
-                      ),
-                    )
-                  else
-                    for (int i = 0; i < levels.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 12),
-                      _LevelRow(
-                        level: levels[i],
-                        scope: _scope,
-                        isRecommended:
-                            _suggestedLevelLoaded &&
-                            _quizSuggestedLevel != null &&
-                            levels[i].level == _quizSuggestedLevel,
-                      ),
-                    ],
+                  QuizScopeLevelPicker(
+                    levels: levels,
+                    scopeSubtitle: _scopeSubtitle,
+                    emptyText: context.modeText('目前沒有可學習的級別', kids: '現在還沒有關卡喔'),
+                    showCounts: true,
+                    recommendedLevel: _suggestedLevelLoaded
+                        ? _quizSuggestedLevel
+                        : null,
+                    onStart: _start,
+                  ),
                   const SizedBox(height: 28),
                   _buildSectionLabel(context.modeText('最近練習', kids: '最近玩過的')),
                   const SizedBox(height: 10),
@@ -158,22 +156,6 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
           },
         ),
       ),
-    );
-  }
-
-  Widget _buildScopePicker(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final scope in QuizScope.values)
-          FilterPill(
-            label: quizScopeLabel(context, scope),
-            selected: scope == _scope,
-            seniorMode: displayModeController.isSenior,
-            onTap: () => setState(() => _scope = scope),
-          ),
-      ],
     );
   }
 
@@ -281,145 +263,6 @@ class _VocabLevelScreenState extends State<VocabLevelScreen> {
       ),
     );
   }
-}
-
-Color _levelColor(String level) {
-  if (level.contains('高')) {
-    return level.contains('中') ? AppColors.primary : AppColors.inkMuted;
-  }
-  if (level.contains('中')) return AppColors.gold;
-  return AppColors.moss;
-}
-
-class _LevelRow extends StatelessWidget {
-  final LevelInfo level;
-  final QuizScope scope;
-  final bool isRecommended;
-
-  const _LevelRow({
-    required this.level,
-    required this.scope,
-    this.isRecommended = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _levelColor(level.level);
-    final textColor = isRecommended ? AppColors.creamLight : AppColors.ink;
-    final enabled = level.canStart(scope);
-    return Pressable(
-      onTap: enabled
-          ? () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    LessonCardScreen(level: level.level, scope: scope),
-              ),
-            )
-          : null,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.4,
-        child: Container(
-          decoration: BoxDecoration(
-            color: isRecommended ? AppColors.ink : AppColors.cream,
-            borderRadius: BorderRadius.circular(16),
-            border: isRecommended
-                ? null
-                : Border.all(color: AppColors.creamDeep, width: 1),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              _buildDiamond(color),
-              const SizedBox(width: 14),
-              Expanded(child: _buildTextArea(textColor)),
-              TrukuChevron(
-                color: isRecommended ? AppColors.creamLight : AppColors.primary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDiamond(Color color) {
-    return SizedBox(
-      width: 52,
-      height: 52,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: const Size(52, 52),
-            painter: _LevelDiamondPainter(color: color),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTextArea(Color textColor) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          level.level,
-          style: AppTypography.serif(
-            fontSize: AppTypography.subtitle,
-            fontWeight: FontWeight.w600,
-            color: textColor,
-            letterSpacing: 0.85,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          switch (scope) {
-            QuizScope.word => '${level.wordCount} 個單字',
-            QuizScope.sentence => '${level.sentenceCount} 個句子',
-            QuizScope.mixed =>
-              '${level.wordCount} 個單字・${level.sentenceCount} 個句子',
-          },
-          style: TextStyle(
-            fontSize: AppTypography.caption,
-            color: isRecommended
-                ? AppColors.creamLight.withValues(alpha: 0.7)
-                : AppColors.inkMuted,
-            letterSpacing: 0.55,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LevelDiamondPainter extends CustomPainter {
-  final Color color;
-
-  const _LevelDiamondPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final path = Path()
-      ..moveTo(w * 26 / 52, h * 4 / 52)
-      ..lineTo(w * 48 / 52, h * 26 / 52)
-      ..lineTo(w * 26 / 52, h * 48 / 52)
-      ..lineTo(w * 4 / 52, h * 26 / 52)
-      ..close();
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.fill,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_LevelDiamondPainter old) => old.color != color;
 }
 
 class _RecentPracticeRow extends StatelessWidget {
