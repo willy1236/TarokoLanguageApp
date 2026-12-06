@@ -132,14 +132,14 @@ flutter test integration_test/api_inspector_test.dart -d <device_id>
 | 目標    | 方式                                                                                                       |
 | ------- | ---------------------------------------------------------------------------------------------------------- |
 | Android | `pubspec.yaml` 版號變動合進 `master` 後，由 GitHub Actions 的 `play` job 經核准後編 release AAB 並上傳 Google Play 封閉測試（見 [trigger-codemagic.yml](.github/workflows/trigger-codemagic.yml)）。本機備援：`flutter build appbundle --release`，需要 `android/key.properties`（未進版控）指向正式金鑰，沒有時退回 debug 簽章 |
-| iOS     | Codemagic 的 `ios-testflight` workflow 建置並上傳 TestFlight，`pubspec.yaml` 版號變動合進 `master` 後由 GitHub Actions 經核准後觸發；`ios-check` 只做未簽章建置檢查，見 [codemagic.yaml](codemagic.yaml) |
+| iOS     | Codemagic 的 `ios-testflight` workflow 建置、上傳 TestFlight 並以 `distribution/whatsnew/whatsnew-zh-TW` 為版本說明送 App Store 審核（審核通過後在 App Store Connect 手動發布），`pubspec.yaml` 版號變動合進 `master` 後由 GitHub Actions 經核准後觸發；`ios-check` 只做未簽章建置檢查，見 [codemagic.yaml](codemagic.yaml) |
 | Web     | GitHub Actions：PR 跑 analyze、test、build，合進 `master` 後部署到 Firebase Hosting；只在 App 相關路徑有變動時觸發 |
 
 升版時三件事一起做：
 
-1. 改 `pubspec.yaml` 的 `version`（名稱+build 號，Android 與 iOS 共用 build 號）。合進 `master` 後 GitHub Actions 會比對版號，經核准才觸發 Codemagic 建置 iOS 並上傳 TestFlight。
+1. 改 `pubspec.yaml` 的 `version`（名稱+build 號，Android 與 iOS 共用 build 號）。合進 `master` 後 GitHub Actions 會比對版號，經核准才觸發 Codemagic 建置 iOS、上傳 TestFlight 並送 App Store 審核。
 2. 改 `remoteconfig.template.json` 的 `latest_version_*`，要強制更新時一併調 `min_version_*`。合進 `master` 後 GitHub Actions 會比對線上設定，經核准才發布。
-3. 改 `distribution/whatsnew/whatsnew-zh-TW`（Play 版本說明，純文字，上限 500 字）。合進 `master` 經核准後，GitHub Actions 會編 release AAB 並連同版本說明上傳封閉測試；本機手動編譯只在 CI 無法使用時當備援。
+3. 改 `distribution/whatsnew/whatsnew-zh-TW`（Play 與 App Store 共用的版本說明，純文字，上限 500 字）。合進 `master` 經核准後，GitHub Actions 會編 release AAB 並連同版本說明上傳封閉測試；本機手動編譯只在 CI 無法使用時當備援。
 
 Android 自動發布的一次性設定：
 
