@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/privacy.html"
+        ],
+        "createdAt": "2026-12-06T05:51:45.631Z",
+        "reason": "背景 #FAF5EA 是 App 品牌 token creamLight（app_colors.dart）；使用者要求 Web 靜態頁與 App 設計對齊"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/support.html"
+        ],
+        "createdAt": "2026-12-06T05:51:46.007Z",
+        "reason": "背景 #FAF5EA 是 App 品牌 token creamLight（app_colors.dart）；使用者要求 Web 靜態頁與 App 設計對齊"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/delete-account.html"
+        ],
+        "createdAt": "2026-12-06T05:51:46.338Z",
+        "reason": "背景 #FAF5EA 是 App 品牌 token creamLight（app_colors.dart）；使用者要求 Web 靜態頁與 App 設計對齊"
+      }
+    ]
+  }
+}
