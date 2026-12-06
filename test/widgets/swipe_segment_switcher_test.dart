@@ -40,7 +40,7 @@ class _Harness {
 }
 
 void main() {
-  // 預設測試畫面寬 800，門檻 = 800 × 0.4 = 320。
+  // 預設測試畫面寬 800，門檻 = 800 × 0.25 = 200。
   final content = find.text('項目3');
 
   testWidgets('往左滑過門檻切到右邊一段，往右滑過門檻切到左邊一段', (tester) async {
@@ -69,7 +69,7 @@ void main() {
   testWidgets('距離不到門檻不切', (tester) async {
     final h = _Harness();
     await tester.pumpWidget(h.build());
-    await tester.drag(content, const Offset(-300, 0));
+    await tester.drag(content, const Offset(-180, 0));
     await tester.pumpAndSettle();
     expect(h.changes, isEmpty);
   });
@@ -156,7 +156,7 @@ void main() {
     final h = _Harness();
     await tester.pumpWidget(h.build());
     final gesture = await tester.startGesture(tester.getCenter(content));
-    await gesture.moveBy(const Offset(-160, 0));
+    await gesture.moveBy(const Offset(-100, 0));
     await tester.pump();
     expect(h.progresses.last, closeTo(0.5, 0.01));
     await gesture.moveBy(const Offset(-200, 0));
@@ -169,5 +169,20 @@ void main() {
     expect(h.changes, isEmpty);
     expect(h.progresses.last, 0);
     expect(tester.getTopLeft(find.byKey(const Key('list'))).dx, 0);
+  });
+
+  testWidgets('換段後新內容從換段方向那一側滑進定位', (tester) async {
+    final h = _Harness();
+    final list = find.byKey(const Key('list'));
+    await tester.pumpWidget(h.build(index: 0));
+    await tester.pumpWidget(h.build(index: 1));
+    expect(tester.getTopLeft(list).dx, greaterThan(40));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(list).dx, 0);
+
+    await tester.pumpWidget(h.build(index: 0));
+    expect(tester.getTopLeft(list).dx, lessThan(-40));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(list).dx, 0);
   });
 }
