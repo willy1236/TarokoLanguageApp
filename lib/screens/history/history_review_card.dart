@@ -170,12 +170,12 @@ class ReviewCard extends StatelessWidget {
                       color: AppColors.ink,
                     ),
                   ),
-                ),
+                )
+              else
+                const Spacer(),
               if (promptAudioUrl != null)
                 Padding(
-                  padding: promptText == null
-                      ? EdgeInsets.zero
-                      : const EdgeInsets.only(left: 8),
+                  padding: const EdgeInsets.only(left: 8),
                   child: Column(
                     children: [
                       GestureDetector(
@@ -375,6 +375,9 @@ class ScoreHeader extends StatelessWidget {
   /// 精簡模式時標題字級 +2；分數是展示字級，不隨模式變動。
   final bool seniorMode;
 
+  /// 標題上方的返回鍵，各詳解畫面都用 `AppBackButton(onDark: true)`。
+  final Widget? leading;
+
   const ScoreHeader({
     super.key,
     required this.title,
@@ -382,17 +385,21 @@ class ScoreHeader extends StatelessWidget {
     required this.total,
     this.footer,
     this.seniorMode = false,
+    this.leading,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      padding: EdgeInsets.fromLTRB(24, leading == null ? 28 : 4, 24, 24),
       color: AppColors.primary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (leading != null)
+            // IconButton 的 48px 觸控區讓箭頭內縮 12px，往左抵銷讓箭頭與標題左緣對齊。
+            Transform.translate(offset: const Offset(-12, 0), child: leading!),
           Text(
             title,
             style: AppTypography.latin(

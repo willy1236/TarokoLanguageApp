@@ -323,6 +323,7 @@ class _QuestionCard extends StatelessWidget {
     final prompt = question.prompt;
     final imageUrl = question.imageUrl;
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.ink,
         borderRadius: BorderRadius.circular(24),
@@ -359,13 +360,17 @@ class _QuestionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  caption,
-                  style: AppTypography.sans(
-                    fontSize: AppTypography.caption,
-                    color: AppColors.gold,
-                    letterSpacing: 2.2,
-                    fontWeight: FontWeight.w500,
+                // 右側讓出右上角菱形裝飾的位置。
+                Padding(
+                  padding: const EdgeInsets.only(right: 28),
+                  child: Text(
+                    caption,
+                    style: AppTypography.sans(
+                      fontSize: AppTypography.caption,
+                      color: AppColors.gold,
+                      letterSpacing: 2.2,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),

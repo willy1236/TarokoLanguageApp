@@ -71,23 +71,15 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        Stack(
-          children: [
-            ScoreHeader(
-              title: [
-                widget.level,
-                context.modeText('單字學習測驗', kids: '單字練習'),
-                ?widget.scopeLabel,
-              ].join(' · '),
-              score: detail.score,
-              total: detail.total,
-            ),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: const AppBackButton(onDark: true),
-            ),
-          ],
+        ScoreHeader(
+          leading: const AppBackButton(onDark: true),
+          title: [
+            widget.level,
+            context.modeText('單字學習測驗', kids: '單字練習'),
+            ?widget.scopeLabel,
+          ].join(' · '),
+          score: detail.score,
+          total: detail.total,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),

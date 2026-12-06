@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_application_1/screens/history/history_review_card.dart';
 
+import 'package:flutter_application_1/shared/widgets/app_back_button.dart';
+
 import '../../helpers/quiz_scope_test_helpers.dart';
 import '../../helpers/widget_test_helpers.dart';
 
@@ -101,4 +103,71 @@ void main() {
     expect(playIcons, findsNothing);
     expect(find.text('發音'), findsNothing);
   });
+
+  testWidgets('無題幹時發音按鈕在卡片右側，與有題幹時同側', (tester) async {
+    final player = AudioPlayer();
+    Future<double> buttonRight({required bool withPrompt}) async {
+      await tester.pumpWidget(
+        wrap(
+          SingleChildScrollView(
+            child: ReviewCard(
+              order: 1,
+              promptText: withPrompt ? 'embiyax su hug?' : null,
+              promptAudioUrl: 'https://example.com/a.mp3',
+              isCorrect: true,
+              yourAnswerText: 'a',
+              correctAnswerText: 'a',
+              detailTitle: 't',
+              detailSubtitle: null,
+              explanation: null,
+              detailAudioUrl: 'https://example.com/a.mp3',
+              player: player,
+              sessionId: 's',
+              questionId: 'q',
+              questionType: 'quiz',
+            ),
+          ),
+        ),
+      );
+      return tester.getTopRight(find.byIcon(Icons.volume_up)).dx;
+    }
+
+    final withPrompt = await buttonRight(withPrompt: true);
+    final withoutPrompt = await buttonRight(withPrompt: false);
+    expect(withoutPrompt, withPrompt);
+    expect(withoutPrompt, greaterThan(300));
+  });
+
+  for (final width in [360.0, 800.0]) {
+    for (final scale in [1.0, 1.6]) {
+      testWidgets('ScoreHeader 返回鍵不壓到標題（寬 $width、字級 $scale）', (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 800),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: const Scaffold(
+                body: ScoreHeader(
+                  leading: AppBackButton(onDark: true),
+                  title: '初級 · 單字學習測驗 · 第 1 單元',
+                  score: 3,
+                  total: 5,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final back = tester.getRect(find.byType(AppBackButton));
+        final title = tester.getRect(find.textContaining('初級'));
+        expect(back.bottom, lessThanOrEqualTo(title.top));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }

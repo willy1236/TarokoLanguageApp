@@ -72,23 +72,15 @@ class _ListeningHistoryDetailScreenState
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        Stack(
-          children: [
-            ScoreHeader(
-              title: [
-                widget.level,
-                context.modeText('聽力測驗', kids: '聽力練習'),
-                ?widget.scopeLabel,
-              ].join(' · '),
-              score: detail.score,
-              total: detail.total,
-            ),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: const AppBackButton(onDark: true),
-            ),
-          ],
+        ScoreHeader(
+          leading: const AppBackButton(onDark: true),
+          title: [
+            widget.level,
+            context.modeText('聽力測驗', kids: '聽力練習'),
+            ?widget.scopeLabel,
+          ].join(' · '),
+          score: detail.score,
+          total: detail.total,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),

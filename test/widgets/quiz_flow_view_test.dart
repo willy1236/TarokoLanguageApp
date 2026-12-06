@@ -184,6 +184,35 @@ void main() {
 
     expect(find.text('計分中'), findsOneWidget);
   });
+
+  testWidgets('題卡寬度不受有無音檔影響：無音檔也和有播放列時一樣全寬', (tester) async {
+    Future<double> cardWidth(String? audioUrl) async {
+      final controller = _controller(
+        start: () async => _session([
+          QuizFlowQuestion(
+            id: 'a',
+            prompt: '短',
+            audioUrl: audioUrl,
+            options: [QuizFlowOption(id: 1, text: '選項')],
+          ),
+        ]),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_view(controller));
+      await controller.load();
+      await tester.pump();
+      final card = find.ancestor(
+        of: find.text('選出正確答案'),
+        matching: find.byType(Container),
+      );
+      return tester.getSize(card.first).width;
+    }
+
+    final withAudio = await cardWidth('https://example.com/a.mp3');
+    final withoutAudio = await cardWidth(null);
+    expect(withoutAudio, withAudio);
+    expect(withoutAudio, 800 - 40);
+  });
 }
 
 /// 刻意不 await：測試要在載入還沒完成時檢查轉圈畫面。
