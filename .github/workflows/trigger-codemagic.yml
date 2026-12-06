@@ -4,6 +4,7 @@ name: 升版自動發布 iOS／Android
 # 只改套件不改版號時不觸發；同一 build 號重跑會被 App Store Connect 拒收。
 # 需要 repo secret CODEMAGIC_API_TOKEN（Codemagic → Settings → API token）
 # 與 repo variable CODEMAGIC_APP_ID（Codemagic App 網址中的 ID）。
+# iOS job 觸發後會等 Codemagic 建置結束（含上傳 TestFlight），建置失敗、取消或逾時時 job 標紅。
 #
 # 同一次 run 另有 play job 在 GitHub 上編 release AAB 並上傳 Google Play 封閉測試，
 # 與 iOS 共用 codemagic 環境，一次核准兩個 job 一起放行。需要：
@@ -71,7 +72,11 @@ jobs:
     runs-on: ubuntu-latest
     # 需在 repo Settings → Environments 設定 required reviewers，才會停下來等核准
     environment: codemagic
+    # codemagic.yaml 的 max_build_duration 為 60 分鐘，再加排隊時間
+    timeout-minutes: 90
     steps:
+      - uses: actions/checkout@v4
+
       - name: 呼叫 Codemagic
         env:
           TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
@@ -83,18 +88,25 @@ jobs:
             exit 1
           fi
 
-          response=$(curl -sS --fail-with-body -X POST https://api.codemagic.io/builds \
+          response=$(curl -sS --fail-with-body -X POST "https://codemagic.io/api/v3/apps/$APP_ID/builds" \
             -H "Content-Type: application/json" \
             -H "x-auth-token: $TOKEN" \
-            -d "$(jq -n --arg app "$APP_ID" --arg wf "$CODEMAGIC_WORKFLOW" --arg branch "$GITHUB_REF_NAME" \
-                  '{appId: $app, workflowId: $wf, branch: $branch}')")
+            -d "$(jq -n --arg wf "$CODEMAGIC_WORKFLOW" --arg branch "$GITHUB_REF_NAME" \
+                  '{workflow_id: $wf, branch: $branch}')")
 
-          build_id=$(echo "$response" | jq -r '.buildId')
+          build_id=$(echo "$response" | jq -er '.data.id')
+          echo "BUILD_ID=$build_id" >> "$GITHUB_ENV"
           {
             echo "## 已觸發 Codemagic \`$CODEMAGIC_WORKFLOW\`（$VERSION）"
             echo
             echo "https://codemagic.io/app/$APP_ID/build/$build_id"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 等待 Codemagic 建置結束
+        env:
+          TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          APP_ID: ${{ vars.CODEMAGIC_APP_ID }}
+        run: bash .github/scripts/wait-codemagic-build.sh "$BUILD_ID"
 
   play:
     name: 編 AAB 並上傳 Play 封閉測試
