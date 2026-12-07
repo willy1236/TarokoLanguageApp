@@ -14,8 +14,9 @@ workflows:
       flutter: stable
       xcode: latest
       vars:
-        # 與 Play 共用同一份版本說明，升版只改一處
-        APP_STORE_CONNECT_WHATS_NEW: "@file:distribution/whatsnew/whatsnew-zh-TW"
+        # 與 Play 共用同一份版本說明，升版只改一處。要寫絕對路徑：publishing 執行
+        # app-store-connect publish 時的工作目錄不是 repo 根目錄，相對路徑會找不到檔案。
+        APP_STORE_CONNECT_WHATS_NEW: "@file:/Users/builder/clone/distribution/whatsnew/whatsnew-zh-TW"
       ios_signing:
         distribution_type: app_store
         bundle_identifier: tw.yujiantailuge.app
