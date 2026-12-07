@@ -22,6 +22,7 @@ PlacementResultItem _item({
   String prompt = 'qmpahang',
   String correct = '教書',
   String? yours = '唱歌',
+  String? audioUrl,
 }) => PlacementResultItem(
   questionId: 'q$order',
   order: order,
@@ -31,6 +32,7 @@ PlacementResultItem _item({
       : ListeningAnswerRef(optionId: 2, text: yours),
   correctAnswer: ListeningAnswerRef(optionId: 1, text: correct),
   prompt: prompt,
+  audioUrl: audioUrl,
 );
 
 PlacementResult _result({
@@ -114,6 +116,48 @@ void main() {
     expect(find.text('答錯'), findsOneWidget);
   });
 
+  testWidgets('閱讀分級句子題只帶 detail 也能顯示訂正', (tester) async {
+    const audioUrl = 'https://example.com/sentence.mp3';
+    final result = PlacementResult.fromJson({
+      'session_id': 's1',
+      'score': 0,
+      'total': 1,
+      'result_level': '初級',
+      'completed_at': '2026-12-07T00:00:00Z',
+      'results': [
+        {
+          'question_id': 'q1',
+          'order': 1,
+          'item_type': 'sentence',
+          'direction': 'zh_to_truku',
+          'prompt': '他會說太魯閣族語',
+          'audio_url': audioUrl,
+          'is_correct': false,
+          'your_answer': {'option_id': 2, 'text': '不正確的選項'},
+          'correct_answer': {'option_id': 1, 'text': 'mkla kari Truku ka hiya'},
+          'detail': {
+            'type': 'sentence',
+            'id': 1,
+            'truku': 'mkla kari Truku ka hiya',
+            'zh': '他會說太魯閣族語',
+            'level': '初級',
+            'audio_url': audioUrl,
+            'image_url': null,
+          },
+        },
+      ],
+    });
+
+    await tester.pumpWidget(_app(result));
+
+    expect(result.results.single.detail?.type, 'sentence');
+    expect(find.text('他會說太魯閣族語'), findsOneWidget);
+    expect(find.text('不正確的選項'), findsOneWidget);
+    expect(find.text('mkla kari Truku ka hiya'), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('答對的題目只顯示你的作答，不顯示正確答案', (tester) async {
     await tester.pumpWidget(
       _app(
@@ -160,6 +204,53 @@ void main() {
     );
 
     expect(find.text('3 / 3'), findsOneWidget);
+  });
+
+  group('播放音檔', () {
+    testWidgets('有音檔的題目顯示播放鍵，沒有的不顯示', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          _result(
+            items: [
+              _item(
+                order: 1,
+                isCorrect: true,
+                audioUrl: 'https://example.com/a.wav',
+              ),
+              _item(order: 2, isCorrect: false),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    });
+
+    test('閱讀分級讀 audio_url、聽力分級讀 prompt_audio_url', () {
+      Map<String, dynamic> json(Map<String, dynamic> extra) => {
+        'question_id': 'q1',
+        'order': 1,
+        'is_correct': true,
+        'your_answer': {'option_id': 1, 'text': '狗'},
+        'correct_answer': {'option_id': 1, 'text': '狗'},
+        ...extra,
+      };
+
+      expect(
+        PlacementResultItem.fromJson(
+          json({'audio_url': 'https://example.com/r.wav'}),
+        ).audioUrl,
+        'https://example.com/r.wav',
+      );
+      expect(
+        PlacementResultItem.fromJson(
+          json({'prompt_audio_url': 'https://example.com/l.wav'}),
+        ).audioUrl,
+        'https://example.com/l.wav',
+      );
+      expect(PlacementResultItem.fromJson(json({})).audioUrl, isNull);
+    });
   });
 
   group('返回一律回到學習頁、不退回題目頁', () {

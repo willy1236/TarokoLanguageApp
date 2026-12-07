@@ -6,17 +6,19 @@
 // 測驗頁以 pushReplacement 進來，下面可能還疊著等級選擇頁，所以返回鍵、主要按鈕、
 // 系統返回一律 popUntil(isFirst) 回到學習頁，不會退回測驗題目頁。
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/utils/audio_url.dart';
 import '../../models/placement_models.dart';
 import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/app_back_button.dart';
 import '../../shared/widgets/truku_widgets.dart';
 import '../history/history_review_card.dart';
 
-class PlacementResultScreen extends StatelessWidget {
+class PlacementResultScreen extends StatefulWidget {
   final PlacementResult result;
   final String title; // '單字分級測驗' | '聽力分級測驗'
 
@@ -28,6 +30,34 @@ class PlacementResultScreen extends StatelessWidget {
 
   /// 學習頁沒有能帶等級參數的入口，主要按鈕只負責回到學習頁。
   static const backToLearnLabel = '回到學習頁';
+
+  @override
+  State<PlacementResultScreen> createState() => _PlacementResultScreenState();
+}
+
+class _PlacementResultScreenState extends State<PlacementResultScreen> {
+  // 第一次按播放才建立：不聽音檔就不必碰 audioplayers 的 platform channel。
+  AudioPlayer? _player;
+
+  @override
+  void dispose() {
+    _player?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _play(String url) async {
+    try {
+      final player = _player ??= AudioPlayer();
+      await player.stop();
+      await player.play(UrlSource(sanitizeAudioUrl(url)));
+    } catch (e) {
+      debugPrint('PlacementResultScreen._play failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.modeText('音檔播放失敗', kids: '聲音放不出來'))),
+      );
+    }
+  }
 
   void _backToLearn(BuildContext context) =>
       Navigator.of(context).popUntil((r) => r.isFirst);
@@ -65,8 +95,12 @@ class PlacementResultScreen extends StatelessWidget {
                   const SizedBox(height: 28),
                   _buildSectionTitle(context, seniorMode),
                   const SizedBox(height: 12),
-                  for (final item in result.results)
-                    _ResultItemCard(item: item, seniorMode: seniorMode),
+                  for (final item in widget.result.results)
+                    _ResultItemCard(
+                      item: item,
+                      seniorMode: seniorMode,
+                      onPlay: _play,
+                    ),
                 ],
               ),
             ),
@@ -82,9 +116,9 @@ class PlacementResultScreen extends StatelessWidget {
         onDark: true,
         onPressed: () => _backToLearn(context),
       ),
-      title: title,
-      score: result.score,
-      total: result.total,
+      title: widget.title,
+      score: widget.result.score,
+      total: widget.result.total,
       seniorMode: seniorMode,
       footer: _buildSuggestedLevel(context, seniorMode),
     );
@@ -103,7 +137,7 @@ class PlacementResultScreen extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          result.resultLevel,
+          widget.result.resultLevel,
           style: AppTypography.serif(
             fontSize: AppTypography.size(
               AppTypography.headline,
@@ -136,7 +170,7 @@ class PlacementResultScreen extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: Text(
-        context.modeText(backToLearnLabel, kids: '回去學習'),
+        context.modeText(PlacementResultScreen.backToLearnLabel, kids: '回去學習'),
         style: AppTypography.titleStyle(
           seniorMode: seniorMode,
           color: AppColors.creamLight,
@@ -168,14 +202,20 @@ class PlacementResultScreen extends StatelessWidget {
 class _ResultItemCard extends StatelessWidget {
   final PlacementResultItem item;
   final bool seniorMode;
+  final void Function(String url) onPlay;
 
-  const _ResultItemCard({required this.item, required this.seniorMode});
+  const _ResultItemCard({
+    required this.item,
+    required this.seniorMode,
+    required this.onPlay,
+  });
 
   double _size(double base) => AppTypography.size(base, seniorMode: seniorMode);
 
   @override
   Widget build(BuildContext context) {
     final prompt = item.prompt ?? item.detail?.truku ?? '';
+    final audioUrl = item.audioUrl;
     final tone = item.isCorrect ? AppColors.moss : AppColors.danger;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -221,15 +261,27 @@ class _ResultItemCard extends StatelessWidget {
               ),
             ],
           ),
-          if (prompt.isNotEmpty) ...[
+          if (prompt.isNotEmpty || audioUrl != null) ...[
             const SizedBox(height: 10),
-            Text(
-              prompt,
-              style: AppTypography.serif(
-                fontSize: _size(AppTypography.subtitle),
-                fontWeight: FontWeight.w600,
-                color: AppColors.ink,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: prompt.isEmpty
+                      ? const SizedBox.shrink()
+                      : Text(
+                          prompt,
+                          style: AppTypography.serif(
+                            fontSize: _size(AppTypography.subtitle),
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                ),
+                if (audioUrl != null) ...[
+                  const SizedBox(width: 12),
+                  _audioButton(context, audioUrl),
+                ],
+              ],
             ),
           ],
           const SizedBox(height: 12),
@@ -243,6 +295,26 @@ class _ResultItemCard extends StatelessWidget {
             _answerRow('正確答案', item.correctAnswer.text, AppColors.moss),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _audioButton(BuildContext context, String url) {
+    final size = seniorMode ? 44.0 : 36.0;
+    return Semantics(
+      button: true,
+      label: '播放發音',
+      child: GestureDetector(
+        onTap: () => onPlay(url),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.gold,
+          ),
+          child: Icon(Icons.volume_up, size: size / 2, color: AppColors.ink),
+        ),
       ),
     );
   }

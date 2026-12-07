@@ -764,12 +764,14 @@ void main() {
     expect(find.byType(AppDialog), findsNothing);
   });
 
-  group('分級測驗題卡說明不變', () {
-    final placement = {
+  group('分級測驗題卡說明', () {
+    Map<String, dynamic> placement({String? answerLang}) => {
       'session_id': 'p1',
       'resumed': false,
       'total_questions': 1,
-      'questions': [_question(1)],
+      'questions': [
+        {..._question(1), 'answer_lang': ?answerLang},
+      ],
     };
 
     for (final c in [
@@ -777,23 +779,33 @@ void main() {
         name: '單字分級',
         screen: const QuizPlacementScreen() as Widget,
         path: '/api/quiz/placement/start',
+        answerLang: null,
         standard: '選出正確答案',
         kids: '選一選',
       ),
       (
-        name: '聽力分級',
+        name: '聽力分級選中文',
         screen: const ListeningPlacementScreen() as Widget,
         path: '/api/listening/placement/start',
-        standard: '聆聽 · 選出正確答案',
-        kids: '聽一聽，選一選',
+        answerLang: 'zh',
+        standard: '聆聽 · 選出中文意思',
+        kids: '聽一聽，選出意思',
+      ),
+      (
+        name: '聽力分級選族語',
+        screen: const ListeningPlacementScreen() as Widget,
+        path: '/api/listening/placement/start',
+        answerLang: 'truku',
+        standard: '聆聽 · 選出聽到的族語',
+        kids: '聽一聽，找出你聽到的',
       ),
     ]) {
       for (final mode in [DisplayMode.standard, DisplayMode.kids]) {
-        testWidgets('given ${mode.name} 模式 ${c.name} when 作答 then 說明維持原文', (
+        testWidgets('given ${mode.name} 模式 ${c.name} when 作答 then 顯示對應說明', (
           tester,
         ) async {
           usePhoneSurface(tester, size: const Size(414, 1200));
-          installRecordingApi({c.path: placement});
+          installRecordingApi({c.path: placement(answerLang: c.answerLang)});
           await pumpWithDisplayMode(tester, c.screen, mode);
           await settle(tester);
 

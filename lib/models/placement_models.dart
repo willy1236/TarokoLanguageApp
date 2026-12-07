@@ -1,14 +1,9 @@
 // 對應 /api/quiz/placement/{start,answer,submit}、/api/listening/placement/{start,answer,submit}
-// 規格參考：Truku_backend docs/superpowers/specs/2026-08-17-quiz-listening-placement-design.md
+// 規格參考：Truku_backend 說明文件/API/單字學習.md、聽力測驗.md
 //
 // start/answer 回應形狀與現有 quiz_models.dart/listening_models.dart 完全相同，
-// 直接重用 QuizQuestion/ListeningQuestion.fromJson。submit 回應多了 result_level
-// （分級測驗建議的起始等級），且詳解結構跟一般 quiz/listening 的 submit 不同，
-// 故另建 PlacementResult/PlacementResultItem，而非沿用 QuizResult（其 results
-// 只是未解析的 List<dynamic>）。
-//
-// 單字（word_detail）與聽力（mode + detail）的逐題詳解欄位不完全相同，
-// 用 PlacementResultItem 的 nullable 欄位分別承接。
+// 直接重用 QuizQuestion/ListeningQuestion.fromJson。submit 回應的 result_level
+// 是建議起始等級，閱讀與聽力的逐題詳解都使用 QuizItemDetail。
 
 import 'history_models.dart';
 import 'quiz_models.dart';
@@ -41,8 +36,7 @@ class QuizPlacementSession {
   }
 }
 
-// 聽力分級：題目沒有 direction/prompt 文字（只有音檔），mode 每題隨機、不對外暴露，
-// 形狀與一般 listening 的 question 相同，重用 ListeningQuestion。
+// 聽力分級的題目以音檔出題，選項語言由每題的 answer_lang 決定。
 class ListeningPlacementSession {
   final String sessionId;
   final bool resumed;
@@ -69,55 +63,20 @@ class ListeningPlacementSession {
   }
 }
 
-class PlacementWordDetail {
-  final int wordId;
-  final String truku;
-  final String zh;
-  final String? en;
-  final String? category;
-  final String level;
-  final String? audioUrl;
-  final String? explanation;
-
-  const PlacementWordDetail({
-    required this.wordId,
-    required this.truku,
-    required this.zh,
-    required this.en,
-    required this.category,
-    required this.level,
-    required this.audioUrl,
-    required this.explanation,
-  });
-
-  factory PlacementWordDetail.fromJson(Map<String, dynamic> json) {
-    return PlacementWordDetail(
-      wordId: json['word_id'] as int,
-      truku: json['truku'] as String? ?? '',
-      zh: json['zh'] as String? ?? '',
-      en: json['en'] as String?,
-      category: json['category'] as String?,
-      level: json['level'] as String? ?? '',
-      audioUrl: json['audio_url'] as String?,
-      explanation: json['explanation'] as String?,
-    );
-  }
-}
-
 class PlacementResultItem {
   final String questionId;
   final int order;
   final bool isCorrect;
   final ListeningAnswerRef? yourAnswer;
   final ListeningAnswerRef correctAnswer;
-  // 單字分級才有：
+  // 聽力分級以音檔出題，沒有這兩個欄位。
   final String? direction;
   final String? prompt;
-  final PlacementWordDetail? wordDetail;
-  // 聽力分級才有：
-  final String? mode;
-  final String? promptAudioUrl;
   final QuizItemDetail? detail;
+
+  /// 這題的音檔，交卷後每題都有（包含作答時沒給音檔的中文題）。
+  /// 閱讀分級回在 `audio_url`、聽力分級回在 `prompt_audio_url`。
+  final String? audioUrl;
 
   const PlacementResultItem({
     required this.questionId,
@@ -127,10 +86,8 @@ class PlacementResultItem {
     required this.correctAnswer,
     this.direction,
     this.prompt,
-    this.wordDetail,
-    this.mode,
-    this.promptAudioUrl,
     this.detail,
+    this.audioUrl,
   });
 
   factory PlacementResultItem.fromJson(Map<String, dynamic> json) {
@@ -149,13 +106,8 @@ class PlacementResultItem {
       correctAnswer: parseAnswerRef(json['correct_answer'])!,
       direction: json['direction'] as String?,
       prompt: json['prompt'] as String?,
-      wordDetail: json['word_detail'] == null
-          ? null
-          : PlacementWordDetail.fromJson(
-              json['word_detail'] as Map<String, dynamic>,
-            ),
-      mode: json['mode'] as String?,
-      promptAudioUrl: json['prompt_audio_url'] as String?,
+      audioUrl:
+          json['audio_url'] as String? ?? json['prompt_audio_url'] as String?,
       detail: json['detail'] == null
           ? null
           : QuizItemDetail.fromJson(json['detail'] as Map<String, dynamic>),

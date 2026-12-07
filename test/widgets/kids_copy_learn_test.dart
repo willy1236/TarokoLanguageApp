@@ -113,20 +113,37 @@ Map<String, dynamic> _listeningPlacementSession() => {
   ],
 };
 
-Map<String, dynamic> _placementSubmit({String level = '中級'}) => {
+Map<String, dynamic> _placementSubmit({bool listening = false}) => {
   'session_id': 's1',
-  'score': 1,
+  'score': 0,
   'total': 1,
-  'result_level': level,
+  'result_level': '中級',
   'completed_at': '2026-09-17T00:00:00Z',
   'results': [
     {
-      'question_id': 'q1',
+      'question_id': listening ? 'lq1' : 'q1',
       'order': 1,
+      'item_type': 'word',
       'is_correct': false,
-      'prompt': '孩童',
-      'your_answer': {'option_id': 2, 'text': 'laqi'},
-      'correct_answer': {'option_id': 1, 'text': 'baga'},
+      if (listening) ...{
+        'answer_lang': 'zh',
+        'prompt_audio_url': 'https://example.com/b.wav',
+      } else ...{
+        'direction': 'zh_to_truku',
+        'prompt': '孩童',
+        'audio_url': 'https://example.com/b.wav',
+      },
+      'your_answer': {'option_id': 2, 'text': listening ? '小孩' : 'laqi'},
+      'correct_answer': {'option_id': 1, 'text': listening ? '孩童' : 'baga'},
+      'detail': {
+        'type': 'word',
+        'id': 1,
+        'truku': 'baga',
+        'zh': '孩童',
+        'level': '中級',
+        'audio_url': 'https://example.com/b.wav',
+        'image_url': null,
+      },
     },
   ],
 };
@@ -1207,7 +1224,7 @@ void main() {
       _installApi({
         '/api/listening/placement/start': _listeningPlacementSession(),
         '/api/listening/placement/answer': <String, dynamic>{},
-        '/api/listening/placement/submit': _placementSubmit(),
+        '/api/listening/placement/submit': _placementSubmit(listening: true),
       });
       await pumpWithDisplayMode(tester, const ListeningPlacementScreen(), mode);
       await _settle(tester);
@@ -1216,7 +1233,7 @@ void main() {
     testWidgets('given 兒童模式 when 作答並交卷 then 結果頁標題是「聽力關卡挑戰」', (tester) async {
       await pumpListeningPlacement(tester, DisplayMode.kids);
       expect(find.text('從簡單到難都有，看看你該從哪一關開始'), findsOneWidget);
-      expect(find.text('聽一聽，選一選'), findsOneWidget);
+      expect(find.text('聽一聽，選出意思'), findsOneWidget);
 
       await _tapText(tester, '教書');
       await _settle(tester, times: 3);
@@ -1231,7 +1248,7 @@ void main() {
     testWidgets('given 一般模式 when 作答並交卷 then 維持原文', (tester) async {
       await pumpListeningPlacement(tester, DisplayMode.standard);
       expect(find.text('橫跨四個等級，找出最適合你的起點'), findsOneWidget);
-      expect(find.text('聆聽 · 選出正確答案'), findsOneWidget);
+      expect(find.text('聆聽 · 選出中文意思'), findsOneWidget);
 
       await _tapText(tester, '教書');
       await _settle(tester, times: 3);
