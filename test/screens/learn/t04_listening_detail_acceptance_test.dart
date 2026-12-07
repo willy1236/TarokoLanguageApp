@@ -248,12 +248,13 @@ void main() {
         {
           'question_id': 'q1',
           'order': 1,
-          'mode': 'word_to_zh',
+          'item_type': 'word',
+          'answer_lang': 'zh',
           'prompt_audio_url': 'https://example.com/b.mp3',
           'is_correct': false,
           'your_answer': {'option_id': 2, 'text': '貓'},
           'correct_answer': {'option_id': 1, 'text': '小狗'},
-          'detail': detail,
+          'detail': {...detail, 'image_url': null},
         },
       ],
     };

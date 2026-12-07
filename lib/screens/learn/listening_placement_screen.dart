@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../models/listening_models.dart';
 import '../../models/placement_models.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/placement_service.dart';
@@ -24,9 +25,13 @@ class ListeningPlacementScreen extends StatefulWidget {
 
 class _ListeningPlacementScreenState extends State<ListeningPlacementScreen> {
   final _audio = QuizAudio();
+
+  /// questionId → 選項語言，題卡說明用。
+  Map<String, ListeningAnswerLang> _answerLangs = const {};
   late final QuizFlowController<PlacementResult> _flow = QuizFlowController(
     start: () async {
       final s = await PlacementService.startListeningPlacement();
+      _answerLangs = {for (final q in s.questions) q.questionId: q.answerLang};
       return QuizFlowSession(
         sessionId: s.sessionId,
         scope: null,
@@ -99,8 +104,10 @@ class _ListeningPlacementScreenState extends State<ListeningPlacementScreen> {
         kids: '從簡單到難都有，看看你該從哪一關開始',
       ),
       unitTitleSize: 16,
-      cardCaption: (context, _) =>
-          context.modeText('聆聽 · 選出正確答案', kids: '聽一聽，選一選'),
+      cardCaption: (context, question) =>
+          _answerLangs[question.id] == ListeningAnswerLang.truku
+          ? context.modeText('聆聽 · 選出聽到的族語', kids: '聽一聽，找出你聽到的')
+          : context.modeText('聆聽 · 選出中文意思', kids: '聽一聽，選出意思'),
       onRetry: _flow.load,
       onConfirm: _confirm,
       errorMessageOf: placementErrorMessage,
