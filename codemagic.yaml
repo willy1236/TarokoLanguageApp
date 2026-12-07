@@ -13,14 +13,22 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      vars:
-        # 與 Play 共用同一份版本說明，升版只改一處。要寫絕對路徑：publishing 執行
-        # app-store-connect publish 時的工作目錄不是 repo 根目錄，相對路徑會找不到檔案。
-        APP_STORE_CONNECT_WHATS_NEW: "@file:/Users/builder/clone/distribution/whatsnew/whatsnew-zh-TW"
       ios_signing:
         distribution_type: app_store
         bundle_identifier: tw.yujiantailuge.app
     scripts:
+      - name: 產生版本說明
+        # 送審的「此版本的新功能」與 TestFlight 的「測試內容」只從 repo 根目錄的
+        # release_notes.json 讀（post-processing 上傳），不吃 APP_STORE_CONNECT_WHATS_NEW。
+        # 由 Play 共用的 whatsnew 檔轉出，升版只改一處。
+        script: |
+          python3 - <<'PY'
+          import json
+          with open("distribution/whatsnew/whatsnew-zh-TW", encoding="utf-8") as f:
+              text = f.read().strip()
+          with open("release_notes.json", "w", encoding="utf-8") as f:
+              json.dump([{"language": "zh-Hant", "text": text}], f, ensure_ascii=False)
+          PY
       - name: 安裝套件
         script: flutter pub get
       - name: 套用簽章設定
