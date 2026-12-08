@@ -20,6 +20,9 @@ version: 1.1.2+25
 
 environment:
   sdk: ^3.13.0
+  # CI 與本機共用的 Flutter 版本，GitHub Actions 由 flutter-version-file 讀取；
+  # 升版時一併更新 codemagic.yaml 的 flutter。
+  flutter: 3.47.7
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions

@@ -94,7 +94,7 @@ docs/                       # 開發文件；tickets/ 是任務卡
 
 ### 需求
 
-- Flutter 3.47 以上（stable channel）
+- Flutter 3.47.7（版本寫在 `pubspec.yaml` 的 `environment.flutter`，CI 照此安裝）
 - Android Studio 或 Xcode（視目標平台）
 - 能連到後端 API 的網路
 

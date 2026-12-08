@@ -30,13 +30,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 與 Codemagic 發布用的 Xcode 一致（xcode: latest）；Codemagic 升版時這裡跟著改。
+      # 與 codemagic.yaml 的 xcode 同步。
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          flutter-version: 3.47.7
+          flutter-version-file: pubspec.yaml
           cache: true
 
       - run: flutter pub get
@@ -58,8 +57,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          flutter-version: 3.47.7
+          flutter-version-file: pubspec.yaml
           cache: true
 
       - run: flutter pub get
