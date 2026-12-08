@@ -1,0 +1,81 @@
+name: 啟動冒煙測試
+
+# 在最新系統的模擬器裝上 App、確認開得起來，擋新 SDK、原生設定、R8 造成的啟動即閃退；
+# 功能是否正常仍要實機驗證。
+# iOS 只能測模擬器 debug 版（Flutter 不支援模擬器跑 release）；Android 測的是 release APK。
+# 放 GitHub Actions：public repo 免費，不必排 Codemagic 的 Mac 機器。
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ios/**
+      - android/**
+      - lib/**
+      - pubspec.yaml
+      - pubspec.lock
+      - .github/workflows/launch-smoke.yml
+      - .github/scripts/*-launch-smoke.sh
+  workflow_dispatch:
+
+concurrency:
+  group: launch-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # 與 Codemagic 發布用的 Xcode 一致（xcode: latest）；Codemagic 升版時這裡跟著改。
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug
+      - run: bash .github/scripts/ios-launch-smoke.sh build/ios/iphonesimulator/Runner.app
+
+  android:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # android/app/build.gradle.kts 的 source/targetCompatibility 與 jvmTarget 都是 17
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - run: flutter pub get
+      # 沒有 key.properties 時 release 退回 debug 金鑰簽章，其餘與上架版相同（含 R8）
+      - run: flutter build apk --release --target-platform android-x64
+
+      - name: 開啟 KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/scripts/android-launch-smoke.sh build/app/outputs/flutter-apk/app-release.apk
