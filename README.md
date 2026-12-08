@@ -129,20 +129,42 @@ flutter test integration_test/api_inspector_test.dart -d <device_id>
 
 ## 建置與發布
 
-| 目標    | 方式                                                                                                       |
-| ------- | ---------------------------------------------------------------------------------------------------------- |
-| Android | `pubspec.yaml` 版號變動合進 `master` 後，由 GitHub Actions 的 `play` job 經核准後編 release AAB 並上傳 Google Play 封閉測試（見 [trigger-codemagic.yml](.github/workflows/trigger-codemagic.yml)）。本機備援：`flutter build appbundle --release`，需要 `android/key.properties`（未進版控）指向正式金鑰，沒有時退回 debug 簽章 |
-| iOS     | Codemagic 的 `ios-testflight` workflow 建置、上傳 TestFlight 並以 `distribution/whatsnew/whatsnew-zh-TW` 為版本說明送 App Store 審核（審核通過後在 App Store Connect 手動發布），`pubspec.yaml` 版號變動合進 `master` 後由 GitHub Actions 經核准後觸發；`ios-check` 只做未簽章建置檢查，見 [codemagic.yaml](codemagic.yaml) |
+iOS、Android、Remote Config 的發布都在 [release.yml](.github/workflows/release.yml)，`pubspec.yaml` 或 `remoteconfig.template.json` 合進 `master` 時觸發：
+
+```mermaid
+flowchart LR
+  diff[比對版號與 Remote Config] -->|版號有變| approve1{核准<br/>codemagic}
+  approve1 --> ios[iOS：簽章、編 IPA<br/>上傳 TestFlight 並送審]
+  approve1 --> android[Android：編 AAB<br/>模擬器冒煙測試<br/>上傳 Play 封閉測試]
+  ios --> approve2{核准<br/>remote-config}
+  android --> approve2
+  diff -->|Remote Config 有差異<br/>沒升版直接往下| approve2
+  approve2 --> rc[部署 Remote Config]
+```
+
+| 目標    | 方式 |
+| ------- | ---- |
+| Android | `release.yml` 的 `android` job。本機備援：`flutter build appbundle --release`，需要 `android/key.properties`（未進版控）指向正式金鑰，沒有時退回 debug 簽章 |
+| iOS     | `release.yml` 的 `ios` job，在 GitHub Actions 的 macOS runner 用 codemagic-cli-tools 簽章並上傳，審核通過後自動上架。備用：手動觸發 `release.yml` 選 `ios_builder: codemagic`，改由 Codemagic 的 `ios-testflight` 建置；`ios-check` 只做未簽章建置檢查，見 [codemagic.yaml](codemagic.yaml) |
 | Web     | GitHub Actions：PR 跑 analyze、test、build，合進 `master` 後部署到 Firebase Hosting；只在 App 相關路徑有變動時觸發 |
+
+手動觸發 `release.yml`（只能從 `master`）可選 `release: false` 只處理 Remote Config、`dry_run: true` 只簽章打包與冒煙測試不上傳。非 `master` 分支一律是 dry run。
 
 升版時三件事一起做：
 
-1. 改 `pubspec.yaml` 的 `version`（名稱+build 號，Android 與 iOS 共用 build 號）。合進 `master` 後 GitHub Actions 會比對版號，經核准才觸發 Codemagic 建置 iOS、上傳 TestFlight 並送 App Store 審核。
-2. 改 `remoteconfig.template.json` 的 `latest_version_*`，要強制更新時一併調 `min_version_*`。合進 `master` 後 GitHub Actions 會比對線上設定，經核准才發布；同一次有升版時，等 iOS 與 Android 發布成功後才跳出核准。兩邊商店都可下載新版後再核准。
-3. 改 `distribution/whatsnew/whatsnew-zh-TW`（Play 與 App Store 共用的版本說明，純文字，上限 500 字）。合進 `master` 經核准後，GitHub Actions 會編 release AAB 並連同版本說明上傳封閉測試；本機手動編譯只在 CI 無法使用時當備援。
+1. 改 `pubspec.yaml` 的 `version`（名稱+build 號，Android 與 iOS 共用 build 號）。
+2. 改 `remoteconfig.template.json` 的 `latest_version_*`，要強制更新時一併調 `min_version_*`。兩邊商店都可下載新版後再核准部署。
+3. 改 `distribution/whatsnew/whatsnew-zh-TW`（Play、TestFlight、App Store 共用的版本說明，純文字，上限 500 字）。
 
 Android 自動發布的一次性設定：
 
 1. Google Cloud 建立服務帳戶並下載 JSON 金鑰（需啟用 Google Play Android Developer API）。
 2. Play Console「使用者和權限」邀請該服務帳戶，授予發布到測試軌道的權限。
 3. repo Settings 設定 secrets：`ANDROID_KEYSTORE_BASE64`（keystore 檔的 base64）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`、`PLAY_SERVICE_ACCOUNT_JSON`（JSON 全文）；variable：`PLAY_TRACK`（封閉測試軌道名稱）。
+
+iOS 自動發布的一次性設定：
+
+1. App Store Connect「使用者與存取權限 → 整合 → App Store Connect API」建立 Team key，角色 App Manager（送審需要），下載 `.p8`。
+2. 取出 Apple Distribution 憑證的私鑰：`openssl pkcs12 -in ios.p12 -nocerts -nodes | openssl rsa -traditional`（與 Codemagic 共用同一張憑證）。沒有現成憑證時改用 `ssh-keygen -t rsa -b 2048 -m PEM -f ios_distribution_private_key -q -N ""` 產生新私鑰，執行時會自動在 Apple Developer 建立對應的憑證；App Store 描述檔缺少時同樣自動建立。
+3. repo Settings → Environments → `codemagic` 設定 secrets：`APP_STORE_CONNECT_ISSUER_ID`、`APP_STORE_CONNECT_KEY_IDENTIFIER`、`APP_STORE_CONNECT_PRIVATE_KEY`（`.p8` 全文）、`CERTIFICATE_PRIVATE_KEY`（上一步私鑰檔全文）。
+4. Codemagic 備用另需在 `codemagic` environment 設定 secret `CODEMAGIC_API_TOKEN`（Codemagic → Settings → API token）與 variable `CODEMAGIC_APP_ID`（Codemagic App 網址中的 ID）。

@@ -1,0 +1,424 @@
+name: 發布 iOS／Android／Remote Config
+
+# pubspec.yaml 或 remoteconfig.template.json 合進 master 後：
+#   1. diff：比對版號有沒有變、Remote Config 範本與線上有沒有差。
+#   2. 版號有變 → 核准（environment: codemagic）→ ios、android 兩個 job 一起放行。
+#      ios：GitHub 上簽章、編 IPA、上傳 TestFlight 並送 App Store 審核（審核通過後自動上架）。
+#      android：編 AAB，轉成通用 APK 在模擬器跑啟動冒煙測試，通過才上傳 Play 封閉測試。
+#   3. Remote Config 有差異 → 等 ios、android 成功（沒升版時直接往下）→ 核准（environment: remote-config）→ 部署。
+#      版本參數要等商店新版可下載後才能生效（min_version 會強制更新），所以部署前一律人工核准。
+# 版本說明讀 distribution/whatsnew/whatsnew-zh-TW（Play 與 App Store 共用），升版時一併更新。
+# 同一 build 號重跑會被商店拒收，所以沒升版不建置。
+#
+# 手動觸發（只能從 master）：
+#   release=false 只比對並部署 Remote Config。
+#   ios_builder=codemagic 改由 Codemagic 的 ios-testflight 建置 iOS（GitHub 上的 iOS 建置壞掉時的備用）。
+#   dry_run=true 只簽章打包、跑冒煙測試，不上傳商店、不部署 Remote Config。
+# 非 master 分支一律視為 dry run，驗證 workflow 時可在暫時分支加 push 觸發。
+on:
+  push:
+    branches: [master]
+    paths:
+      - pubspec.yaml
+      - remoteconfig.template.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 建置並發布 iOS／Android
+        type: boolean
+        default: true
+      ios_builder:
+        description: iOS 建置位置
+        type: choice
+        options: [github, codemagic]
+        default: github
+      dry_run:
+        description: 只簽章打包與冒煙測試，不上傳、不部署
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  BUNDLE_ID: tw.yujiantailuge.app
+  FIREBASE_PROJECT_ID: extreme-quasar-494406-v7
+  FIREBASE_TOOLS: firebase-tools@15
+
+jobs:
+  diff:
+    name: 比對版號與 Remote Config
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+      dry_run: ${{ steps.version.outputs.dry_run }}
+      ios_builder: ${{ steps.version.outputs.ios_builder }}
+      remote_config: ${{ steps.remote-config.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 比對版號
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+          INPUT_RELEASE: ${{ inputs.release }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          IOS_BUILDER: ${{ inputs.ios_builder || 'github' }}
+        run: |
+          current=$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')
+          echo "version=$current" >> "$GITHUB_OUTPUT"
+          echo "ios_builder=$IOS_BUILDER" >> "$GITHUB_OUTPUT"
+
+          dry_run=false
+          if [ "$GITHUB_REF" != refs/heads/master ] || [ "$INPUT_DRY_RUN" = true ]; then
+            dry_run=true
+          fi
+          echo "dry_run=$dry_run" >> "$GITHUB_OUTPUT"
+
+          if [ "$dry_run" = true ] && [ "$IOS_BUILDER" = codemagic ]; then
+            echo "::error::Codemagic 的 ios-testflight 沒有 dry run，觸發就會上傳 TestFlight"
+            exit 1
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            release=$INPUT_RELEASE
+          elif [ "$GITHUB_REF" != refs/heads/master ]; then
+            release=true
+          else
+            previous=""
+            if [ -n "$BEFORE" ] && git fetch --depth=1 origin "$BEFORE" 2>/dev/null; then
+              previous=$(git show "$BEFORE:pubspec.yaml" | grep -m1 '^version:' | awk '{print $2}')
+            fi
+            if [ "$previous" = "$current" ]; then release=false; else release=true; fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+          {
+            if [ "$release" = true ]; then
+              echo "## 發布 $current（iOS：$IOS_BUILDER）"
+            else
+              echo "## 版號未變（$current），不建置"
+            fi
+            [ "$dry_run" = true ] && echo "Dry run：不上傳商店、不部署 Remote Config"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 寫入 service account
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EXTREME_QUASAR_494406_V7 }}
+        run: |
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+
+      - name: 比對線上 Remote Config
+        id: remote-config
+        run: |
+          npx -y "$FIREBASE_TOOLS" remoteconfig:get -o live.json --project "$FIREBASE_PROJECT_ID"
+
+          # 只比對參數內容，忽略 etag、版本資訊等線上才有的欄位
+          normalize='.parameters // {} | map_values({defaultValue, conditionalValues, description, valueType})'
+          jq -S "$normalize" live.json > live.norm.json
+          jq -S "$normalize" remoteconfig.template.json > repo.norm.json
+
+          if diff -q live.norm.json repo.norm.json > /dev/null; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "## Remote Config 與線上一致，不需部署" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Remote Config 差異（線上 → repo）"
+            echo
+            echo "| 參數 | 線上 | repo |"
+            echo "|---|---|---|"
+            jq -r --slurpfile live live.norm.json --slurpfile repo repo.norm.json -n '
+              ($live[0] | keys) + ($repo[0] | keys) | unique[] as $k
+              | select($live[0][$k] != $repo[0][$k])
+              | "| `\($k)` | \($live[0][$k].defaultValue.value // "（無）") | \($repo[0][$k].defaultValue.value // "（刪除）") |"'
+            # 值相同但描述等欄位不同時表格可能為空，附上完整 diff
+            echo -e '\n```diff'
+            diff -u live.norm.json repo.norm.json || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ios:
+    name: iOS 上傳 TestFlight 並送審
+    needs: diff
+    if: needs.diff.outputs.release == 'true' && needs.diff.outputs.ios_builder == 'github'
+    runs-on: xcode-27
+    # 需在 repo Settings → Environments 設定 required reviewers，才會停下來等核准
+    environment: codemagic
+    timeout-minutes: 90
+    env:
+      DRY_RUN: ${{ needs.diff.outputs.dry_run }}
+    steps:
+      - name: 檢查 secrets
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+        run: |
+          missing=""
+          for name in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::缺少 secret：$missing"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      # 與 codemagic.yaml 的 xcode、launch-smoke.yml 的 xcode-select 同步
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: 安裝 codemagic-cli-tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cm"
+          "$RUNNER_TEMP/cm/bin/pip" install -q codemagic-cli-tools==0.73.2
+          echo "$RUNNER_TEMP/cm/bin" >> "$GITHUB_PATH"
+
+      - name: 套用簽章設定
+        # 用 CERTIFICATE_PRIVATE_KEY 找對應的 Apple Distribution 憑證，沒有就建立一張；
+        # App Store 描述檔同樣沒有就建立。
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+        run: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE --strict-match-identifier --create
+          keychain add-certificates
+          xcode-project use-profiles
+
+      - run: flutter pub get
+
+      - name: 建置 IPA
+        # build number 取自 pubspec.yaml 的 version（+N），與 Android 同號
+        run: flutter build ipa --release --export-options-plist="$HOME/export_options.plist"
+
+      - name: 上傳 dSYM 到 Crashlytics
+        # 讓 Crashlytics 能把 iOS native stack 還原成函式名稱；upload-symbols 由 SPM 抓下的
+        # firebase-ios-sdk 提供。上傳失敗只影響報告可讀性，不擋發布。
+        if: env.DRY_RUN != 'true'
+        continue-on-error: true
+        run: |
+          UPLOAD=$(find ~/Library/Developer/Xcode/DerivedData -path "*/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols" -type f | head -1)
+          test -n "$UPLOAD"
+          "$UPLOAD" -gsp ios/Runner/GoogleService-Info.plist -p ios build/ios/archive/Runner.xcarchive/dSYMs
+
+      - name: 上傳 TestFlight 並送審
+        # --whats-new 同時寫入 TestFlight 的測試內容與 App Store 的「此版本的新功能」。
+        # --release-type AFTER_APPROVAL：審核通過後自動上架；不給時工具不設定，沿用 App Store Connect 的值。
+        if: env.DRY_RUN != 'true'
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          app-store-connect publish \
+            --path 'build/ios/ipa/*.ipa' \
+            --testflight \
+            --app-store --release-type AFTER_APPROVAL \
+            --locale zh-Hant --whats-new @file:distribution/whatsnew/whatsnew-zh-TW \
+            --max-build-processing-wait 60
+
+      - name: 摘要
+        run: |
+          ls -l build/ios/ipa/
+          if [ "$DRY_RUN" = true ]; then
+            echo "## iOS：dry run，已簽章打包，未上傳" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## iOS：已上傳 TestFlight 並送 App Store 審核" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 還原 keychain
+        if: always()
+        run: command -v keychain >/dev/null && keychain use-login || true
+
+  ios-codemagic:
+    name: iOS 由 Codemagic 上傳 TestFlight 並送審
+    needs: diff
+    if: needs.diff.outputs.release == 'true' && needs.diff.outputs.ios_builder == 'codemagic'
+    runs-on: ubuntu-latest
+    environment: codemagic
+    # codemagic.yaml 的 max_build_duration 為 60 分鐘，再加排隊時間
+    timeout-minutes: 90
+    env:
+      TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+      APP_ID: ${{ vars.CODEMAGIC_APP_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 觸發 Codemagic ios-testflight
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$APP_ID" ]; then
+            echo "::error::缺少 CODEMAGIC_API_TOKEN secret 或 CODEMAGIC_APP_ID variable"
+            exit 1
+          fi
+
+          response=$(curl -sS --fail-with-body -X POST "https://codemagic.io/api/v3/apps/$APP_ID/builds" \
+            -H "Content-Type: application/json" \
+            -H "x-auth-token: $TOKEN" \
+            -d "$(jq -n --arg branch "$GITHUB_REF_NAME" '{workflow_id: "ios-testflight", branch: $branch}')")
+
+          build_id=$(echo "$response" | jq -er '.data.id')
+          echo "BUILD_ID=$build_id" >> "$GITHUB_ENV"
+          {
+            echo "## 已觸發 Codemagic ios-testflight（${{ needs.diff.outputs.version }}）"
+            echo
+            echo "https://codemagic.io/app/$APP_ID/build/$build_id"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 等待 Codemagic 建置結束
+        run: bash .github/scripts/wait-codemagic-build.sh "$BUILD_ID"
+
+  android:
+    name: Android 冒煙測試並上傳 Play 封閉測試
+    needs: diff
+    if: needs.diff.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    environment: codemagic
+    timeout-minutes: 60
+    env:
+      DRY_RUN: ${{ needs.diff.outputs.dry_run }}
+      PLAY_TRACK: ${{ vars.PLAY_TRACK }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: 檢查 secrets 與 variables
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=""
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD SERVICE_ACCOUNT_JSON PLAY_TRACK; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::缺少 secret／variable：$missing（名稱對照 README 的 Android 一次性設定）"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # android/app/build.gradle.kts 的 source/targetCompatibility 與 jvmTarget 都是 17
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - name: 還原簽章金鑰
+        run: |
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          echo "KEYSTORE=$keystore" >> "$GITHUB_ENV"
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - run: flutter pub get
+
+      - run: flutter build appbundle --release
+
+      - name: AAB 轉通用 APK
+        # 冒煙測試裝的就是要上傳的這份 AAB，含 R8 與 x86_64 原生庫
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks \
+            --bundle=build/app/outputs/bundle/release/app-release.aab \
+            --output="$RUNNER_TEMP/app.apks" --mode=universal \
+            --ks="$KEYSTORE" --ks-pass="pass:$KEYSTORE_PASSWORD" \
+            --ks-key-alias="$KEY_ALIAS" --key-pass="pass:$KEY_PASSWORD"
+          unzip -p "$RUNNER_TEMP/app.apks" universal.apk > "$RUNNER_TEMP/universal.apk"
+
+      - name: 開啟 KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 啟動冒煙測試
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/scripts/android-launch-smoke.sh "$RUNNER_TEMP/universal.apk"
+
+      - name: 上傳 Google Play
+        if: env.DRY_RUN != 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.BUNDLE_ID }}
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          track: ${{ vars.PLAY_TRACK }}
+          status: completed
+          whatsNewDirectory: distribution/whatsnew
+
+      - name: 摘要
+        run: |
+          if [ "$DRY_RUN" = true ]; then
+            echo "## Android：dry run，冒煙測試通過，未上傳" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Android：冒煙測試通過，已上傳 Play（$PLAY_TRACK）" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  remote-config:
+    name: 部署 Remote Config
+    needs: [diff, ios, ios-codemagic, android]
+    # 有升版時等商店發布 job 都成功；沒升版時它們是 skipped，直接往下
+    if: >-
+      !cancelled()
+      && needs.diff.outputs.remote_config == 'true'
+      && needs.diff.outputs.dry_run == 'false'
+      && contains(fromJSON('["success","skipped"]'), needs.ios.result)
+      && contains(fromJSON('["success","skipped"]'), needs.ios-codemagic.result)
+      && contains(fromJSON('["success","skipped"]'), needs.android.result)
+    runs-on: ubuntu-latest
+    # 需在 repo Settings → Environments 設定 required reviewers，才會停下來等核准
+    environment: remote-config
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 寫入 service account
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EXTREME_QUASAR_494406_V7 }}
+        run: |
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+
+      - name: 部署
+        run: npx -y "$FIREBASE_TOOLS" deploy --only remoteconfig --project "$FIREBASE_PROJECT_ID" --non-interactive
