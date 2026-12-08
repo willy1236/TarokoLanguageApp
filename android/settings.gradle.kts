@@ -24,7 +24,8 @@ plugins {
     // 影音模組 better_player_plus 的間接依賴也需要高於 Flutter 內建的 Kotlin 版本。
     id("org.jetbrains.kotlin.android") version "2.3.20" apply false
     // START: FlutterFire Configuration
-    id("com.google.gms.google-services") version("4.3.15") apply false
+    id("com.google.gms.google-services") version("4.4.2") apply false
+    id("com.google.firebase.crashlytics") version("3.0.6") apply false
     // END: FlutterFire Configuration
 }
 
