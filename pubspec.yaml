@@ -37,9 +37,9 @@ dependencies:
   google_fonts: ^9.0.0
 
   # Firebase + Google Sign-In（後端用 firebase-admin 驗 ID token 換系統 JWT）
-  firebase_core: ^5.1.0
-  firebase_auth: ^7.0.1
-  firebase_messaging: ^17.0.1 # FCM 推播（活動提醒）
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  firebase_messaging: ^17.1.0 # FCM 推播（活動提醒）
   firebase_crashlytics: ^6.1.0
   flutter_local_notifications: ^22.3.1 # 前景收到推播時顯示系統通知列；23.x 起要求 androidx.core 1.19（AGP 9.1 以上），升 AGP 前維持 22.x
   google_sign_in: ^7.2.0
@@ -86,7 +86,7 @@ dependencies:
   vibration: ^3.2.1 # 好友來電響鈴時依鈴聲節奏震動（HapticFeedback 只有短促觸覺回饋）
   app_badge_plus: ^1.3.5
   youtube_player_iframe: ^6.0.2
-  firebase_remote_config: ^7.0.1
+  firebase_remote_config: ^7.1.0
   package_info_plus: ^10.2.1
   add_2_calendar: ^3.1.1 # 活動「加入日曆」開系統日曆新增畫面（Web 改開 Google Calendar 網址）
   # 活動發布的地圖選點：地圖、地點搜尋（原生 Places SDK，Web 走 Maps JS）、
