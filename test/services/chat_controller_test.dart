@@ -61,6 +61,15 @@ void main() {
     });
   });
 
+  test('4008 連線數超過上限：不重連', () {
+    final controller = ChatController();
+    addTearDown(controller.dispose);
+
+    controller.debugSimulateClosed(4008, 'too many connections');
+
+    expect(controller.hasPendingReconnect, isFalse);
+  });
+
   group('ChatController.disconnect', () {
     test('重設重連次數、待重連計時器與 lastEvent', () {
       final controller = ChatController();

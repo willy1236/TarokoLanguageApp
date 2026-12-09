@@ -6,7 +6,9 @@
 // 指數退避重連；close code 4001 "token expired"（連線中 JWT 自然過期）先重換 JWT 再重連
 // （連上前只換一次，換完仍被踢就退回退避），
 // 其他 4001（unauthorized / token revoked）不重連、交給 REST 401 導回登入；
-// 4003（未同意條款）導去同意頁；1011（握手時後端出錯）等其餘斷線照退避重連。
+// 4003（未同意條款）導去同意頁；4008（同帳號連線超過上限，最舊的被踢）不重連、
+// 等使用者回到聊天相關畫面再 connect，否則會跟其他裝置互踢；
+// 1011（握手時後端出錯）等其餘斷線照退避重連。
 
 import 'dart:async';
 import 'dart:convert';
@@ -221,6 +223,7 @@ class ChatController extends ChangeNotifier {
       // JWT 失效：交給下一次 REST 呼叫的 401 統一走 ApiClient._forceLogout，這裡不重連。
       return;
     }
+    if (closeCode == 4008) return;
     if (closeCode == 4003) {
       // 與 REST 的 CONSENT_REQUIRED 同一個入口，兩邊同時發生也只疊一層。
       ApiClient.showConsent();
