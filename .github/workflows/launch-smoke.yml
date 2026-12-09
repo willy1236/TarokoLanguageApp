@@ -4,6 +4,7 @@ name: 啟動冒煙測試
 # 功能是否正常仍要實機驗證。
 # iOS 只能測模擬器 debug 版（Flutter 不支援模擬器跑 release）；Android 測的是 release APK。
 # 放 GitHub Actions：public repo 免費，不必排 Codemagic 的 Mac 機器。
+# 只在原生設定、套件或本 workflow 變動時跑，純 Dart 改動不跑。
 on:
   pull_request:
     branches: [master]
@@ -11,7 +12,6 @@ on:
     paths:
       - ios/**
       - android/**
-      - lib/**
       - pubspec.yaml
       - pubspec.lock
       - .github/workflows/launch-smoke.yml
@@ -30,16 +30,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 與 Codemagic 發布用的 Xcode 一致（xcode: latest）；Codemagic 升版時這裡跟著改。
+      # 與 codemagic.yaml 的 xcode 同步。
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+
+      # SwiftPM 套件（Firebase 等）的 checkout 與編譯產物都在 DerivedData，快取後只重編有變動的部分
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData
+            ~/Library/Caches/org.swift.swiftpm
+          key: ios-deriveddata-xcode27.2-${{ hashFiles('pubspec.lock', 'ios/Runner.xcodeproj/project.pbxproj', 'ios/Flutter/*.xcconfig') }}
+          restore-keys: ios-deriveddata-xcode27.2-
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          flutter-version: 3.47.7
+          flutter-version-file: pubspec.yaml
           cache: true
 
       - run: flutter pub get
+      # 模擬器不提前在背景開機：開機的資料遷移與編譯搶資源，實測編譯從約 6 分鐘拖到 27 分鐘以上
       - run: flutter build ios --simulator --debug
       - run: bash .github/scripts/ios-launch-smoke.sh build/ios/iphonesimulator/Runner.app
 
@@ -58,9 +67,13 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          flutter-version: 3.47.7
+          flutter-version-file: pubspec.yaml
           cache: true
+
+      # 預設只有 master 會寫入快取，但本 workflow 不在 master 上跑，所以每個分支都寫
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - run: flutter pub get
       # 沒有 key.properties 時 release 退回 debug 金鑰簽章，其餘與上架版相同（含 R8）

@@ -1,8 +1,9 @@
 # ios-check：未簽章的建置檢查，並產出可上傳 Appetize.io 的模擬器版本。
 # ios-testflight：簽章後上傳 TestFlight，並以 distribution/whatsnew/whatsnew-zh-TW 為
-#   「此版本的新功能」送 App Store 審核；審核通過後由人工按發布（release_type 預設 MANUAL），
-#   以便配合 Remote Config 調最低版本的時機。需先在 Codemagic 後台建立名為
+#   「此版本的新功能」送 App Store 審核，審核通過後自動上架（與 release.yml 一致）。需先在 Codemagic 後台建立名為
 #   codemagic_asc 的 App Store Connect API Key integration（送審需 App Manager 權限）。
+# flutter 與 pubspec.yaml 的 environment.flutter 同步；xcode 與 GitHub Actions 建置 iOS 用的
+#   Xcode（launch-smoke.yml、release.yml 的 xcode-select）同步。兩者寫死，避免 stable／latest 自動升版造成建置結果不同。
 workflows:
   ios-testflight:
     name: iOS TestFlight
@@ -11,8 +12,8 @@ workflows:
     integrations:
       app_store_connect: codemagic_asc
     environment:
-      flutter: stable
-      xcode: latest
+      flutter: 3.47.7
+      xcode: 27.2
       ios_signing:
         distribution_type: app_store
         bundle_identifier: tw.yujiantailuge.app
@@ -56,6 +57,7 @@ workflows:
         auth: integration
         submit_to_testflight: true
         submit_to_app_store: true
+        release_type: AFTER_APPROVAL
 
 
   ios-check:
@@ -63,8 +65,8 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      flutter: stable
-      xcode: latest
+      flutter: 3.47.7
+      xcode: 27.2
       cocoapods: default
     scripts:
       - name: 安裝套件
