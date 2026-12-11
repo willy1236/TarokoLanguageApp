@@ -42,13 +42,14 @@ workflows:
             --export-options-plist=/Users/builder/export_options.plist
       - name: 上傳 dSYM 到 Crashlytics
         # 讓 Crashlytics 能把 iOS native stack 還原成函式名稱。用 CI 步驟而非 Xcode
-        # build phase，免手改 pbxproj；upload-symbols 由 SPM 抓下的 firebase-ios-sdk 提供。
+        # build phase，免手改 pbxproj；upload-symbols 由 SPM 抓下的 firebase-ios-sdk 提供，
+        # flutter build 以 -clonedSourcePackagesDirPath 把套件放在 build/ios/SourcePackages。
         # 上傳失敗只影響報告可讀性，不擋發布。
         ignore_failure: true
         script: |
           set -e
-          UPLOAD=$(find ~/Library/Developer/Xcode/DerivedData -path "*/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols" -type f | head -1)
-          test -n "$UPLOAD"
+          UPLOAD=build/ios/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols
+          test -x "$UPLOAD"
           "$UPLOAD" -gsp ios/Runner/GoogleService-Info.plist -p ios build/ios/archive/Runner.xcarchive/dSYMs
     artifacts:
       - build/ios/ipa/*.ipa

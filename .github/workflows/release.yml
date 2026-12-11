@@ -215,12 +215,13 @@ jobs:
 
       - name: 上傳 dSYM 到 Crashlytics
         # 讓 Crashlytics 能把 iOS native stack 還原成函式名稱；upload-symbols 由 SPM 抓下的
-        # firebase-ios-sdk 提供。上傳失敗只影響報告可讀性，不擋發布。
+        # firebase-ios-sdk 提供，flutter build 以 -clonedSourcePackagesDirPath 把套件放在
+        # build/ios/SourcePackages，不在 DerivedData。上傳失敗只影響報告可讀性，不擋發布。
         if: env.DRY_RUN != 'true'
         continue-on-error: true
         run: |
-          UPLOAD=$(find ~/Library/Developer/Xcode/DerivedData -path "*/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols" -type f | head -1)
-          test -n "$UPLOAD"
+          UPLOAD=build/ios/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols
+          test -x "$UPLOAD"
           "$UPLOAD" -gsp ios/Runner/GoogleService-Info.plist -p ios build/ios/archive/Runner.xcarchive/dSYMs
 
       - name: 上傳 TestFlight 並送審
