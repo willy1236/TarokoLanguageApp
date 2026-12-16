@@ -107,7 +107,12 @@ class AppUpdateService {
   static bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
   /// 冷啟動呼叫一次。Web、Windows 不檢查；失敗一律吞掉。
-  static Future<void> checkOnLaunch() async {
+  static Future<void> checkOnLaunch() => launchCheck = _checkOnLaunch();
+
+  /// 啟動檢查完成的時機；要避開更新提示的畫面先等它。
+  static Future<void>? launchCheck;
+
+  static Future<void> _checkOnLaunch() async {
     if (!PlatformFeatures.isMobile) return;
     try {
       final update = await _check();

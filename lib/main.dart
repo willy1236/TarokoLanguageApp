@@ -441,6 +441,8 @@ class _MainContainerState extends State<MainContainer>
     if (user == null || _checkingSurveyInvite) return;
     _checkingSurveyInvite = true;
     try {
+      // 更新檢查還沒回來就跳邀請，強制更新提示會把它蓋掉。
+      await AppUpdateService.launchCheck;
       final invite = await SurveyService.claimInvite(
         user: user,
         kidsMode: displayModeController.isKids,
