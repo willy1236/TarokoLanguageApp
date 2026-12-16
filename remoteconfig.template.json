@@ -1,7 +1,7 @@
 {
   "parameters": {
     "survey_url": {
-      "defaultValue": { "value": "" },
+      "defaultValue": { "value": "https://script.google.com/macros/s/AKfycbxM9QzMjk-O6AYNzR_luDQfQSGLqTQnMHLHzXvLO8JB_1pssw2-gDGCGKBWXo6CBAhi0g/exec" },
       "description": "回饋問卷的 Apps Script Web App 網址；留空不顯示問卷入口與邀請（tool/survey-apps-script/README.md）",
       "valueType": "STRING"
     },
