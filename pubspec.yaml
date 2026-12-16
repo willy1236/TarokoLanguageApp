@@ -37,6 +37,7 @@ dependencies:
     sdk: flutter
 
   cupertino_icons: ^2.0.0
+  crypto: ^3.0.6 # 回饋問卷的不可逆填答者雜湊
   google_fonts: ^9.0.0
 
   # Firebase + Google Sign-In（後端用 firebase-admin 驗 ID token 換系統 JWT）

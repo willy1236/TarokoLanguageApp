@@ -16,6 +16,7 @@ import '../../models/user_model.dart';
 import '../../services/notification_summary_service.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/shop_service.dart';
+import '../../services/survey_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/utils/export_my_data.dart';
 import '../account/account_delete_screen.dart';
@@ -37,6 +38,7 @@ import '../history/history_screen.dart';
 import '../inbox/inbox_screen.dart';
 import '../shop/shop_screen.dart';
 import '../millet/millet_ledger_screen.dart';
+import '../survey/survey_screen.dart';
 import 'my_bookmarks_screen.dart';
 import 'my_likes_screen.dart';
 import '../terms/terms_consent_screen.dart';
@@ -59,6 +61,8 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  /// 有收件網址才顯示問卷入口。
+  bool _surveyAvailable = false;
   UserModel? _user;
 
   // 後端 GET /api/shop/items 的合併目錄（頭像＋頭像框，含 image_url）；id → item，
@@ -69,6 +73,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _loadUser();
+    _loadSurveyEntry();
     _loadItemCatalog();
     // 別處（背包配戴、商店購買、換頭像）寫回快取時同步本頁：本頁活在 IndexedStack
     // 內，initState 只會跑一次，不靠這條訂閱就只能等下次手動重抓。
@@ -102,6 +107,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
   }
+
+  Future<void> _loadSurveyEntry() async {
+    final url = await SurveyService.endpoint();
+    if (!mounted || url == null) return;
+    setState(() => _surveyAvailable = true);
+  }
+
+  void _openSurvey() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const SurveyScreen()));
 
   Future<void> _loadItemCatalog() async {
     try {
@@ -551,6 +566,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildOtherSection({required bool seniorMode}) {
     final items = <(String, VoidCallback)>[
+      if (_surveyAvailable) ('使用者回饋問卷', _openSurvey),
       ('聯絡我們／回報不當內容', _openContactEmail),
       ('關於語見太魯閣', _openAboutApp),
       ('已隱藏的貼文', _openHiddenPosts),

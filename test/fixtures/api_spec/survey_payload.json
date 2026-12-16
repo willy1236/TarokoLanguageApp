@@ -1,0 +1,20 @@
+{
+  "_source": "docs/tickets/2026-12-16_使用者回饋問卷_任務拆解.md T-01 payload（respondent_hash = SHA-256('taroko-survey-v1:firebase-uid-abc')）",
+  "respondent_hash": "3ce2091162bccf8420fab7bac9571377d45f06fa85de62211664ef100b1a7bde",
+  "submitted_at": "2026-12-16T08:30:00.000Z",
+  "app_version": "1.1.3+26",
+  "platform": "android",
+  "answers": {
+    "sus_1": 1, "sus_2": 2, "sus_3": 3, "sus_4": 4, "sus_5": 5,
+    "sus_6": 1, "sus_7": 2, "sus_8": 3, "sus_9": 4, "sus_10": 5,
+    "pu_1": 4, "pu_2": 4, "pu_3": 5, "pu_4": 3,
+    "sat_1": 5,
+    "rec_1": 4
+  },
+  "background": {
+    "bg_age": "25_34",
+    "bg_truku": "yes",
+    "bg_language": "decline"
+  },
+  "comment": "希望多一點聽力題"
+}
