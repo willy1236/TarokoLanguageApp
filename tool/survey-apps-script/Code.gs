@@ -56,13 +56,13 @@ function parseRow_(e) {
   if (!ids.length) return null;
   for (var j = 0; j < ids.length; j++) {
     var score = data.answers[ids[j]];
-    if (!ID_PATTERN.test(ids[j]) || [1, 2, 3, 4, 5].indexOf(score) < 0) return null;
+    if (ids[j] in row || !ID_PATTERN.test(ids[j]) || [1, 2, 3, 4, 5].indexOf(score) < 0) return null;
     row[ids[j]] = score;
   }
   var bg = Object.keys(data.background);
   for (var k = 0; k < bg.length; k++) {
     var code = data.background[bg[k]];
-    if (!ID_PATTERN.test(bg[k]) || typeof code !== 'string' || !CODE_PATTERN.test(code)) return null;
+    if (bg[k] in row || !ID_PATTERN.test(bg[k]) || typeof code !== 'string' || !CODE_PATTERN.test(code)) return null;
     row[bg[k]] = code;
   }
 
