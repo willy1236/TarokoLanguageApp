@@ -71,8 +71,9 @@ class SurveyService {
     try {
       final url = (await endpointLoader()).trim();
       final uri = Uri.tryParse(url);
-      if (uri == null || !uri.isScheme('https') || uri.host.isEmpty)
+      if (uri == null || !uri.isScheme('https') || uri.host.isEmpty) {
         return null;
+      }
       return url;
     } catch (e) {
       debugPrint('SurveyService 讀取問卷網址失敗：$e');
