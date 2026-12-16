@@ -48,6 +48,17 @@ function load({ maxRows = 1000, maxColumns = 26 } = {}) {
         assert.ok(after >= last(0), '不可插在資料中間');
         rowCount += howMany;
       },
+      // 測試用：研究者在最左邊插一欄。
+      prependColumn(name) {
+        const shifted = [...cells].map(([k, v]) => {
+          const [r, c] = k.split(',').map(Number);
+          return [`${r},${c + 1}`, v];
+        });
+        cells.clear();
+        shifted.forEach(([k, v]) => cells.set(k, v));
+        cells.set('1,1', name);
+        columnCount += 1;
+      },
       insertColumnsAfter(after, howMany) {
         assert.ok(after >= 1 && after <= columnCount && howMany >= 1);
         assert.ok(after >= last(1), '不可插在資料中間');
@@ -138,6 +149,7 @@ function load({ maxRows = 1000, maxColumns = 26 } = {}) {
 
   return {
     state,
+    sheet: () => sheets.get('responses'),
     post(body) {
       const contents = typeof body === 'string' ? body : JSON.stringify(body);
       const output = context.doPost({ postData: { contents } });
@@ -190,6 +202,31 @@ test('given 同一雜湊已送過 when 再送 then 回 duplicate，不新增也�
     { ok: false, error: 'duplicate' },
   );
   assert.deepEqual(script.table(), before);
+});
+
+test('given 研究者在最左邊插欄 when 同一雜湊再送 then 仍拒收', () => {
+  const script = load();
+  script.post(fixture);
+  script.sheet().prependColumn('sus_score');
+
+  assert.deepEqual(script.post(fixture), { ok: false, error: 'duplicate' });
+  assert.equal(script.table()[1].length, 1);
+  assert.deepEqual(
+    script.post({ ...fixture, respondent_hash: hash('b') }),
+    { ok: true },
+  );
+  assert.equal(script.table()[1][1].respondent_hash, hash('b'));
+});
+
+test('given 雜湊欄名被改掉 when 送出 then 拒收', () => {
+  const script = load();
+  script.post(fixture);
+  script.sheet().getRange(1, 1, 1, 1).setValues([['hash']]);
+
+  assert.deepEqual(script.post({ ...fixture, respondent_hash: hash('b') }), {
+    ok: false,
+    error: 'invalid',
+  });
 });
 
 test('given 題目增刪 when 送出 then 新 id 加在右邊、缺的題目留空', () => {
@@ -275,6 +312,11 @@ test('given 格式錯誤 when 送出 then 回 invalid 且不寫入', () => {
     分數0: { ...fixture, ...answers({ sus_1: 0 }) },
     分數6: { ...fixture, ...answers({ sus_1: 6 }) },
     分數非整數: { ...fixture, ...answers({ sus_1: 2.5 }) },
+    答案覆寫中繼欄: { ...fixture, ...answers({ respondent_hash: 3 }) },
+    背景覆寫中繼欄: {
+      ...fixture,
+      background: { ...fixture.background, platform: 'ios' },
+    },
     id格式: { ...fixture, ...answers({ '=HYPERLINK("x")': 3 }) },
     平台不在白名單: { ...fixture, platform: 'symbian' },
     版本格式: { ...fixture, app_version: '=1+1' },

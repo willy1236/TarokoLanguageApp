@@ -79,7 +79,10 @@ function append_(row) {
   var headers = lastRow ? sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] : [];
 
   if (lastRow > 1) {
-    var hashes = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    // 用欄名找，研究者插欄或搬欄後仍比對得到。欄名不見就拒收，免得重複填答混進來。
+    var hashColumn = headers.indexOf('respondent_hash') + 1;
+    if (!hashColumn) return { ok: false, error: 'invalid' };
+    var hashes = sheet.getRange(2, hashColumn, lastRow - 1, 1).getValues();
     for (var i = 0; i < hashes.length; i++) {
       if (hashes[i][0] === row.respondent_hash) return { ok: false, error: 'duplicate' };
     }
