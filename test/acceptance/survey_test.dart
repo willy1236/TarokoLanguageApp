@@ -131,7 +131,7 @@ void main() {
       );
       expect(
         surveyIntro,
-        '本問卷匿名，結果將用於改善 App 與學術研究（論文發表）。約需 3 分鐘，可自由決定是否填寫；送出即表示同意上述用途。',
+        '本問卷去識別化，結果將用於改善 App 與學術研究（論文發表）。約需 3 分鐘，可自由決定是否填寫；送出即表示同意上述用途。',
       );
       expect(surveyBackground.first.options.first.label, '未滿 18 歲');
     });

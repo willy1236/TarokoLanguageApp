@@ -1,7 +1,7 @@
 // 回饋問卷：送到 Google Apps Script Web App（tool/survey-apps-script/），不經
 // Truku_backend。網址放在 Remote Config 的 survey_url，空值代表停止收件。
 //
-// 匿名：不送 uid、email，只送 Firebase uid 加固定 salt 的 SHA-256 供擋重複填。
+// 去識別化：不送 uid、email，只送 Firebase uid 加固定 salt 的 SHA-256 供擋重複填。
 // 「已填」「已邀請」「進首頁日期」都依同一個雜湊分開記在本機。
 
 import 'dart:async';
