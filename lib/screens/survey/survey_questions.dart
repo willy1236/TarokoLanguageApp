@@ -4,6 +4,7 @@
 // id 是試算表欄名：改措辭不換 id；題意實質改變才換新 id。
 // SUS（sus_1～sus_10）的順序與正反向不可變，計分靠它。
 // 選項代碼寫進試算表，改顯示文字不用換代碼。
+// id 與代碼的格式受收件端限制，由 test/services/survey_questions_format_test.dart 檢查。
 
 class SurveyItem {
   final String id;
