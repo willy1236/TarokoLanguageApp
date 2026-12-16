@@ -29,6 +29,7 @@ import 'screens/plaza/plaza_event_screen.dart';
 import 'screens/profile/profile_video_screen.dart';
 import 'screens/shop/shop_screen.dart';
 import 'screens/splash/splash_screen.dart';
+import 'screens/survey/survey_screen.dart';
 import 'screens/terms/terms_consent_screen.dart';
 import 'core/network/api_client.dart';
 import 'models/shop_item.dart';
@@ -43,6 +44,7 @@ import 'services/notification_summary_service.dart';
 import 'services/display_mode_controller.dart';
 import 'services/playback_rate_controller.dart';
 import 'services/shop_service.dart';
+import 'services/survey_service.dart';
 import 'services/user_service.dart';
 import 'services/video_call_service.dart';
 import 'shared/widgets/app_update_prompt.dart';
@@ -366,6 +368,7 @@ class _MainContainerState extends State<MainContainer>
     // 背景過夜回來要能簽到。每次回前景都查，不在前端判斷跨日：裝置時區與
     // 後端換日時間不一定一致。
     _loadCheckinStatus();
+    _maybeInviteSurvey();
     // 推播會把未讀總數設成 App 圖示紅點（iOS aps.badge），回前景時要自己歸零。
     AppBadge.clear();
     // 解鎖推播在背景收到卻沒點開時，唯讀狀態靠這裡恢復。
@@ -420,10 +423,49 @@ class _MainContainerState extends State<MainContainer>
   Future<void> _fetchUserSummary() async {
     try {
       final user = await UserService.fetchMe();
-      if (mounted) _applyUserSummary(user);
+      if (mounted) {
+        _applyUserSummary(user);
+        _maybeInviteSurvey();
+      }
     } catch (e, st) {
       debugPrint('Failed to fetch user summary: $e');
       debugPrintStack(stackTrace: st);
+    }
+  }
+
+  bool _checkingSurveyInvite = false;
+
+  /// 使用一段時間後跳一次問卷邀請。條件與「只跳一次」在 [SurveyService]。
+  Future<void> _maybeInviteSurvey() async {
+    final user = UserService.cachedUser;
+    if (user == null || _checkingSurveyInvite) return;
+    _checkingSurveyInvite = true;
+    try {
+      final invite = await SurveyService.claimInvite(
+        user: user,
+        kidsMode: displayModeController.isKids,
+        // 首頁上疊著別的畫面、對話框或版本更新提示時留到下次。
+        canShow: () =>
+            mounted &&
+            (ModalRoute.of(context)?.isCurrent ?? false) &&
+            AppUpdateService.available.value == null,
+      );
+      if (!invite || !mounted) return;
+      final accepted = await showConfirmDialog(
+        context,
+        title: '邀請你填寫回饋問卷',
+        message: '你已經用了一陣子，願意花約 3 分鐘告訴我們使用感受嗎？之後也能從「我的」分頁填寫。',
+        confirmText: '填寫問卷',
+        cancelText: '不用了',
+        barrierDismissible: false,
+      );
+      if (!accepted || !mounted) return;
+      await Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const SurveyScreen()));
+    } catch (e) {
+      debugPrint('問卷邀請略過：$e');
+    } finally {
+      _checkingSurveyInvite = false;
     }
   }
 
