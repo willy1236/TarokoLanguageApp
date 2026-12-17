@@ -9,6 +9,7 @@ import 'package:flutter_application_1/core/network/api_client.dart';
 import 'package:flutter_application_1/main.dart' show navigatorKey;
 import 'package:flutter_application_1/screens/account/account_delete_screen.dart';
 import 'package:flutter_application_1/screens/terms/terms_consent_screen.dart';
+import 'package:flutter_application_1/services/guest_mode_controller.dart';
 
 const _jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 
@@ -225,4 +226,21 @@ void main() {
 
     expect(find.text('重試'), findsOneWidget);
   });
+
+  for (final (label, status, code) in [
+    ('載入失敗', 500, 'INTERNAL'),
+    ('沒有條款', 404, 'TERMS_NOT_FOUND'),
+  ]) {
+    testWidgets('訪客在$label時也只能返回登入頁，沒有刪除帳號與下載資料', (tester) async {
+      guestModeController.setGuest(true);
+      addTearDown(() => guestModeController.setGuest(false));
+      ApiClient.httpClient = MockClient((_) async => _err(status, code));
+
+      await _pumpScreen(tester);
+
+      expect(find.text('返回登入頁'), findsOneWidget);
+      expect(find.text('不同意，刪除帳號'), findsNothing);
+      expect(find.text('下載我的資料'), findsNothing);
+    });
+  }
 }

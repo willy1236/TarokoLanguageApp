@@ -260,7 +260,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
               const SizedBox(height: 16),
               ElevatedButton(onPressed: _load, child: const Text('重試')),
               // 強制同意不能返回：條款載不到時也要能行使刪除權、查詢權。
-              if (!readOnly) ...[const SizedBox(height: 8), _accountActions()],
+              if (!readOnly) ...[const SizedBox(height: 8), _actions()],
             ],
           ),
         ),
@@ -281,7 +281,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
             if (!readOnly)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: _accountActions(),
+                child: _actions(),
               ),
           ],
         ),
@@ -416,7 +416,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            guestModeController.isGuest ? _guestActions() : _accountActions(),
+            _actions(),
           ],
         ),
       ),
@@ -424,6 +424,10 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
   }
 
   /// 訪客沒有帳號可刪、也沒有資料可下載，不同意就回登入頁。
+  /// 訪客沒有帳號可刪、沒有資料可下載，三種狀態（載入失敗、沒有條款、逐份同意）都改為返回登入頁。
+  Widget _actions() =>
+      guestModeController.isGuest ? _guestActions() : _accountActions();
+
   Widget _guestActions() => TextButton(
     onPressed: _submitting ? null : _backToLogin,
     child: Text(
