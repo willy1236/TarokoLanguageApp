@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../models/level_info.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/learn_refresh_notifier.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/learn_service.dart';
 import '../../services/user_service.dart';
 import '../../shared/widgets/truku_painters.dart';
@@ -90,6 +91,7 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   Future<void> _loadSuggestedLevel() async {
+    if (guestModeController.isGuest) return; // 訪客沒有分級測驗
     try {
       // 分級測驗會在後端改寫建議等級，快取的 user 是舊的，必須強制重抓。
       final user = await UserService.fetchMe(forceRefresh: true);
@@ -247,16 +249,18 @@ class _LearnScreenState extends State<LearnScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _suggestedLevelLoaded && _hasAnyPlacement
-                        ? LearnPlacementSummaryCard(
-                            quizLevel: _quizSuggestedLevel,
-                            listeningLevel: _listeningSuggestedLevel,
-                            onTap: () => _showPlacementPicker(context),
-                          )
-                        : LearnPlacementQuizCard(
-                            onTap: () => _showPlacementPicker(context),
-                          ),
-                    const SizedBox(height: 16),
+                    if (!guestModeController.isGuest) ...[
+                      _suggestedLevelLoaded && _hasAnyPlacement
+                          ? LearnPlacementSummaryCard(
+                              quizLevel: _quizSuggestedLevel,
+                              listeningLevel: _listeningSuggestedLevel,
+                              onTap: () => _showPlacementPicker(context),
+                            )
+                          : LearnPlacementQuizCard(
+                              onTap: () => _showPlacementPicker(context),
+                            ),
+                      const SizedBox(height: 16),
+                    ],
                     LearnVocabQuizCard(
                       onTap: () => Navigator.push(
                         context,
@@ -274,19 +278,24 @@ class _LearnScreenState extends State<LearnScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    LearnQuizEntryCard(
-                      icon: Icons.history,
-                      title: context.modeText('測驗紀錄', kids: '我的練習'),
-                      subtitle: context.modeText('查看歷史測驗結果', kids: '看看以前做過的練習'),
-                      tone: LearnCardTone.primary,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const HistoryScreen(),
+                    if (!guestModeController.isGuest) ...[
+                      const SizedBox(height: 12),
+                      LearnQuizEntryCard(
+                        icon: Icons.history,
+                        title: context.modeText('測驗紀錄', kids: '我的練習'),
+                        subtitle: context.modeText(
+                          '查看歷史測驗結果',
+                          kids: '看看以前做過的練習',
+                        ),
+                        tone: LearnCardTone.primary,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const HistoryScreen(),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
