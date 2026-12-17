@@ -423,7 +423,6 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
     );
   }
 
-  /// 訪客沒有帳號可刪、也沒有資料可下載，不同意就回登入頁。
   /// 訪客沒有帳號可刪、沒有資料可下載，三種狀態（載入失敗、沒有條款、逐份同意）都改為返回登入頁。
   Widget _actions() =>
       guestModeController.isGuest ? _guestActions() : _accountActions();

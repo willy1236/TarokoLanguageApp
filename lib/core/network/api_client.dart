@@ -523,16 +523,18 @@ class ApiClient {
       _loggingOut = false;
       return;
     }
-    // 新訪客一用就 401（後端設定錯誤等）時不再換，否則每輪都會建一個匿名帳號。
+    // 新訪客一用就 401（後端設定錯誤等）時不再換，否則每輪都會建一個匿名帳號；
+    // 當成換新失敗，安靜地回登入頁。
     final last = _lastGuestRenewal;
+    final bool renewed;
     if (last != null &&
         DateTime.now().difference(last) < _guestRenewalCooldown) {
-      _loggingOut = false;
-      _forceLogout();
-      return;
+      await SessionService.signOut(unregisterDevice: false);
+      renewed = false;
+    } else {
+      _lastGuestRenewal = DateTime.now();
+      renewed = await SessionService.renewGuest();
     }
-    _lastGuestRenewal = DateTime.now();
-    final renewed = await SessionService.renewGuest();
     _loggingOut = false;
     navigatorKey.currentState?.pushNamedAndRemoveUntil(
       renewed ? '/splash' : '/login',
