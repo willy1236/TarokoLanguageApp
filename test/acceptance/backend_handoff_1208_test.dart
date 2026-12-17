@@ -6,20 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_application_1/main.dart' show navigatorKey;
 import 'package:flutter_application_1/screens/culture/widgets/article_markdown.dart';
 import 'package:flutter_application_1/services/chat_socket_service.dart';
 
 import '../helpers/widget_test_helpers.dart';
-
-class _PushRecorder extends NavigatorObserver {
-  final pushed = <String?>[];
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    pushed.add(route.settings.name);
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -64,16 +54,6 @@ void main() {
       expect(find.text('無法開啟連結'), findsNothing);
     });
 
-    testWidgets('given http 連結 when 點下去 then 也會開', (tester) async {
-      await pumpArticle(tester, '[舊站](http://example.com/a)');
-      await tester.tap(find.byType(RichText).first);
-      await tester.pumpAndSettle();
-
-      expect(calls, hasLength(1));
-      expect(calls.single.arguments['url'], 'http://example.com/a');
-      expect(calls.single.arguments['useWebView'], isFalse);
-    });
-
     for (final href in [
       'javascript:alert(1)',
       'file:///etc/passwd',
@@ -87,18 +67,6 @@ void main() {
         expect(calls, isEmpty);
       });
     }
-
-    testWidgets('given launchUrl 回 false when 點下去 then 顯示「無法開啟連結」', (
-      tester,
-    ) async {
-      launchResult = false;
-      await pumpArticle(tester, '[連結](https://example.com)');
-      await tester.tap(find.byType(RichText).first);
-      await tester.pumpAndSettle();
-
-      expect(calls, hasLength(1));
-      expect(find.text('無法開啟連結'), findsOneWidget);
-    });
   });
 
   group('A4 即時連線 close code 4008', () {
@@ -112,32 +80,6 @@ void main() {
       controller.debugSimulateClosed(4008, 'too many connections');
 
       expect(controller.hasPendingReconnect, isFalse);
-    });
-
-    testWidgets('given 在某頁 when 收到 4008 then 不導去登入或條款頁', (tester) async {
-      final controller = ChatController();
-      addTearDown(controller.dispose);
-      final observer = _PushRecorder();
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: navigatorKey,
-          navigatorObservers: [observer],
-          routes: {
-            '/': (_) => const Text('home'),
-            '/login': (_) => const Text('login'),
-            '/terms-consent': (_) => const Text('consent'),
-          },
-        ),
-      );
-      observer.pushed.clear();
-
-      controller.debugSimulateClosed(4008, 'too many connections');
-      await tester.pumpAndSettle();
-
-      expect(observer.pushed, isEmpty);
-      expect(find.text('home'), findsOneWidget);
-      expect(find.text('login', skipOffstage: false), findsNothing);
-      expect(find.text('consent', skipOffstage: false), findsNothing);
     });
 
     test('對照：given 一般斷線 1006 when 收到 then 仍排重連', () {

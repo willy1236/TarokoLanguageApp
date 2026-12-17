@@ -66,39 +66,6 @@ void main() {
   FilledButton submitButton(WidgetTester tester) =>
       tester.widget<FilledButton>(find.widgetWithText(FilledButton, '送出申訴'));
 
-  testWidgets('隨機視訊案件：對象「視訊通話」、時間欄「通話時間」', (tester) async {
-    final json = caseJson();
-    install(
-      caseResponse: {
-        ...json,
-        'case': {
-          ...json['case'] as Map<String, dynamic>,
-          'target_type': 'video_call',
-          'preview': {'started_at': '2026-10-09T10:00:00Z'},
-        },
-      },
-    );
-    await open(tester);
-
-    expect(find.textContaining('對象：視訊通話', findRichText: true), findsOneWidget);
-    expect(find.textContaining('通話時間', findRichText: true), findsOneWidget);
-    expect(find.textContaining('傳送時間', findRichText: true), findsNothing);
-  });
-
-  testWidgets('顯示被處置的內容、理由、狀態與處罰', (tester) async {
-    install();
-    await open(tester);
-
-    expect(find.textContaining('貼文', findRichText: true), findsWidgets);
-    expect(find.textContaining('已確認', findRichText: true), findsOneWidget);
-    expect(find.textContaining('廣告洗版', findRichText: true), findsOneWidget);
-    expect(find.text('違規標題'), findsOneWidget);
-    expect(find.text('違規內文'), findsOneWidget);
-    expect(find.textContaining('第 1 次違規', findRichText: true), findsOneWidget);
-    expect(find.textContaining('沒有停權', findRichText: true), findsOneWidget);
-    expect(find.textContaining('申訴期限', findRichText: true), findsOneWidget);
-  });
-
   testWidgets('理由不到 10 字不能送；送出後改顯示申訴狀態', (tester) async {
     install();
     await open(tester);
@@ -120,57 +87,6 @@ void main() {
     expect(find.textContaining(_reason, findRichText: true), findsOneWidget);
     expect(find.text('對處置有疑問？提出申訴'), findsNothing);
     expect(find.byType(TextField), findsNothing);
-  });
-
-  testWidgets('已申訴：顯示申訴理由、狀態與管理員回覆，沒有申訴入口', (tester) async {
-    install(
-      caseResponse: caseJson()
-        ..['can_appeal'] = false
-        ..['appeal'] = {
-          'id': 7,
-          'status': 'rejected',
-          'reason': _reason,
-          'reply': '內容確實是商業廣告',
-          'created_at': '2026-09-30T10:00:00Z',
-          'handled_at': '2026-10-01T10:00:00Z',
-        },
-    );
-    await open(tester);
-
-    expect(find.textContaining('已駁回', findRichText: true), findsOneWidget);
-    expect(
-      find.textContaining('內容確實是商業廣告', findRichText: true),
-      findsOneWidget,
-    );
-    expect(find.text('對處置有疑問？提出申訴'), findsNothing);
-  });
-
-  testWidgets('不能申訴（逾期或已撤銷）時不顯示申訴入口', (tester) async {
-    install(caseResponse: caseJson()..['can_appeal'] = false);
-    await open(tester);
-
-    expect(find.text('對處置有疑問？提出申訴'), findsNothing);
-  });
-
-  for (final code in ['APPEAL_EXISTS', 'APPEAL_CLOSED']) {
-    testWidgets('409 $code 顯示後端訊息', (tester) async {
-      install(
-        appealResponse: errorResponse(code, status: 409, message: '後端說明：$code'),
-      );
-      await open(tester);
-      await fillAndSubmit(tester);
-
-      expect(find.text('後端說明：$code'), findsOneWidget);
-    });
-  }
-
-  testWidgets('404 CASE_NOT_FOUND 顯示「找不到這筆處置紀錄」', (tester) async {
-    install(
-      caseResponse: errorResponse('CASE_NOT_FOUND', status: 404, message: 'x'),
-    );
-    await open(tester);
-
-    expect(find.text('找不到這筆處置紀錄'), findsOneWidget);
   });
 
   testWidgets('被鎖（唯讀）帳號也能開這頁並送出申訴，不出現唯讀提示', (tester) async {

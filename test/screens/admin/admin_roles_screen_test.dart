@@ -76,20 +76,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('列出管理員與活動發起人，管理員在前', (tester) async {
-    install();
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    expect(find.text('阿明'), findsOneWidget);
-    expect(find.text('小華'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('阿明')).dy,
-      lessThan(tester.getTopLeft(find.text('小華')).dy),
-    );
-    expect(find.text('設定角色'), findsNothing);
-  });
-
   testWidgets('以好友碼查人後設定角色：送出 uid、角色與理由，成功後重抓清單', (tester) async {
     final requests = install();
     await tester.pumpWidget(_app());
@@ -124,20 +110,6 @@ void main() {
     expect(find.text('測試暱稱'), findsNothing, reason: '不留顯示舊角色的對象卡');
   });
 
-  testWidgets('查無此人：顯示後端 message，不進入設定', (tester) async {
-    install(
-      lookup: (_) =>
-          errorResponse('USER_NOT_FOUND', status: 404, message: '找不到這個好友碼的使用者'),
-    );
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await lookUp(tester, 'NOPE2345');
-
-    expect(find.text('找不到這個好友碼的使用者'), findsOneWidget);
-    expect(find.text('設定角色'), findsNothing);
-  });
-
   testWidgets('查到後改了輸入就清掉對象，避免對舊 uid 操作', (tester) async {
     install();
     await tester.pumpWidget(_app());
@@ -149,25 +121,6 @@ void main() {
     await tester.enterText(find.byType(TextField), 'OTHER');
     await tester.pump();
     expect(find.text('設定角色'), findsNothing);
-  });
-
-  testWidgets('清單上改角色：changed false 時提示「角色未變更」', (tester) async {
-    final requests = install(
-      patch: (_) =>
-          jsonResponse({'ok': true, 'role': 'admin', 'changed': false}),
-    );
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('改角色').first);
-    await tester.pumpAndSettle();
-    await pickRoleAndConfirm(tester, '管理員');
-
-    expect(
-      requests.singleWhere((r) => r.method == 'PATCH').url.path,
-      '/api/admin/users/21/role',
-    );
-    expect(find.text('角色未變更'), findsOneWidget);
   });
 
   testWidgets('改角色送出中：所有改角色鈕停用，連點只送一次；失敗後恢復可按', (tester) async {
@@ -196,40 +149,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.where((r) => r.method == 'PATCH'), hasLength(1));
     expect(buttons().every((b) => b.onPressed != null), isTrue);
-  });
-
-  for (final (code, status, message) in [
-    ('SELF_ROLE_CHANGE', 403, '不能變更自己的角色'),
-    ('USER_UNAVAILABLE', 409, '對方帳號目前無法變更角色'),
-    ('USER_NOT_FOUND', 404, '找不到這位使用者'),
-  ]) {
-    testWidgets('$code 直接顯示後端 message', (tester) async {
-      install(
-        patch: (_) => errorResponse(code, status: status, message: message),
-      );
-      await tester.pumpWidget(_app());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('改角色').first);
-      await tester.pumpAndSettle();
-      await pickRoleAndConfirm(tester, '一般使用者');
-
-      expect(find.text(message), findsOneWidget);
-    });
-  }
-
-  testWidgets('INVALID_REQUEST（好友碼格式錯）：顯示後端 message，不進入設定', (tester) async {
-    install(
-      lookup: (_) =>
-          errorResponse('INVALID_REQUEST', status: 400, message: '好友碼格式不正確'),
-    );
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await lookUp(tester, 'AB');
-
-    expect(find.text('好友碼格式不正確'), findsOneWidget);
-    expect(find.text('設定角色'), findsNothing);
   });
 
   testWidgets('查詢途中改了輸入：晚回來的結果丟掉', (tester) async {

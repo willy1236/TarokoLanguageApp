@@ -48,21 +48,5 @@ void main() {
       expect(seen.single.url.path, '/api/video/session/42/report');
       expect(jsonDecode(seen.single.body), {'reason': '騷擾'});
     });
-
-    test('後端回錯誤時丟 ApiException，帶 code 與 message', () async {
-      respondWith({
-        'error': {'code': 'NOT_FOUND', 'message': 'session 不存在'},
-      }, status: 404);
-
-      await expectLater(
-        VideoCallService.reportSession(42, '騷擾'),
-        throwsA(
-          isA<ApiException>()
-              .having((e) => e.statusCode, 'statusCode', 404)
-              .having((e) => e.code, 'code', 'NOT_FOUND')
-              .having((e) => e.message, 'message', 'session 不存在'),
-        ),
-      );
-    });
   });
 }

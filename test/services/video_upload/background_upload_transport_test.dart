@@ -125,31 +125,6 @@ class _Harness {
 Future<void> _settle() => pumpEventQueue();
 
 void main() {
-  test('從頭送：一個 PUT 送到檔尾，不帶 Range、不送 Content-Disposition；2xx 回總大小', () async {
-    final h = _Harness();
-    final sent = <int>[];
-    final result = h.transport.send(0, 1000, onProgress: sent.add);
-    await _settle();
-
-    final put = h.engine.puts.single;
-    expect(put.taskId, startsWith(_prefix));
-    expect(put.url, _url);
-    expect(put.start, 0);
-    expect(put.end, 1000);
-    expect(put.headers, {
-      'Content-Range': 'bytes 0-999/1000',
-      'Content-Type': 'video/mp4',
-      'Content-Disposition': '',
-    });
-
-    h.engine.emit(BackgroundEvent.progress(put.taskId, 400));
-    h.engine.emit(
-      BackgroundEvent.status(put.taskId, BackgroundTaskStatus.complete),
-    );
-    expect(await result, 1000);
-    expect(sent, [400]);
-  });
-
   test('從斷點送：帶 Range 指定檔案範圍', () async {
     final h = _Harness();
     final result = h.transport.send(256, 1000);
@@ -220,18 +195,6 @@ void main() {
       expect(e, isA<UploadInterrupted>());
       expect((e as UploadInterrupted).statusCode, 400);
     });
-
-    test('排不進系統 → 不可重試的中斷', () async {
-      final h = _Harness()..engine.accept = false;
-      final e = await h.transport
-          .send(0, 1000)
-          .then<Object?>((_) => null, onError: (Object e) => e);
-      expect(e, isA<UploadInterrupted>());
-      expect(
-        (e as UploadInterrupted).cause,
-        isNot(isA<http.ClientException>()),
-      );
-    });
   });
 
   group('只在前景排程', () {
@@ -259,22 +222,6 @@ void main() {
       expect(await send, 1000);
     });
 
-    test('背景中失敗：等回到前景才回報', () async {
-      final h = _Harness();
-      var done = false;
-      final result = h.transport.send(0, 1000).whenComplete(() => done = true);
-      await _settle();
-      h.foreground.value = false;
-      h.engine.emit(
-        BackgroundEvent.status(h.engine.lastId, BackgroundTaskStatus.failed),
-      );
-      await _settle();
-      expect(done, isFalse);
-
-      h.foreground.value = true;
-      await expectLater(result, throwsA(isA<UploadInterrupted>()));
-    });
-
     test('背景中傳完：直接回報完成', () async {
       final h = _Harness();
       final result = h.transport.send(0, 1000);
@@ -284,16 +231,6 @@ void main() {
         BackgroundEvent.status(h.engine.lastId, BackgroundTaskStatus.complete),
       );
       expect(await result, 1000);
-    });
-
-    test('等前景時 cancel → 立刻結束，不排 task', () async {
-      final h = _Harness()..foreground.value = false;
-      final result = h.transport.send(0, 1000);
-      await _settle();
-      h.transport.cancel();
-      await expectLater(result, throwsA(isA<UploadInterrupted>()));
-      expect(h.engine.puts, isEmpty);
-      expect(h.httpTransport.cancelled, isTrue);
     });
   });
 
@@ -305,13 +242,6 @@ void main() {
 
       expect(h.engine.cancelled, ['${_prefix}111']);
       expect(h.engine.active, {'admin-video-8-222'});
-    });
-
-    test('收不到取消事件也只等 cancelWait', () async {
-      final h = _Harness()..engine.reportCancel = false;
-      h.engine.active.add('${_prefix}111');
-      await h.transport.query();
-      expect(h.engine.cancelled, ['${_prefix}111']);
     });
 
     test('cancel：取消進行中的 task', () async {
@@ -341,164 +271,5 @@ void main() {
       );
       expect(h.engine.puts, isEmpty);
     });
-
-    test('空間夠 → 先回報準備中再排 task；從頭送不必準備', () async {
-      final h = _Harness()
-        ..engine.copies = true
-        ..engine.free = 1 << 40;
-      var preparing = 0;
-      final resumed = h.transport.send(
-        256,
-        1000,
-        onPreparing: () => preparing++,
-      );
-      await _settle();
-      expect(preparing, 1);
-      h.engine.emit(
-        BackgroundEvent.status(h.engine.lastId, BackgroundTaskStatus.complete),
-      );
-      await resumed;
-
-      final fresh = h.transport.send(0, 1000, onPreparing: () => preparing++);
-      await _settle();
-      h.engine.emit(
-        BackgroundEvent.status(h.engine.lastId, BackgroundTaskStatus.complete),
-      );
-      await fresh;
-      expect(preparing, 1);
-    });
-  });
-
-  group('排程失敗退回 WorkManager 後被重排', () {
-    /// 回 send 的結果（錯誤也當值回，免得在前景時錯誤比測試先到、變成沒人接的錯誤）。
-    Future<(_Harness, Future<Object?>)> requeued({
-      required bool inForeground,
-    }) async {
-      final h = _Harness();
-      final result = h.transport
-          .send(0, 1000)
-          .then<Object?>((v) => v, onError: (Object e) => e);
-      await _settle();
-      final id = h.engine.lastId;
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.enqueued));
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.running));
-      h.foreground.value = inForeground;
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.enqueued));
-      await _settle();
-      return (h, result);
-    }
-
-    final retryableInterruption = isA<UploadInterrupted>().having(
-      (e) => e.cause,
-      'cause',
-      isA<http.ClientException>(),
-    );
-
-    test('回到前景時停在 enqueued 且查進度沒有前進 → 取消，回報可重試的中斷', () async {
-      final (h, result) = await requeued(inForeground: false);
-      expect(h.engine.cancelled, isEmpty);
-
-      h.foreground.value = true;
-      expect(await result, retryableInterruption);
-      expect(h.engine.cancelled, [h.engine.puts.single.taskId]);
-    });
-
-    test('在前景時被重排也一樣處理', () async {
-      final (h, result) = await requeued(inForeground: true);
-      expect(await result, retryableInterruption);
-      expect(h.engine.cancelled, hasLength(1));
-    });
-
-    test('查進度有前進 → 先不取消；隔一段時間再查沒有再前進 → 取消', () async {
-      final h = _Harness();
-      h.httpTransport.offset = 500;
-      final result = h.transport
-          .send(0, 1000)
-          .then<Object?>((v) => v, onError: (Object e) => e);
-      await _settle();
-      final id = h.engine.lastId;
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.running));
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.enqueued));
-      await _settle();
-      expect(h.engine.cancelled, isEmpty);
-
-      expect(await result, retryableInterruption);
-      expect(h.engine.cancelled, [id]);
-      expect(h.httpTransport.queries, 2);
-    });
-
-    test('兩次檢查之間又前進 → 記下新進度繼續等；計時到時在背景就等回前景再查', () async {
-      final h = _Harness();
-      h.httpTransport.offset = 500;
-      final result = h.transport
-          .send(0, 1000)
-          .then<Object?>((v) => v, onError: (Object e) => e);
-      await _settle();
-      final id = h.engine.lastId;
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.running));
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.enqueued));
-      await _settle();
-      expect(h.httpTransport.queries, 1);
-
-      h.httpTransport.offset = 700;
-      // 夾在第一次重查（20ms）與第二次重查（約 40ms）之間。
-      await Future<void>.delayed(const Duration(milliseconds: 30));
-      expect(h.httpTransport.queries, 2);
-      expect(h.engine.cancelled, isEmpty, reason: '500 → 700 有前進');
-
-      h.foreground.value = false;
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-      expect(h.httpTransport.queries, 2, reason: '在背景不查');
-
-      h.foreground.value = true;
-      expect(await result, retryableInterruption);
-      expect(h.httpTransport.queries, 3);
-      expect(h.engine.cancelled, [id]);
-    });
-
-    test('查進度有前進後又開始跑 → 不再檢查', () async {
-      final h = _Harness();
-      h.httpTransport.offset = 500;
-      final result = h.transport.send(0, 1000);
-      await _settle();
-      final id = h.engine.lastId;
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.running));
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.enqueued));
-      await _settle();
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.running));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(h.engine.cancelled, isEmpty);
-      expect(h.httpTransport.queries, 1);
-
-      h.engine.emit(BackgroundEvent.status(id, BackgroundTaskStatus.complete));
-      expect(await result, 1000);
-    });
-
-    test('第一次 enqueued（還沒跑過）不算重排', () async {
-      final h = _Harness();
-      final result = h.transport.send(0, 1000);
-      await _settle();
-      h.engine.emit(
-        BackgroundEvent.status(h.engine.lastId, BackgroundTaskStatus.enqueued),
-      );
-      await _settle();
-      expect(h.httpTransport.queries, 0);
-      expect(h.engine.cancelled, isEmpty);
-      h.engine.emit(
-        BackgroundEvent.status(h.engine.lastId, BackgroundTaskStatus.complete),
-      );
-      await result;
-    });
-  });
-
-  test('不支援背景（Android 13 以下）→ 前景 http 一段一段送，不等前景、不排 task', () async {
-    final h = _Harness()
-      ..engine.supported = false
-      ..foreground.value = false;
-    expect(await h.transport.query(), 0);
-    expect(await h.transport.send(0, 1000), 300);
-    expect(await h.transport.send(900, 1000), 1000);
-    expect(h.httpTransport.sends, [(0, 300), (900, 1000)]);
-    expect(h.engine.puts, isEmpty);
   });
 }

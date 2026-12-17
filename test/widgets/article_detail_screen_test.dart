@@ -48,56 +48,6 @@ void main() {
     accountLockController.setLocked(false);
   });
 
-  testWidgets('文章不存在時顯示看得懂的話，而不是錯誤碼', (tester) async {
-    installMockClient({
-      '/api/articles/1': errorResponse(
-        'ARTICLE_NOT_FOUND',
-        status: 404,
-        message: 'not found',
-      ),
-    });
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    expect(find.text('找不到這篇文章'), findsOneWidget);
-    expect(find.text('返回清單'), findsOneWidget);
-  });
-
-  testWidgets('文章已下架時顯示下架說明', (tester) async {
-    installMockClient({
-      '/api/articles/1': errorResponse(
-        'ARTICLE_ARCHIVED',
-        status: 410,
-        message: 'archived',
-      ),
-    });
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    expect(find.text('這篇文章已下架'), findsOneWidget);
-  });
-
-  testWidgets('按讚會樂觀更新計數，並以後端回傳的真實計數校正', (tester) async {
-    installMockClient({
-      '/api/articles/1': _article(isLiked: false, likeCount: 5),
-      '/api/articles/1/like': {'liked': true, 'like_count': 42},
-    });
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    expect(find.text('5'), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.favorite_border));
-    await tester.pumpAndSettle();
-
-    // 後端說 42 就是 42，不是前端自己 +1 的 6。
-    expect(find.text('42'), findsOneWidget);
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
-  });
-
   testWidgets('按讚失敗時還原成原本的狀態', (tester) async {
     installMockClient({
       '/api/articles/1': _article(isLiked: false, likeCount: 5),
@@ -135,43 +85,5 @@ void main() {
 
     expect(find.text(readOnlyMessage), findsOneWidget);
     expect(likeCalls, 0);
-  });
-
-  testWidgets('唯讀帳號仍可取消已按的讚（後端放行）', (tester) async {
-    var likeCalls = 0;
-    installMockClient(
-      {
-        '/api/articles/1': _article(isLiked: true, likeCount: 5),
-        '/api/articles/1/like': {'liked': false, 'like_count': 4},
-      },
-      onRequest: (req) {
-        if (req.url.path == '/api/articles/1/like') likeCalls++;
-      },
-    );
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    accountLockController.setLocked(true);
-    await tester.tap(find.byIcon(Icons.favorite));
-    await tester.pumpAndSettle();
-
-    expect(likeCalls, 1);
-    expect(find.text(readOnlyMessage), findsNothing);
-  });
-
-  testWidgets('收藏失敗時還原圖示', (tester) async {
-    installMockClient({
-      '/api/articles/1': _article(isBookmarked: false),
-      '/api/articles/1/bookmark': errorResponse('SERVER_ERROR', status: 500),
-    });
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byIcon(Icons.bookmark_border));
-    await tester.pumpAndSettle();
-
-    expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
   });
 }

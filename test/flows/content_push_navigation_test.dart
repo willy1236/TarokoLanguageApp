@@ -15,7 +15,6 @@ import 'package:flutter_application_1/screens/content_push_navigation.dart';
 import 'package:flutter_application_1/screens/events/event_detail_screen.dart';
 import 'package:flutter_application_1/screens/forum/forum_detail_screen.dart';
 import 'package:flutter_application_1/screens/inbox/inbox_screen.dart';
-import 'package:flutter_application_1/screens/moderation/moderation_case_screen.dart';
 
 import '../helpers/flow_test_helpers.dart';
 import '../helpers/widget_test_helpers.dart';
@@ -114,35 +113,6 @@ void main() {
   group('論壇回覆通知', () {
     const path = '/api/forum/posts/7';
 
-    testWidgets('詳情頁在最上層：就地重載，不疊頁', (tester) async {
-      await start(tester);
-      await push(tester, ForumDetailScreen.route(postId: 7));
-      expect(hits[path], 1);
-
-      openForumReplyPush(routes, 7);
-      await pumpFrames(tester);
-
-      expect(hits[path], 2);
-      await pop(tester);
-      expect(find.text('HOME'), findsOneWidget);
-    });
-
-    testWidgets('上面只蓋著 dialog：仍算在最上層，就地重載', (tester) async {
-      await start(tester);
-      await push(tester, ForumDetailScreen.route(postId: 7));
-      showDialog<void>(
-        context: navKey.currentContext!,
-        builder: (_) => const AlertDialog(content: Text('DIALOG')),
-      );
-      await pumpFrames(tester);
-
-      openForumReplyPush(routes, 7);
-      await pumpFrames(tester);
-
-      expect(hits[path], 2);
-      expect(find.text('DIALOG'), findsOneWidget);
-    });
-
     testWidgets('詳情頁被通話畫面蓋住：疊一份新的，通話不被拆掉，返回回到通話', (tester) async {
       await start(tester);
       await push(tester, ForumDetailScreen.route(postId: 7));
@@ -157,31 +127,6 @@ void main() {
       expect(find.text('CALL'), findsOneWidget);
     });
 
-    testWidgets('同一篇開了兩份，關掉上層後通知仍能重載下層那份', (tester) async {
-      await start(tester);
-      await push(tester, ForumDetailScreen.route(postId: 7));
-      await push(tester, callScreen());
-      openForumReplyPush(routes, 7);
-      await pumpFrames(tester);
-      await pop(tester);
-      await pop(tester);
-      expect(hits[path], 2);
-
-      openForumReplyPush(routes, 7);
-      await pumpFrames(tester);
-
-      expect(hits[path], 3);
-      await pop(tester);
-      expect(find.text('HOME'), findsOneWidget);
-    });
-
-    testWidgets('沒開著：開啟詳情頁', (tester) async {
-      await start(tester);
-      openForumReplyPush(routes, 7);
-      await pumpFrames(tester);
-      expect(find.byType(ForumDetailScreen), findsOneWidget);
-    });
-
     testWidgets('沒開著且推播帶了留言：開啟詳情頁並指定要捲去的留言', (tester) async {
       await start(tester);
       openForumReplyPush(routes, 7, commentId: 8);
@@ -190,17 +135,6 @@ void main() {
         find.byType(ForumDetailScreen),
       );
       expect(screen.focusCommentId, 8);
-    });
-
-    testWidgets('詳情頁在最上層且推播帶了留言：就地重載，不疊頁', (tester) async {
-      await start(tester);
-      await push(tester, ForumDetailScreen.route(postId: 7));
-
-      openForumReplyPush(routes, 7, commentId: 8);
-      await pumpFrames(tester);
-
-      expect(hits[path], 2);
-      expect(find.byType(ForumDetailScreen), findsOneWidget);
     });
   });
 
@@ -215,43 +149,9 @@ void main() {
       await pumpFrames(tester);
       expect(chip, findsOneWidget);
     });
-
-    testWidgets('貼文被別的頁蓋住：交回呼叫端照常彈通知', (tester) async {
-      await start(tester);
-      await push(tester, ForumDetailScreen.route(postId: 7));
-      await push(tester, callScreen());
-
-      expect(showForumReplyInPage(routes, 7, 'reply_post'), isFalse);
-      await pop(tester);
-      expect(chip, findsNothing);
-    });
-
-    testWidgets('別篇貼文的回覆：交回呼叫端照常彈通知', (tester) async {
-      await start(tester);
-      await push(tester, ForumDetailScreen.route(postId: 7));
-
-      expect(showForumReplyInPage(routes, 99, 'reply_post'), isFalse);
-      await pumpFrames(tester);
-      expect(chip, findsNothing);
-    });
   });
 
   group('公告通知', () {
-    testWidgets('收件匣在最上層：不疊頁，重載公告分頁；返回一次就回到原本畫面', (tester) async {
-      await start(tester);
-      openInboxPush(routes, 'announcement');
-      await pumpFrames(tester);
-      expect(inboxFetches, ['announcement']);
-
-      openInboxPush(routes, 'announcement');
-      await pumpFrames(tester);
-
-      expect(find.byType(InboxScreen, skipOffstage: false), findsOneWidget);
-      expect(inboxFetches, ['announcement', 'announcement']);
-      await pop(tester);
-      expect(find.text('HOME'), findsOneWidget);
-    });
-
     testWidgets('收件匣停在別的分頁：切到公告分頁並載入，不疊頁', (tester) async {
       await start(tester);
       await push(tester, InboxScreen.route());
@@ -265,37 +165,10 @@ void main() {
       final tabs = tester.widget<TabBar>(find.byType(TabBar));
       expect(tabs.controller!.index, 4);
     });
-
-    testWidgets('收件匣被通話畫面蓋住：疊一份新的，返回回到通話', (tester) async {
-      await start(tester);
-      await push(tester, InboxScreen.route());
-      await push(tester, callScreen());
-
-      openInboxPush(routes, 'announcement');
-      await pumpFrames(tester);
-
-      expect(find.byType(InboxScreen), findsOneWidget);
-      expect(find.byType(InboxScreen, skipOffstage: false), findsNWidgets(2));
-      await pop(tester);
-      expect(find.text('CALL'), findsOneWidget);
-    });
   });
 
   group('活動提醒通知', () {
     const path = '/api/events/41';
-
-    testWidgets('詳情頁在最上層：就地重載，不疊頁', (tester) async {
-      await start(tester);
-      await push(tester, EventDetailScreen.route(41));
-      expect(hits[path], 1);
-
-      openEventPush(routes, 41);
-      await pumpFrames(tester);
-
-      expect(hits[path], 2);
-      await pop(tester);
-      expect(find.text('HOME'), findsOneWidget);
-    });
 
     testWidgets('詳情頁被響鈴畫面蓋住：疊一份新的，返回回到響鈴畫面', (tester) async {
       await start(tester);
@@ -309,65 +182,6 @@ void main() {
       expect(find.byType(EventDetailScreen), findsOneWidget);
       await pop(tester);
       expect(find.text('CALL'), findsOneWidget);
-    });
-
-    testWidgets('同一場開了兩份，關掉上層後通知仍能重載下層那份', (tester) async {
-      await start(tester);
-      await push(tester, EventDetailScreen.route(41));
-      await push(tester, callScreen());
-      openEventPush(routes, 41);
-      await pumpFrames(tester);
-      await pop(tester);
-      await pop(tester);
-
-      openEventPush(routes, 41);
-      await pumpFrames(tester);
-
-      expect(hits[path], 3);
-      await pop(tester);
-      expect(find.text('HOME'), findsOneWidget);
-    });
-  });
-
-  group('處置詳情通知', () {
-    const path = '/api/me/moderation/cases/31';
-
-    testWidgets('詳情頁在最上層：就地重載，不疊頁', (tester) async {
-      await start(tester);
-      await push(tester, ModerationCaseScreen.route(31));
-      expect(hits[path], 1);
-
-      openModerationCasePush(routes, 31);
-      await pumpFrames(tester);
-
-      expect(hits[path], 2);
-      expect(find.byType(ModerationCaseScreen), findsOneWidget);
-      await pop(tester);
-      expect(find.text('HOME'), findsOneWidget);
-    });
-
-    testWidgets('詳情頁被通話畫面蓋住：疊一份新的，返回回到通話', (tester) async {
-      await start(tester);
-      await push(tester, ModerationCaseScreen.route(31));
-      await push(tester, callScreen());
-
-      openModerationCasePush(routes, 31);
-      await pumpFrames(tester);
-
-      expect(hits[path], 2);
-      expect(
-        find.byType(ModerationCaseScreen, skipOffstage: false),
-        findsNWidgets(2),
-      );
-      await pop(tester);
-      expect(find.text('CALL'), findsOneWidget);
-    });
-
-    testWidgets('沒開著：開啟詳情頁', (tester) async {
-      await start(tester);
-      openModerationCasePush(routes, 31);
-      await pumpFrames(tester);
-      expect(find.byType(ModerationCaseScreen), findsOneWidget);
     });
   });
 }

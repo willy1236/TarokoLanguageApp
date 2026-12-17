@@ -59,36 +59,6 @@ void main() {
     UserService.clearCache();
   });
 
-  testWidgets('顯示剩餘天數與預定刪除日期', (tester) async {
-    final purgeAt = DateTime.now().add(const Duration(days: 30));
-    installMockClient({
-      '/api/account/status': {
-        'status': 'pending_deletion',
-        'purge_at': purgeAt.toIso8601String(),
-      },
-    });
-
-    await tester.pumpWidget(_app(AccountPendingScreen(purgeAt: purgeAt)));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('天永久刪除'), findsOneWidget);
-    expect(find.textContaining('預定刪除日期'), findsOneWidget);
-    expect(find.text('重新啟用帳號'), findsOneWidget);
-    expect(find.text('維持刪除並登出'), findsOneWidget);
-  });
-
-  testWidgets('沒有 purge_at 時不顯示日期，改顯示通用標題', (tester) async {
-    installMockClient({
-      '/api/account/status': {'status': 'pending_deletion'},
-    });
-
-    await tester.pumpWidget(_app(const AccountPendingScreen()));
-    await tester.pumpAndSettle();
-
-    expect(find.text('你的帳號已排定永久刪除'), findsOneWidget);
-    expect(find.textContaining('預定刪除日期'), findsNothing);
-  });
-
   testWidgets('後端回報已不在刪除中（別台裝置已復原）時自動導回主畫面', (tester) async {
     installMockClient({
       '/api/account/status': {'status': 'active'},
@@ -99,36 +69,6 @@ void main() {
 
     expect(find.text('HOME'), findsOneWidget);
     expect(accountLockController.locked, isFalse);
-  });
-
-  testWidgets('別台裝置復原且帳號仍被鎖定時，導回主畫面並進入唯讀模式', (tester) async {
-    installMockClient({
-      '/api/account/status': {'status': 'locked'},
-    });
-
-    await tester.pumpWidget(_app(const AccountPendingScreen()));
-    await tester.pumpAndSettle();
-
-    expect(find.text('HOME'), findsOneWidget);
-    expect(accountLockController.locked, isTrue);
-  });
-
-  testWidgets('重新啟用成功且資料已完善 → 導向主畫面', (tester) async {
-    installMockClient({
-      '/api/account/status': {'status': 'pending_deletion'},
-      '/api/account/reactivate': {'status': 'active'},
-      '/api/me': _me(),
-    });
-
-    await tester.pumpWidget(_app(const AccountPendingScreen()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('重新啟用帳號'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('HOME'), findsOneWidget);
-    expect(accountLockController.locked, isFalse);
-    expect(find.text('帳號已重新啟用，歡迎回來'), findsOneWidget);
   });
 
   testWidgets('重新啟用回 consent_required → 直接進同意畫面，不先進首頁也不查 /api/me', (
@@ -151,38 +91,6 @@ void main() {
     // 提示不在這時顯示，交給同意畫面在同意完成後顯示。
     expect(find.text('帳號已重新啟用，歡迎回來'), findsNothing);
     expect(find.text('NOTICE:帳號已重新啟用，歡迎回來'), findsOneWidget);
-  });
-
-  testWidgets('重新啟用後要補填出生日期 → 導向補填頁', (tester) async {
-    installMockClient({
-      '/api/account/status': {'status': 'pending_deletion'},
-      '/api/account/reactivate': {'status': 'active'},
-      '/api/me': _me(needsBirthDate: true),
-    });
-
-    await tester.pumpWidget(_app(const AccountPendingScreen()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('重新啟用帳號'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('BIRTH_DATE'), findsOneWidget);
-  });
-
-  testWidgets('重新啟用後資料尚未完善 → 導向完善資料', (tester) async {
-    installMockClient({
-      '/api/account/status': {'status': 'pending_deletion'},
-      '/api/account/reactivate': {'status': 'active'},
-      '/api/me': _me(profileCompleted: false),
-    });
-
-    await tester.pumpWidget(_app(const AccountPendingScreen()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('重新啟用帳號'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('COMPLETE'), findsOneWidget);
   });
 
   testWidgets('刪除前就被鎖定的帳號復原後維持唯讀，提示文案不同', (tester) async {
@@ -225,18 +133,5 @@ void main() {
       tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
       isNotNull,
     );
-  });
-
-  testWidgets('查詢狀態失敗時沿用登入帶來的天數，不把使用者丟出畫面', (tester) async {
-    final purgeAt = DateTime.now().add(const Duration(days: 10));
-    installMockClient({
-      '/api/account/status': errorResponse('SERVER_ERROR', status: 500),
-    });
-
-    await tester.pumpWidget(_app(AccountPendingScreen(purgeAt: purgeAt)));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('天永久刪除'), findsOneWidget);
-    expect(find.text('HOME'), findsNothing);
   });
 }

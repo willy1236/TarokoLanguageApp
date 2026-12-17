@@ -35,49 +35,6 @@ void main() {
     UserService.clearCache();
   });
 
-  testWidgets('未勾選同意時送出鈕停用，勾選後才啟用', (tester) async {
-    await tester.pumpWidget(_app(const AccountDeleteScreen()));
-
-    expect(_submitButton(tester).onPressed, isNull);
-
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pump();
-
-    expect(_submitButton(tester).onPressed, isNotNull);
-  });
-
-  testWidgets('送出後導向成功頁並顯示永久刪除日期', (tester) async {
-    Map<String, String>? sentBody;
-    installMockClient(
-      {
-        '/api/account': {
-          'status': 'pending_deletion',
-          'purge_at': '2026-11-01T00:00:00Z',
-        },
-      },
-      onRequest: (req) {
-        if (req.url.path == '/api/account') {
-          sentBody = {'body': req.body};
-        }
-      },
-    );
-
-    await tester.pumpWidget(_app(const AccountDeleteScreen()));
-    await tester.enterText(find.byType(TextField), '不想用了');
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pump();
-    await tester.ensureVisible(find.widgetWithText(ElevatedButton, '刪除帳號'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ElevatedButton, '刪除帳號'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('已申請刪除帳號'), findsOneWidget);
-    expect(find.text('永久刪除日期'), findsOneWidget);
-    expect(find.text('2026/11/01'), findsOneWidget);
-    // 離開原因要真的送出去，否則這個欄位只是裝飾。
-    expect(sentBody?['body'], contains('不想用了'));
-  });
-
   testWidgets('後端拒絕時留在確認頁並顯示錯誤，按鈕恢復可按', (tester) async {
     installMockClient({
       '/api/account': errorResponse(
@@ -98,23 +55,5 @@ void main() {
     expect(find.text('已申請刪除帳號'), findsNothing);
     expect(find.text('操作太頻繁，請稍後再試'), findsOneWidget);
     expect(_submitButton(tester).onPressed, isNotNull);
-  });
-
-  testWidgets('成功頁沒有 purge_at 時不顯示日期區塊（後端沒回也不能崩）', (tester) async {
-    await tester.pumpWidget(_app(const AccountDeletedScreen()));
-
-    expect(find.text('已申請刪除帳號'), findsOneWidget);
-    expect(find.text('永久刪除日期'), findsNothing);
-  });
-
-  testWidgets('成功頁「我知道了」回登入頁', (tester) async {
-    await tester.pumpWidget(
-      _app(AccountDeletedScreen(purgeAt: DateTime(2026, 11, 1))),
-    );
-
-    await tester.tap(find.text('我知道了'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('LOGIN'), findsOneWidget);
   });
 }

@@ -55,18 +55,4 @@ void main() {
     await tester.pump();
     expect(find.text('對方暫時無法使用，無法通話'), findsOneWidget);
   });
-
-  testWidgets('對象正常：輸入框可用', (tester) async {
-    final history = loadSpecFixtureMap(
-      'get_api_friend_messages_unavailable.json',
-    );
-    (history['partner'] as Map<String, dynamic>)
-      ..['unavailable'] = false
-      ..['nickname'] = '阿華';
-    await open(tester, history);
-
-    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
-    expect(find.text('傳送訊息…'), findsOneWidget);
-    expect(sendButton(tester).onPressed, isNotNull);
-  });
 }

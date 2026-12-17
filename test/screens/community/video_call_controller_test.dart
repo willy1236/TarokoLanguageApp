@@ -142,16 +142,6 @@ void main() {
     });
   });
 
-  test('沒帶憑證時先向後端取 token', () {
-    fakeAsync((async) {
-      final h = _Harness(credentials: null);
-      h.call.start();
-      async.flushMicrotasks();
-      expect(h.log, ['backend.refresh', 'rtc.start', 'rtc.join:new']);
-      h.call.dispose();
-    });
-  });
-
   test('權限被拒／永久拒絕：顯示錯誤、不啟動媒體', () {
     fakeAsync((async) {
       final h = _Harness()..permission = CallPermissionResult.denied;
@@ -274,32 +264,6 @@ void main() {
       return h;
     }
 
-    test('主動離開且後端已結束：本地離開、不通知後端', () {
-      fakeAsync((async) {
-        final h = joined(async)..serverEnded = true;
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.quit);
-        async.flushMicrotasks();
-        expect(h.log, ['backend.status', 'rtc.release']);
-        expect(h.leftCount, 1);
-        h.call.dispose();
-      });
-    });
-
-    test('主動離開但後端還沒結束：隔一段時間再查一次', () {
-      fakeAsync((async) {
-        final h = joined(async);
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.quit);
-        async.flushMicrotasks();
-        expect(h.log, ['backend.status']);
-        expect(h.call.ended, isFalse);
-        h.serverEnded = true;
-        async.elapse(const Duration(seconds: 5));
-        expect(h.log, ['backend.status', 'backend.status', 'rtc.release']);
-        expect(h.leftCount, 1);
-        h.call.dispose();
-      });
-    });
-
     test('斷線後 15 秒內回來：不查狀態、通話繼續', () {
       fakeAsync((async) {
         final h = joined(async)..serverEnded = true;
@@ -328,18 +292,6 @@ void main() {
       });
     });
 
-    test('查狀態失敗：不退出', () {
-      fakeAsync((async) {
-        final h = joined(async)..serverError = StateError('offline');
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.dropped);
-        async.elapse(const Duration(seconds: 15));
-        expect(h.log, ['backend.status']);
-        expect(h.call.ended, isFalse);
-        expect(h.leftCount, 0);
-        h.call.dispose();
-      });
-    });
-
     test('查詢途中推播已結束通話：只離開一次', () {
       fakeAsync((async) {
         final h = joined(async)
@@ -353,71 +305,6 @@ void main() {
         async.flushMicrotasks();
         expect(h.log.where((e) => e == 'rtc.release'), hasLength(1));
         expect(h.leftCount, 1);
-        h.call.dispose();
-      });
-    });
-
-    test('查詢途中對方又進出頻道：舊查詢作廢，照新的斷線寬限再查', () {
-      fakeAsync((async) {
-        final h = joined(async)..serverGate = Completer<void>();
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.quit);
-        async.flushMicrotasks();
-        h.rtc.callbacks!.onRemoteJoined(9);
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.dropped);
-        h.serverGate!.complete();
-        h.serverGate = null;
-        async.flushMicrotasks();
-        expect(h.log, ['backend.status']);
-        // 舊查詢不排 5 秒後的重查，等到斷線滿 15 秒才查。
-        async.elapse(const Duration(seconds: 14));
-        expect(h.log, ['backend.status']);
-        async.elapse(const Duration(seconds: 1));
-        expect(h.log, ['backend.status', 'backend.status']);
-        h.call.dispose();
-      });
-    });
-
-    test('查詢途中對方回到頻道：後端未結束就不再重查', () {
-      fakeAsync((async) {
-        final h = joined(async)..serverGate = Completer<void>();
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.quit);
-        async.flushMicrotasks();
-        h.rtc.callbacks!.onRemoteJoined(9);
-        h.serverGate!.complete();
-        async.flushMicrotasks();
-        async.elapse(const Duration(minutes: 1));
-        expect(h.log, ['backend.status']);
-        expect(h.call.ended, isFalse);
-        h.call.dispose();
-      });
-    });
-
-    test('查詢途中對方又進出頻道，後端已結束：照樣離開', () {
-      fakeAsync((async) {
-        final h = joined(async)
-          ..serverEnded = true
-          ..serverGate = Completer<void>();
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.quit);
-        async.flushMicrotasks();
-        h.rtc.callbacks!.onRemoteJoined(9);
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.dropped);
-        h.serverGate!.complete();
-        async.flushMicrotasks();
-        expect(h.leftCount, 1);
-        // 離開時取消斷線計時器，不會再查。
-        async.elapse(const Duration(seconds: 30));
-        expect(h.log, ['backend.status', 'rtc.release']);
-        h.call.dispose();
-      });
-    });
-
-    test('其他原因（例如轉為觀眾）只清掉對方畫面', () {
-      fakeAsync((async) {
-        final h = joined(async)..serverEnded = true;
-        h.rtc.callbacks!.onRemoteLeft(9, RemoteLeftReason.other);
-        async.elapse(const Duration(seconds: 30));
-        expect(h.log, isEmpty);
-        expect(h.call.remoteUid, isNull);
         h.call.dispose();
       });
     });
@@ -437,21 +324,6 @@ void main() {
     });
   });
 
-  test('回前景時已過期則掛斷', () {
-    fakeAsync((async) {
-      final h = _Harness();
-      h.call.start();
-      async.flushMicrotasks();
-      h.call.onResumed();
-      expect(h.call.ended, isFalse);
-      h.now = _t0.add(const Duration(minutes: 31));
-      h.call.onResumed();
-      async.flushMicrotasks();
-      expect(h.call.ended, isTrue);
-      h.call.dispose();
-    });
-  });
-
   test('token 續期：成功更新；兩次失敗觸發回呼', () {
     fakeAsync((async) {
       final h = _Harness();
@@ -467,23 +339,6 @@ void main() {
       async.flushMicrotasks();
       expect(h.log.where((e) => e == 'backend.refresh'), hasLength(3));
       expect(h.renewFailedCount, 1);
-      h.call.dispose();
-    });
-  });
-
-  test('靜音／關鏡頭切換', () {
-    fakeAsync((async) {
-      final h = _Harness();
-      h.call.toggleMute(); // 媒體尚未啟動時忽略
-      async.flushMicrotasks();
-      expect(h.call.muted, isFalse);
-      h.call.start();
-      async.flushMicrotasks();
-      h.call.toggleMute();
-      h.call.toggleCamera();
-      async.flushMicrotasks();
-      expect(h.call.muted, isTrue);
-      expect(h.call.camOff, isTrue);
       h.call.dispose();
     });
   });

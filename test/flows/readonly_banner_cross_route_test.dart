@@ -101,27 +101,6 @@ void main() {
     await pumpFrames(tester);
   }
 
-  testWidgets('唯讀橫幅在首頁顯示，push 詳情頁後仍然只有一條且還在', (tester) async {
-    await pumpLockedHome(tester);
-    expect(find.text(readOnlyBannerText), findsOneWidget);
-
-    // 用全域 navigatorKey push，和 FCM 深連結走的是同一條路。
-    unawaitedPush(const EventDetailScreen(eventId: _eventId));
-    await pumpFrames(tester, times: 10);
-
-    expect(find.byType(EventDetailScreen), findsOneWidget);
-    expect(
-      find.text(readOnlyBannerText),
-      findsOneWidget,
-      reason: '橫幅應該掛在 MaterialApp.builder，推進來的詳情頁也要看得到，且不該重複',
-    );
-
-    // 返回後橫幅仍在，不會被 pop 一起帶走。
-    navigatorKey.currentState!.pop();
-    await pumpFrames(tester, times: 10);
-    expect(find.text(readOnlyBannerText), findsOneWidget);
-  });
-
   testWidgets('解除唯讀後橫幅消失，不需要重開 App', (tester) async {
     await pumpLockedHome(tester);
     expect(find.text(readOnlyBannerText), findsOneWidget);

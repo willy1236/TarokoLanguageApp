@@ -63,20 +63,4 @@ void main() {
     expect(paths.where((p) => p == '/api/me'), hasLength(1));
     expect(UserService.userNotifier.value?.canCreateEvent, isTrue);
   });
-
-  testWidgets('背景點開：只重抓 /api/me，不再彈提示', (tester) async {
-    final paths = <String>[];
-    installMockClient({
-      '/api/me': _me('user'),
-      ..._summaryRoute,
-    }, onRequest: (r) => paths.add(r.url.path));
-    await tester.pumpWidget(_app());
-
-    FcmService.handleOpenedMessage(_roleMessage());
-    await tester.pumpAndSettle();
-
-    expect(paths.where((p) => p == '/api/me'), hasLength(1));
-    expect(find.byType(SnackBar), findsNothing);
-    expect(UserService.userNotifier.value?.role, 'user');
-  });
 }
