@@ -15,6 +15,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/constants/api.dart';
+import 'guest_mode_controller.dart';
 
 class AuthService {
   static const _storage = FlutterSecureStorage();
@@ -87,6 +88,24 @@ class AuthService {
     return _loginWithFirebaseUser(userCred.user);
   }
 
+  /// 以訪客身分登入：已有匿名的 Firebase 使用者就重用，否則建立新的。失敗 throw
+  /// [AuthException]。限時是因為自動換新訪客時啟動畫面在等它。
+  static Future<LoginResult> signInAsGuest() async {
+    const limit = Duration(seconds: 10);
+    try {
+      var user = _currentUserOrNull();
+      if (user == null || !user.isAnonymous) {
+        user = (await _auth.signInAnonymously().timeout(limit)).user;
+      }
+      return await _loginWithFirebaseUser(user, timeout: limit);
+    } on TimeoutException {
+      throw AuthException.network();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'network-request-failed') throw AuthException.network();
+      throw AuthException('無法以訪客身分進入：${e.message ?? e.code}');
+    }
+  }
+
   /// 靜默登入：重用裝置上先前已授權過本 app 的 Google 帳號，不叫出任何 UI。
   /// 成功回 [LoginResult]；無可用帳號或失敗回 `null`（不 throw），由呼叫端決定備援。
   /// 供整合測試自動登入使用；正式流程仍走 [signInWithGoogle]。
@@ -153,10 +172,17 @@ class AuthService {
     if (resp.statusCode != 200) throw loginErrorFor(resp);
 
     final data = jsonDecode(resp.body) as Map<String, dynamic>;
+    final result = LoginResult.fromJson(data);
+    // 訪客狀態要先於 token：反過來的話，中間送出的請求會把訪客當成會員。
+    await _storage.write(
+      key: GuestModeController.storageKey,
+      value: '${result.isGuest}',
+    );
+    guestModeController.setGuest(result.isGuest);
     // 刪除中帳號也會拿到 token：重新啟用端點要用它呼叫（見帳號刪除串接指南 §4）。
     await _storage.write(key: _tokenKey, value: data['session_token']);
     await _storage.write(key: _expiresKey, value: data['expires_at']);
-    return LoginResult.fromJson(data);
+    return result;
   }
 
   /// 刪除帳號前的 Apple 重新驗證：Apple 規定刪帳號要撤銷 Sign in with Apple
@@ -219,6 +245,8 @@ class AuthService {
   static Future<void> signOut() async {
     await _storage.delete(key: _tokenKey);
     await _storage.delete(key: _expiresKey);
+    await _storage.delete(key: GuestModeController.storageKey);
+    guestModeController.setGuest(false);
     // Web 沒走 google_sign_in（未 initialize），只需登出 Firebase。
     if (!kIsWeb) {
       try {
@@ -355,7 +383,15 @@ class LoginResult {
   final DateTime? purgeAt;
   final Map<String, dynamic>? user;
 
-  const LoginResult({required this.accountState, this.purgeAt, this.user});
+  /// 匿名登入的訪客。
+  final bool isGuest;
+
+  const LoginResult({
+    required this.accountState,
+    this.purgeAt,
+    this.user,
+    this.isGuest = false,
+  });
 
   bool get isActive => accountState == 'active';
   bool get isPendingDeletion => accountState == 'pending_deletion';
@@ -367,6 +403,7 @@ class LoginResult {
     accountState: json['account_state'] as String? ?? 'active',
     purgeAt: DateTime.tryParse(json['purge_at'] as String? ?? '')?.toLocal(),
     user: json['user'] as Map<String, dynamic>?,
+    isGuest: json['is_guest'] as bool? ?? false,
   );
 }
 

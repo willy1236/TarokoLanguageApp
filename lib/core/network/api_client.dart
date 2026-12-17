@@ -18,6 +18,7 @@ import '../utils/date_format.dart';
 import '../../main.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/auth_service.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/session_service.dart';
 
 /// multipart 的單一檔案。bytes 由呼叫端準備好（論壇附圖在 App 端壓縮後上傳，
@@ -476,7 +477,7 @@ class ApiClient {
     } else if (error.isAccountLocked) {
       _enterReadOnly();
     } else if (error.isUnauthorized) {
-      _forceLogout();
+      guestModeController.isGuest ? _renewGuest() : _forceLogout();
     } else if (error.isConsentRequired &&
         path != '/api/terms' &&
         !path.startsWith('/api/terms/')) {
@@ -503,6 +504,21 @@ class ApiClient {
       scaffoldMessengerKey.currentState
         ?..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(message)));
+    });
+  }
+
+  /// 訪客帳號由後端定期清除，之後的 401 是預期中的：換一個新訪客從啟動畫面重來，
+  /// 換不到才回登入頁。與 [_forceLogout] 共用 _loggingOut，同一批 401 只處理一次；
+  /// 換新途中訪客狀態會先被清掉，後到的 401 會走進 [_forceLogout]，也由它擋下。
+  static void _renewGuest() {
+    if (_loggingOut) return;
+    _loggingOut = true;
+    SessionService.renewGuest().then((renewed) {
+      _loggingOut = false;
+      navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        renewed ? '/splash' : '/login',
+        (route) => false,
+      );
     });
   }
 

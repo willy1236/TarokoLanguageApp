@@ -14,6 +14,7 @@ import '../../services/account_lock_controller.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/video_service.dart';
 import '../../shared/widgets/engagement_icon_button.dart';
+import '../../shared/widgets/guest_gate.dart';
 import '../../shared/widgets/hls_web_player/hls_web_player.dart';
 import '../../shared/widgets/app_back_button.dart';
 
@@ -185,7 +186,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   /// 樂觀更新，API 回傳真實計數後校正；失敗則還原。
   Future<void> _toggleLike() async {
     final video = _video;
-    if (video == null || _likeBusy) return;
+    if (video == null || _likeBusy || blockIfGuest(context)) return;
     // 唯讀帳號只擋「按讚」，取消讚後端放行。
     if (!video.isLiked && blockIfReadOnly()) return;
     setState(() {
@@ -214,7 +215,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
 
   Future<void> _toggleBookmark() async {
     final video = _video;
-    if (video == null || _bookmarkBusy) return;
+    if (video == null || _bookmarkBusy || blockIfGuest(context)) return;
     setState(() {
       _bookmarkBusy = true;
       _video = video.toggledBookmark();

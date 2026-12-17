@@ -16,6 +16,7 @@ import '../admin/admin_article_form_screen.dart';
 import '../admin/admin_error.dart';
 import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/engagement_icon_button.dart';
+import '../../shared/widgets/guest_gate.dart';
 import '../../shared/widgets/app_back_button.dart';
 import 'widgets/article_markdown.dart';
 
@@ -113,7 +114,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
   /// 樂觀更新，API 回傳真實計數後校正；失敗則還原。
   Future<void> _toggleLike() async {
     final article = _article;
-    if (article == null || _likeBusy) return;
+    if (article == null || _likeBusy || blockIfGuest(context)) return;
     // 唯讀帳號只擋「按讚」，取消讚後端放行。
     if (!article.isLiked && blockIfReadOnly()) return;
     setState(() {
@@ -142,7 +143,7 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
 
   Future<void> _toggleBookmark() async {
     final article = _article;
-    if (article == null || _bookmarkBusy) return;
+    if (article == null || _bookmarkBusy || blockIfGuest(context)) return;
     setState(() {
       _bookmarkBusy = true;
       _article = article.toggledBookmark();

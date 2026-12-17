@@ -8,6 +8,7 @@ import 'account_lock_controller.dart';
 import 'auth_service.dart';
 import 'chat_socket_service.dart';
 import 'fcm_service.dart';
+import 'guest_mode_controller.dart';
 import 'notification_summary_service.dart';
 import 'user_service.dart';
 
@@ -38,6 +39,9 @@ class SessionService {
   static Future<void> Function() deleteLocalToken = FcmService.deleteLocalToken;
   @visibleForTesting
   static Future<void> Function() clearAuth = AuthService.signOut;
+  @visibleForTesting
+  static Future<LoginResult> Function() signInAsGuest =
+      AuthService.signInAsGuest;
 
   /// 啟動時呼叫：本機 JWT 有效回 [RestoreResult.loggedIn]。JWT 已過期時先用
   /// 仍登入中的 Firebase 帳號換新 JWT，成功回 loggedIn；被拒絕才完整登出後回
@@ -60,9 +64,37 @@ class SessionService {
       case RefreshOutcome.serverUnavailable:
         return RestoreResult.serverUnavailable;
       case RefreshOutcome.rejected:
+        if (guestModeController.isGuest) {
+          return await renewGuest()
+              ? RestoreResult.loggedIn
+              : RestoreResult.loggedOut;
+        }
         await signOut(unregisterDevice: false);
         return RestoreResult.loggedOut;
     }
+  }
+
+  /// 訪客帳號被後端清除後換一個新的，回傳是否成功；失敗時已完整登出。
+  /// 要用完整的 [signOut]：不登出 Firebase 的話，[signInAsGuest] 會重用
+  /// 已經不存在的匿名帳號。
+  static Future<bool> renewGuest() async {
+    await signOut(unregisterDevice: false);
+    try {
+      await signInAsGuest();
+      return true;
+    } catch (e) {
+      debugPrint('SessionService: 重新建立訪客失敗：$e');
+      return false;
+    }
+  }
+
+  /// 清掉前一個身分留在記憶體的資料。登出，以及訪客直接登入成正式帳號時都要做；
+  /// 漏掉的話 `UserService.fetchMe` 會回傳前一個身分的快取。
+  static void clearUserState() {
+    chatController.disconnect();
+    UserService.clearCache();
+    NotificationSummaryService.clear();
+    accountLockController.setLocked(false);
   }
 
   /// [unregisterDevice] 為 false 時不打後端註銷、只刪本機 FCM token：JWT 已失效
@@ -82,9 +114,7 @@ class SessionService {
     } else {
       await deleteLocalToken();
     }
-    UserService.clearCache();
-    NotificationSummaryService.clear();
-    accountLockController.setLocked(false);
+    clearUserState();
     try {
       await clearAuth();
     } catch (e) {

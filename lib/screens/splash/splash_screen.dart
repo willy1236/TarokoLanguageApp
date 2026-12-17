@@ -6,6 +6,7 @@ import '../../models/user_model.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/account_service.dart';
 import '../../services/fcm_service.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/session_service.dart';
 import '../../services/terms_service.dart';
 import '../../services/user_service.dart';
@@ -74,6 +75,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
   /// 已登入：查帳號狀態、使用者資料與條款，導去該去的第一頁。
   Future<void> _enter() async {
+    // 先記下來：下面兩個請求並行，先到的 401 會讓 ApiClient 開始換新訪客並清掉狀態。
+    final isGuest = guestModeController.isGuest;
     // /me 沒有帳號狀態欄位，鎖定（唯讀）要另查 status；與 /me 並行，
     // 查不到（離線）就維持非唯讀，寫入時由 403 ACCOUNT_LOCKED 補救。
     final lockCheck = AccountService.fetchStatus()
@@ -90,7 +93,9 @@ class _SplashScreenState extends State<SplashScreen> {
       // 未同意條款：ApiClient 已導去同意畫面，同意後由該畫面接續導頁，這裡再導會疊兩層。
       if (e.isAccountPendingDeletion ||
           e.isAccountPurged ||
-          e.isConsentRequired) {
+          e.isConsentRequired ||
+          // 訪客已被清除：ApiClient 正在換新訪客並重新導到本頁。
+          (isGuest && e.isUnauthorized)) {
         return;
       }
       debugPrint('SplashScreen: fetchMe 失敗，略過完善資料檢查：$e');
@@ -107,7 +112,11 @@ class _SplashScreenState extends State<SplashScreen> {
     }
     await lockCheck;
     if (!mounted) return;
-    final route = entryRouteFor(user, allConsented: allConsented);
+    final route = entryRouteFor(
+      user,
+      allConsented: allConsented,
+      isGuest: isGuest,
+    );
     Navigator.pushReplacementNamed(context, route);
     // 冷啟動由通知帶出的深連結導頁必須排在這裡之後，
     // 否則會被上面這行 pushReplacementNamed 蓋掉（見 fcm_service.dart）。

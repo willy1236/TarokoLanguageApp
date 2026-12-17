@@ -46,6 +46,7 @@ import 'account_lock_controller.dart';
 import 'auth_service.dart';
 import 'directed_call_service.dart';
 import 'event_service.dart';
+import 'guest_mode_controller.dart';
 import 'inbox_service.dart';
 import 'notification_summary_service.dart';
 import 'user_service.dart';
@@ -352,6 +353,8 @@ class FcmService {
   }
 
   static Future<void> _uploadIfLoggedIn(String token) async {
+    // 訪客收不到任何推播，後端也不收訪客的裝置。
+    if (guestModeController.isGuest) return;
     if (!await AuthService.isLoggedIn()) return;
     final platform = PlatformFeatures.devicePlatform;
     try {

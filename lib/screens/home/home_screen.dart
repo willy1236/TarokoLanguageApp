@@ -122,8 +122,12 @@ class HomeScreen extends StatelessWidget {
   final bool weeklyBonusEarned;
   final VoidCallback? onCheckin;
 
+  /// 訪客沒有簽到與小米幣，不顯示進度卡。
+  final bool isGuest;
+
   const HomeScreen({
     super.key,
+    this.isGuest = false,
     this.onShowProfile,
     this.onNavigateToTab,
     this.displayName,
@@ -373,7 +377,7 @@ class HomeScreen extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        '${displayName ?? 'Yudaw'}${context.modeText('，今天學什麼？', kids: '，今天想學什麼呢？')}',
+                        '${isGuest ? '訪客' : displayName ?? 'Yudaw'}${context.modeText('，今天學什麼？', kids: '，今天想學什麼呢？')}',
                         maxLines: 1,
                         style: AppTypography.serif(
                           fontSize: seniorMode
@@ -404,18 +408,19 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 18),
-
           // ③ 今日進度卡（暗色）
-          _TodayProgressCard(
-            millet: millet,
-            checkedInToday: checkedInToday,
-            checkinStreak: checkinStreak,
-            weeklyCheckinCount: weeklyCheckinCount,
-            weeklyBonusEarned: weeklyBonusEarned,
-            seniorMode: seniorMode,
-            onCheckin: onCheckin,
-          ),
+          if (!isGuest) ...[
+            const SizedBox(height: 18),
+            _TodayProgressCard(
+              millet: millet,
+              checkedInToday: checkedInToday,
+              checkinStreak: checkinStreak,
+              weeklyCheckinCount: weeklyCheckinCount,
+              weeklyBonusEarned: weeklyBonusEarned,
+              seniorMode: seniorMode,
+              onCheckin: onCheckin,
+            ),
+          ],
         ],
       ),
     );
