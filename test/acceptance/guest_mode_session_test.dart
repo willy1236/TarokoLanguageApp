@@ -45,11 +45,13 @@ void main() {
   });
 
   /// 觸發一次會 401 的操作（任何一支 API 都行）。
-  Future<void> poke(WidgetTester tester) async {
+  Future<void> poke(WidgetTester tester, {bool pastSplash = true}) async {
     ApiClient.get('/api/videos').then<void>((_) {}, onError: (Object _) {});
     await pumpFrames(tester, times: 15);
-    await tester.pump(const Duration(seconds: 3));
-    await pumpFrames(tester, times: 10);
+    if (pastSplash) {
+      await tester.pump(const Duration(seconds: 3));
+      await pumpFrames(tester, times: 10);
+    }
   }
 
   group('使用中 401', () {
@@ -92,7 +94,7 @@ void main() {
       await startAsMember(tester, backend);
       backend.revokeMemberTokens();
 
-      await poke(tester);
+      await poke(tester, pastSplash: false);
 
       expect(find.text('Google'), findsOneWidget);
       expect(find.text('登入已過期，請重新登入'), findsOneWidget);

@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_1/main.dart' show navigatorKey;
 import 'package:flutter_application_1/services/category_service.dart';
+import 'package:flutter_application_1/shared/widgets/module_search_bar.dart';
 import 'package:flutter_application_1/services/guest_mode_controller.dart';
 import 'package:flutter_application_1/services/session_service.dart';
 import 'package:flutter_application_1/shared/widgets/guest_gate.dart';
@@ -188,11 +189,7 @@ void main() {
     await tapTab(tester, '學習影音');
     await tapText(tester, '影音');
 
-    await tapFinder(
-      tester,
-      find.text('文化紀錄').first,
-      '影音分類',
-    );
+    await tapFinder(tester, find.text('文化紀錄').first, '影音分類');
     expect(
       backend.callsTo('GET', '/api/videos').last.query['category'],
       'cultural',
@@ -218,6 +215,16 @@ void main() {
     expect(backend.callsTo('GET', '/api/videos/search').last.query['q'], '織布');
     expect(find.text('織布的故事'), findsWidgets);
 
+    await tester.scrollUntilVisible(
+      find.text('相關部落'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ModuleSearchFilterRow),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tapText(tester, '相關部落');
     await tapText(tester, '測試部落');
     expect(

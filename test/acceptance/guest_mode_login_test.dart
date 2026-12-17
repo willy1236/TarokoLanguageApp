@@ -147,6 +147,11 @@ void main() {
 
     await tapText(tester, 'Google');
 
+    // 新會員還沒同意條款：先到條款頁，同意後才進填基本資料。
+    expect(find.text('同意《服務條款》'), findsOneWidget);
+    await tapText(tester, '同意《服務條款》');
+    await tapText(tester, '同意《隱私權政策》');
+
     expect(find.text('COMPLETE_PROFILE'), findsOneWidget);
     expect(guestModeController.isGuest, isFalse);
   });
