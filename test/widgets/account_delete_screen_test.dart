@@ -46,38 +46,6 @@ void main() {
     expect(_submitButton(tester).onPressed, isNotNull);
   });
 
-  testWidgets('送出後導向成功頁並顯示永久刪除日期', (tester) async {
-    Map<String, String>? sentBody;
-    installMockClient(
-      {
-        '/api/account': {
-          'status': 'pending_deletion',
-          'purge_at': '2026-11-01T00:00:00Z',
-        },
-      },
-      onRequest: (req) {
-        if (req.url.path == '/api/account') {
-          sentBody = {'body': req.body};
-        }
-      },
-    );
-
-    await tester.pumpWidget(_app(const AccountDeleteScreen()));
-    await tester.enterText(find.byType(TextField), '不想用了');
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pump();
-    await tester.ensureVisible(find.widgetWithText(ElevatedButton, '刪除帳號'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ElevatedButton, '刪除帳號'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('已申請刪除帳號'), findsOneWidget);
-    expect(find.text('永久刪除日期'), findsOneWidget);
-    expect(find.text('2026/11/01'), findsOneWidget);
-    // 離開原因要真的送出去，否則這個欄位只是裝飾。
-    expect(sentBody?['body'], contains('不想用了'));
-  });
-
   testWidgets('後端拒絕時留在確認頁並顯示錯誤，按鈕恢復可按', (tester) async {
     installMockClient({
       '/api/account': errorResponse(

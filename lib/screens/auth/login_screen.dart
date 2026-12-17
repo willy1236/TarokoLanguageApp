@@ -15,7 +15,13 @@ import '../../core/constants/app_typography.dart';
 import '../../shared/widgets/status_bar_scope.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Google 登入的來源；測試沒有 Google／Firebase SDK，換成假的。
+  final Future<LoginResult> Function() signInWithGoogle;
+
+  const LoginScreen({
+    super.key,
+    this.signInWithGoogle = AuthService.signInWithGoogle,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -279,7 +285,7 @@ class _LoginScreenState extends State<LoginScreen> {
               label: 'Google',
               onTap: _loggingProvider != null
                   ? null
-                  : () => _handleLogin('google', AuthService.signInWithGoogle),
+                  : () => _handleLogin('google', widget.signInWithGoogle),
             ),
           ],
         ),

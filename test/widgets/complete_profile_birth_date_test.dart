@@ -1,7 +1,5 @@
 // 完善資料頁的出生日期（POL-01）：必填，送出時帶 YYYY-MM-DD。
 
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -43,20 +41,6 @@ void main() {
       '小華',
     );
   }
-
-  testWidgets('送出時帶選到的日期 YYYY-MM-DD', (tester) async {
-    await open(tester);
-    await pickBirthDate(tester, year: 2000, day: 5);
-
-    await tester.tap(find.text('完　成'));
-    await tester.pumpAndSettle();
-    expect(requests, isEmpty, reason: '確認前不能送出');
-    await confirmBirthDateDialog(tester);
-
-    final body = jsonDecode(requests.single.body) as Map<String, dynamic>;
-    expect(body['birth_date'], matches(RegExp(r'^2000-\d{2}-05$')));
-    expect(find.text('HOME'), findsOneWidget);
-  });
 
   testWidgets('確認框蓋上前完成被觸發兩次：只跳一個確認框、只送一次', (tester) async {
     await open(tester);

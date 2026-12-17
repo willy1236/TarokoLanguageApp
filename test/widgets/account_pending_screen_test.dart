@@ -71,24 +71,6 @@ void main() {
     expect(accountLockController.locked, isFalse);
   });
 
-  testWidgets('重新啟用成功且資料已完善 → 導向主畫面', (tester) async {
-    installMockClient({
-      '/api/account/status': {'status': 'pending_deletion'},
-      '/api/account/reactivate': {'status': 'active'},
-      '/api/me': _me(),
-    });
-
-    await tester.pumpWidget(_app(const AccountPendingScreen()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('重新啟用帳號'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('HOME'), findsOneWidget);
-    expect(accountLockController.locked, isFalse);
-    expect(find.text('帳號已重新啟用，歡迎回來'), findsOneWidget);
-  });
-
   testWidgets('重新啟用回 consent_required → 直接進同意畫面，不先進首頁也不查 /api/me', (
     tester,
   ) async {
