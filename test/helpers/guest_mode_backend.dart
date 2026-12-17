@@ -290,8 +290,9 @@ class GuestModeBackend {
     final terms = RegExp(r'^/api/terms(?:/(\w+)(/consent)?)?$')
         .firstMatch(path);
     if (terms != null) return _terms(acct, method, terms.group(1), body);
-    if (!acct.allConsented)
+    if (!acct.allConsented) {
       return errorResponse('CONSENT_REQUIRED', status: 403);
+    }
 
     final script = scripted[key];
     if (script != null) return _scripted(key, script);

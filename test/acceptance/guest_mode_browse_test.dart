@@ -188,7 +188,11 @@ void main() {
     await tapTab(tester, '學習影音');
     await tapText(tester, '影音');
 
-    await tapText(tester, '文化紀錄');
+    await tapFinder(
+      tester,
+      find.text('文化紀錄').first,
+      '影音分類',
+    );
     expect(
       backend.callsTo('GET', '/api/videos').last.query['category'],
       'cultural',

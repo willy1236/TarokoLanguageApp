@@ -5,7 +5,6 @@
 // 取代的人工重測：等訪客帳號被清掉（或手動刪掉）再開 App／繼續操作，看會不會
 // 卡在「登入已過期」；換新失敗時看會不會反覆重試。
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -49,6 +48,8 @@ void main() {
   Future<void> poke(WidgetTester tester) async {
     ApiClient.get('/api/videos').then<void>((_) {}, onError: (Object _) {});
     await pumpFrames(tester, times: 15);
+    await tester.pump(const Duration(seconds: 3));
+    await pumpFrames(tester, times: 10);
   }
 
   group('使用中 401', () {
@@ -118,6 +119,8 @@ void main() {
         usePhoneSurface(tester);
 
         await relaunch(tester, backend);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pump(const Duration(seconds: 1));
         await pumpFrames(tester, times: 20);
 
         expect(backend.guestSignIns, 2, reason: '只換新一次，不重複');
