@@ -234,7 +234,7 @@ class FcmService {
     // ignore: deprecated_member_use
     _fm.onTokenRefresh.listen((token) {
       _lastToken = token;
-      _uploadIfLoggedIn(token);
+      uploadIfLoggedIn(token);
     });
   }
 
@@ -322,7 +322,7 @@ class FcmService {
     final token = await _fm.getToken();
     if (token == null) return;
     _lastToken = token;
-    await _uploadIfLoggedIn(token);
+    await uploadIfLoggedIn(token);
   }
 
   /// 登出前呼叫：從後端移除本裝置 token，並刪掉本機 token。
@@ -352,7 +352,8 @@ class FcmService {
     }
   }
 
-  static Future<void> _uploadIfLoggedIn(String token) async {
+  @visibleForTesting
+  static Future<void> uploadIfLoggedIn(String token) async {
     // 訪客收不到任何推播，後端也不收訪客的裝置。
     if (guestModeController.isGuest) return;
     if (!await AuthService.isLoggedIn()) return;

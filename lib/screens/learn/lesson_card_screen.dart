@@ -123,7 +123,7 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
   }
 
   /// 訪客沒有測驗紀錄可查，直接用交卷回應顯示詳解。
-  Widget _guestReview(QuizResult result) {
+  Widget _guestReview(BuildContext context, QuizResult result) {
     final session = _flow.session!;
     return QuizHistoryDetailScreen(
       sessionId: session.sessionId,
@@ -194,8 +194,9 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) =>
-                      isGuest ? _guestReview(result) : const HistoryScreen(),
+                  builder: (routeContext) => isGuest
+                      ? _guestReview(routeContext, result)
+                      : const HistoryScreen(),
                 ),
               ),
               child: Text(
