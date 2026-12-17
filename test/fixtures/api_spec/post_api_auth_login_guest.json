@@ -1,0 +1,13 @@
+{
+  "_source": "docs/tickets/2026-12-17_訪客模式_任務拆解.md T-01「POST /api/auth/login 的所有 200 回應加 is_guest: boolean」；其餘欄位照既有登入回應（session_token、expires_at、user）自組",
+  "session_token": "guest-jwt-sample",
+  "expires_at": "2027-12-17T08:00:00.000Z",
+  "is_guest": true,
+  "user": {
+    "uid": 901,
+    "provider": "anonymous",
+    "display_name": null,
+    "friend_code": null,
+    "profile_completed": false
+  }
+}
