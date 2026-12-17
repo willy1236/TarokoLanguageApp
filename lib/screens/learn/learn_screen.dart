@@ -34,6 +34,9 @@ class LearnScreen extends StatefulWidget {
 }
 
 class _LearnScreenState extends State<LearnScreen> {
+  /// 建立時讀一次：身分切換一律靠導頁重建，與 GuestGate 一致。
+  final bool _isGuest = guestModeController.isGuest;
+
   late Future<List<LevelInfo>> _levelsFuture;
   String? _quizSuggestedLevel;
   String? _listeningSuggestedLevel;
@@ -91,7 +94,7 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   Future<void> _loadSuggestedLevel() async {
-    if (guestModeController.isGuest) return; // 訪客沒有分級測驗
+    if (_isGuest) return; // 訪客沒有分級測驗
     try {
       // 分級測驗會在後端改寫建議等級，快取的 user 是舊的，必須強制重抓。
       final user = await UserService.fetchMe(forceRefresh: true);
@@ -249,7 +252,7 @@ class _LearnScreenState extends State<LearnScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (!guestModeController.isGuest) ...[
+                    if (!_isGuest) ...[
                       _suggestedLevelLoaded && _hasAnyPlacement
                           ? LearnPlacementSummaryCard(
                               quizLevel: _quizSuggestedLevel,
@@ -278,7 +281,7 @@ class _LearnScreenState extends State<LearnScreen> {
                         ),
                       ),
                     ),
-                    if (!guestModeController.isGuest) ...[
+                    if (!_isGuest) ...[
                       const SizedBox(height: 12),
                       LearnQuizEntryCard(
                         icon: Icons.history,

@@ -30,6 +30,9 @@ class LessonCardScreen extends StatefulWidget {
 }
 
 class _LessonCardScreenState extends State<LessonCardScreen> {
+  /// 建立時讀一次：身分切換一律靠導頁重建，與 GuestGate 一致。
+  final bool _isGuest = guestModeController.isGuest;
+
   final _audio = QuizAudio();
 
   /// questionId → 出題方向，題卡說明用。
@@ -144,7 +147,7 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
 
   Widget _buildResult(BuildContext context) {
     final result = _flow.result!;
-    final isGuest = guestModeController.isGuest;
+    final isGuest = _isGuest;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
