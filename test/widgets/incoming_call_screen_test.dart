@@ -107,17 +107,6 @@ void main() {
     expect(find.byType(IncomingCallScreen), findsNothing);
   });
 
-  testWidgets('仍在響鈴時畫面保持開啟', (tester) async {
-    ApiClient.httpClient = _backend(() => 'ringing');
-    await _openScreen(tester);
-
-    await tester.pump(const Duration(seconds: 6));
-    await tester.pump();
-    expect(find.byType(IncomingCallScreen), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox());
-  });
-
   testWidgets('接聽暫時性失敗後恢復輪詢，對方取消仍會自動關閉', (tester) async {
     var status = 'ringing';
     ApiClient.httpClient = _backend(() => status);

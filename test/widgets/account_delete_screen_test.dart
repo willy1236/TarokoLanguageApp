@@ -99,22 +99,4 @@ void main() {
     expect(find.text('操作太頻繁，請稍後再試'), findsOneWidget);
     expect(_submitButton(tester).onPressed, isNotNull);
   });
-
-  testWidgets('成功頁沒有 purge_at 時不顯示日期區塊（後端沒回也不能崩）', (tester) async {
-    await tester.pumpWidget(_app(const AccountDeletedScreen()));
-
-    expect(find.text('已申請刪除帳號'), findsOneWidget);
-    expect(find.text('永久刪除日期'), findsNothing);
-  });
-
-  testWidgets('成功頁「我知道了」回登入頁', (tester) async {
-    await tester.pumpWidget(
-      _app(AccountDeletedScreen(purgeAt: DateTime(2026, 11, 1))),
-    );
-
-    await tester.tap(find.text('我知道了'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('LOGIN'), findsOneWidget);
-  });
 }

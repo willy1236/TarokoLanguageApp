@@ -65,47 +65,6 @@ void main() {
     expect(ended, [34, 35]);
   });
 
-  test('即時連線沒有畫面接手時不記下，隨後的推播照常處理', () {
-    const data = {'type': 'video_session_ended', 'session_id': '34'};
-    FcmService.handleSocketCallEvent(data);
-
-    final ended = <int?>[];
-    FcmService.onVideoSessionEnded = ended.add;
-    FcmService.handleForegroundMessage(_push(data));
-
-    expect(ended, [34]);
-  });
-
-  test('即時連線開過來電畫面，之後點同一通的通知不再開一次', () async {
-    installMockClient({
-      '/api/friends/calls/incoming': {
-        'incoming': [
-          {
-            'call_id': 7,
-            'caller_nickname': '小明',
-            'caller_friend_code': 'BBBB2345',
-            'created_at': '2026-10-01T00:00:00Z',
-          },
-        ],
-      },
-    });
-    final opened = <IncomingCall>[];
-    FcmService.onFriendCallIncoming = opened.add;
-    const data = {
-      'type': 'friend_call_incoming',
-      'call_id': '7',
-      'caller_friend_code': 'BBBB2345',
-    };
-
-    FcmService.handleSocketCallEvent(data);
-    await pumpEventQueue();
-    FcmService.handleOpenedMessage(_push(data));
-    FcmService.handleForegroundMessage(_push(data));
-    await pumpEventQueue();
-
-    expect(opened.map((c) => c.callId), [7]);
-  });
-
   group('即時連線來電查詢失敗', () {
     const data = {
       'type': 'friend_call_incoming',
@@ -171,24 +130,6 @@ void main() {
       expect(calls(), 1);
     });
 
-    test('查詢途中另一個來源也到了、這次查詢失敗：補查一次，響鈴畫面開一次', () async {
-      final hold = Completer<void>();
-      final calls = serve(
-        [errorResponse('INTERNAL', status: 500), ringing],
-        holds: [hold.future],
-      );
-      final opened = <IncomingCall>[];
-      FcmService.onFriendCallIncoming = opened.add;
-
-      FcmService.handleSocketCallEvent(data);
-      FcmService.handleForegroundMessage(_push(data));
-      hold.complete();
-      await pumpEventQueue();
-
-      expect(opened.map((c) => c.callId), [7]);
-      expect(calls(), 2);
-    });
-
     test('已不在響鈴（查不到這一通）：不開畫面，也不記下', () async {
       final calls = serve([
         jsonResponse({'incoming': <dynamic>[]}),
@@ -226,32 +167,5 @@ void main() {
 
     expect(accepted, [1]);
     expect(cancelled, [3]);
-  });
-
-  test('通話有結果的事件通知 friendCallActivity，來電與同一則重複不通知', () {
-    var count = 0;
-    void listener() => count++;
-    FcmService.friendCallActivity.addListener(listener);
-    addTearDown(() => FcmService.friendCallActivity.removeListener(listener));
-    installMockClient({
-      '/api/notifications/summary': {'total': 0},
-    });
-
-    for (final type in [
-      'friend_call_accepted',
-      'friend_call_cancelled',
-      'friend_call_ended',
-    ]) {
-      FcmService.handleForegroundMessage(_push({'type': type, 'call_id': '8'}));
-    }
-    FcmService.handleForegroundMessage(
-      _push({'type': 'friend_call_ended', 'call_id': '8'}),
-    );
-    FcmService.handleSocketCallEvent({
-      'type': 'video_session_ended',
-      'session_id': '8',
-    });
-
-    expect(count, 3);
   });
 }

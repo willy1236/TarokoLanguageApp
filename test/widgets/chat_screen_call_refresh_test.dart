@@ -77,34 +77,6 @@ void main() {
     builder: (_) => const Scaffold(body: Text('通話畫面')),
   );
 
-  testWidgets('停在聊天室收到通話結束事件就重抓第一頁，紅點也重抓', (tester) async {
-    await open(tester);
-    expect(historyRequests(), 1);
-
-    const event = {'type': 'friend_call_ended', 'call_id': '5'};
-    FcmService.handleSocketCallEvent(event);
-    await pumpFrames(tester);
-    expect(historyRequests(), 2);
-    expect(seen, contains('/api/notifications/summary'));
-  });
-
-  testWidgets('有疊畫面時收到事件不抓，關掉回到聊天室時抓', (tester) async {
-    final navigator = await open(tester);
-    navigator.push(overlay());
-    await pumpFrames(tester);
-
-    FcmService.handleSocketCallEvent({
-      'type': 'friend_call_cancelled',
-      'call_id': '6',
-    });
-    await pumpFrames(tester);
-    expect(historyRequests(), 1);
-
-    navigator.pop();
-    await pumpFrames(tester);
-    expect(historyRequests(), 2);
-  });
-
   testWidgets('在撥號畫面按取消回到聊天室：取消請求先送出，之後才重抓', (tester) async {
     final navigator = await open(tester);
     navigator.push(

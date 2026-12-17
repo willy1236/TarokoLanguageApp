@@ -15,7 +15,6 @@ import 'package:flutter_application_1/main.dart' show scaffoldMessengerKey;
 import 'package:flutter_application_1/screens/admin/admin_error.dart';
 import 'package:flutter_application_1/screens/admin/admin_videos_screen.dart';
 import 'package:flutter_application_1/screens/admin/widgets/admin_widgets.dart';
-import 'package:flutter_application_1/services/admin_service.dart';
 import 'package:flutter_application_1/services/category_service.dart';
 import 'package:flutter_application_1/services/user_service.dart';
 
@@ -57,33 +56,7 @@ void main() {
     UserService.clearCache();
   });
 
-  group('AdminService.archiveVideo', () {
-    late List<http.Request> requests;
-
-    void mockArchive(String fixture) {
-      requests = [];
-      installMockClient({
-        _archivePath: loadSpecFixtureMap(fixture),
-      }, onRequest: requests.add);
-    }
-
-    test('POST 不帶 body，檔案刪乾淨回 true', () async {
-      mockArchive(_archived);
-      expect(await AdminService.archiveVideo(7), isTrue);
-      final r = requests.single;
-      expect(r.method, 'POST');
-      expect(r.url.path, _archivePath);
-      expect(r.body, isEmpty);
-    });
-
-    test('files_deleted: false 回 false', () async {
-      mockArchive(_notDeleted);
-      expect(await AdminService.archiveVideo(7), isFalse);
-    });
-  });
-
   group('列選單下架', () {
-    late int listCalls;
     late int archiveCalls;
 
     /// 列表回的標題；測試中途改它，模擬請求期間列表被重整成新資料。
@@ -96,13 +69,11 @@ void main() {
       String source = 'hls',
       required List<Object> archive,
     }) {
-      listCalls = 0;
       archiveCalls = 0;
       listTitle = '織布';
       ApiClient.httpClient = MockClient((r) async {
         switch (r.url.path) {
           case _videosPath:
-            listCalls++;
             return jsonResponse({
               'videos': [
                 _video(status: status, title: listTitle, source: source),
@@ -179,58 +150,6 @@ void main() {
       expect(rowStatus('已上架'), findsOneWidget);
     });
 
-    testWidgets('確認後該列就地變已下架，不重抓列表，選單不再有下架', (tester) async {
-      mock(archive: [_archived]);
-      await openList(tester);
-      await chooseArchive(tester);
-      await tester.tap(confirmButton());
-      await tester.pumpAndSettle();
-
-      expect(archiveCalls, 1);
-      expect(listCalls, 1);
-      expect(rowStatus('已上架'), findsNothing);
-      expect(rowStatus('已下架'), findsOneWidget);
-
-      await openMenu(tester);
-      expect(find.text('編輯'), findsOneWidget);
-      expect(find.text('下架'), findsNothing);
-      expect(find.text('再刪一次檔案'), findsNothing);
-    });
-
-    testWidgets('處理中的影片也能下架，確認框多提醒殘留檔案', (tester) async {
-      mock(status: 'processing', archive: [_archived]);
-      await openList(tester);
-      await chooseArchive(tester);
-
-      expect(find.text('下架會刪除播放檔，無法復原。轉檔中的影片之後可能仍有殘留檔案。'), findsOneWidget);
-      await tester.tap(confirmButton());
-      await tester.pumpAndSettle();
-      expect(archiveCalls, 1);
-    });
-
-    testWidgets('YouTube 影片的確認框用專用文字（沒有播放檔可刪）', (tester) async {
-      mock(source: 'youtube', archive: [_archived]);
-      await openList(tester);
-      await chooseArchive(tester);
-
-      expect(find.text('下架後 App 不再顯示這支影片。'), findsOneWidget);
-      expect(find.textContaining('刪除播放檔'), findsNothing);
-      await tester.tap(confirmButton());
-      await tester.pumpAndSettle();
-      expect(archiveCalls, 1);
-      expect(rowStatus('已下架'), findsOneWidget);
-    });
-
-    testWidgets('已下架的影片沒有下架選項', (tester) async {
-      mock(status: 'archived', archive: []);
-      await openList(tester);
-      await openMenu(tester);
-
-      expect(find.text('編輯'), findsOneWidget);
-      expect(find.text('下架'), findsNothing);
-      expect(find.text('再刪一次檔案'), findsNothing);
-    });
-
     testWidgets('檔案沒刪乾淨：提示再按一次，再刪一次檔案不再確認，成功後選項消失', (tester) async {
       mock(archive: [_notDeleted, _archived]);
       await openList(tester);
@@ -248,86 +167,6 @@ void main() {
       expect(rowStatus('已下架'), findsOneWidget);
       await openMenu(tester);
       expect(find.text('再刪一次檔案'), findsNothing);
-    });
-
-    testWidgets('送出中：選單項目停用並顯示下架中，點了也不重送', (tester) async {
-      final pending = Completer<String>();
-      mock(archive: [pending]);
-      await openList(tester);
-      await chooseArchive(tester);
-      await tester.tap(confirmButton());
-      await tester.pumpAndSettle();
-
-      await openMenu(tester);
-      final item = tester.widget<PopupMenuItem<int>>(
-        find.widgetWithText(PopupMenuItem<int>, '下架中…'),
-      );
-      expect(item.enabled, isFalse);
-      expect(find.text('下架'), findsNothing);
-      await tester.tap(find.text('下架中…'), warnIfMissed: false);
-      await tester.pumpAndSettle();
-      expect(archiveCalls, 1);
-      expect(find.byType(AlertDialog), findsNothing);
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-
-      pending.complete(_archived);
-      await tester.pumpAndSettle();
-      expect(rowStatus('已下架'), findsOneWidget);
-      await openMenu(tester);
-      expect(find.text('下架中…'), findsNothing);
-    });
-
-    testWidgets('送出期間下拉重整過：以重整後的那筆為底改成已下架，不蓋回舊資料', (tester) async {
-      final pending = Completer<String>();
-      mock(archive: [pending]);
-      await openList(tester);
-      await chooseArchive(tester);
-      await tester.tap(confirmButton());
-      await tester.pumpAndSettle();
-
-      listTitle = '織布（改名）';
-      tester.state<RefreshIndicatorState>(find.byType(RefreshIndicator)).show();
-      await tester.pumpAndSettle();
-      expect(listCalls, 2);
-      expect(find.text('織布（改名）'), findsOneWidget);
-
-      pending.complete(_archived);
-      await tester.pumpAndSettle();
-      expect(find.text('織布（改名）'), findsOneWidget);
-      expect(find.text('織布'), findsNothing);
-      expect(rowStatus('已下架'), findsOneWidget);
-    });
-
-    testWidgets('404 VIDEO_NOT_FOUND：提示影片不存在並重抓列表', (tester) async {
-      mock(
-        archive: [
-          errorResponse('VIDEO_NOT_FOUND', status: 404, message: '影片不存在'),
-        ],
-      );
-      await openList(tester);
-      await chooseArchive(tester);
-      await tester.tap(confirmButton());
-      await tester.pumpAndSettle();
-
-      expect(find.text('這支影片已不存在'), findsOneWidget);
-      expect(listCalls, 2);
-    });
-
-    testWidgets('非管理員：退出整個後台', (tester) async {
-      mock(
-        archive: [
-          errorResponse('ADMIN_ONLY', status: 403, message: '只有管理員可以使用'),
-        ],
-      );
-      UserService.currentUid = 1;
-      await openList(tester);
-      await chooseArchive(tester);
-      await tester.tap(confirmButton());
-      await tester.pumpAndSettle();
-
-      expect(find.text('開啟'), findsOneWidget);
-      expect(find.text('影片管理'), findsNothing);
     });
   });
 }

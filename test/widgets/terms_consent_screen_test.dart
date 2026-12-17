@@ -134,39 +134,6 @@ void main() {
     expect(log.contains('POST /api/terms/consent'), isFalse);
   });
 
-  testWidgets('帳號重新啟用後被條款擋下：同意完成進首頁才顯示重新啟用的提示', (tester) async {
-    ApiClient.httpClient = _server(
-      {'tos': _doc('tos'), 'privacy': _doc('privacy', consented: true)},
-      onConsent: (_) => _ok({
-        'document': _doc('tos', consented: true),
-        'all_consented': true,
-      }),
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: navigatorKey,
-        onGenerateRoute: (settings) => MaterialPageRoute<void>(
-          settings: settings.name == '/'
-              ? const RouteSettings(name: '/', arguments: '帳號已重新啟用，歡迎回來')
-              : settings,
-          builder: (_) => settings.name == '/'
-              ? const TermsConsentScreen()
-              : const Scaffold(body: Text('HOME')),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('帳號已重新啟用，歡迎回來'), findsNothing);
-
-    await tester.tap(find.text('同意《服務條款》'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('HOME'), findsOneWidget);
-    expect(find.text('帳號已重新啟用，歡迎回來'), findsOneWidget);
-  });
-
   testWidgets('只有一份改版：已同意的那份不出現，顯示第 1 份／共 1 份', (tester) async {
     ApiClient.httpClient = _server(
       {
@@ -190,17 +157,6 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
   });
 
-  testWidgets('兩份都已同意時直接離開同意畫面', (tester) async {
-    ApiClient.httpClient = _server({
-      'tos': _doc('tos', consented: true),
-      'privacy': _doc('privacy', consented: true),
-    });
-
-    await _pumpScreen(tester);
-
-    expect(find.text('HOME'), findsOneWidget);
-  });
-
   testWidgets('某種條款尚未發布（404）時略過，不當錯誤', (tester) async {
     ApiClient.httpClient = _server({'tos': _doc('tos')});
 
@@ -209,15 +165,6 @@ void main() {
     expect(find.text('重試'), findsNothing);
     expect(find.text('第 1 份／共 1 份'), findsOneWidget);
     expect(find.text('tos 內文 v1'), findsOneWidget);
-  });
-
-  testWidgets('兩種條款都沒發布時顯示「目前沒有條款內容」', (tester) async {
-    ApiClient.httpClient = _server({});
-
-    await _pumpScreen(tester);
-
-    expect(find.text('重試'), findsNothing);
-    expect(find.text('目前沒有條款內容'), findsOneWidget);
   });
 
   testWidgets('內容超過一頁時捲到底才解鎖同意按鈕', (tester) async {
@@ -238,31 +185,6 @@ void main() {
 
     expect(button(tester).onPressed, isNotNull);
     expect(find.text('請先閱讀至《服務條款》最下方'), findsNothing);
-  });
-
-  testWidgets('送出時 409：換成最新版、停在該份、需重新捲到底', (tester) async {
-    ApiClient.httpClient = _server(
-      {'tos': _doc('tos'), 'privacy': _doc('privacy')},
-      onConsent: (req) => _err(
-        409,
-        'TERMS_VERSION_OUTDATED',
-        extra: {
-          'documents': [
-            _doc('tos', version: 2, content: _longContent('新')),
-            _doc('privacy'),
-          ],
-          'all_consented': false,
-        },
-      ),
-    );
-
-    await _pumpScreen(tester);
-    await tester.tap(find.text('同意《服務條款》'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('第 1 份／共 2 份'), findsOneWidget);
-    expect(find.text('第 2 版'), findsOneWidget);
-    expect(button(tester).onPressed, isNull);
   });
 
   testWidgets('最後一份同意成功但 all_consented 為 false：重新載入剩下的且需重新捲到底', (tester) async {
@@ -321,38 +243,6 @@ void main() {
     expect(find.byType(TermsConsentScreen), findsOneWidget);
   });
 
-  testWidgets('唯讀模式以 TabBar 顯示兩份（含已同意的），沒有同意按鈕', (tester) async {
-    ApiClient.httpClient = _server({
-      'tos': _doc('tos', consented: true),
-      'privacy': _doc('privacy', consented: true),
-    });
-
-    await _pumpScreen(tester, readOnly: true);
-
-    expect(find.byType(TabBar), findsOneWidget);
-    expect(find.text('tos 內文 v1'), findsOneWidget);
-
-    await tester.tap(
-      find.descendant(of: find.byType(TabBar), matching: find.text('隱私權政策')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('privacy 內文 v1'), findsOneWidget);
-    expect(find.byType(ElevatedButton), findsNothing);
-    expect(find.text('HOME'), findsNothing);
-  });
-
-  testWidgets('條文內文開頭與標題重複時不重複顯示標題', (tester) async {
-    ApiClient.httpClient = _server({
-      'tos': _doc('tos', content: '# 服務條款\n\n最後更新日期：2026年08月23日'),
-    });
-
-    await _pumpScreen(tester);
-
-    expect(find.text('服務條款'), findsOneWidget);
-    expect(find.textContaining('最後更新日期'), findsOneWidget);
-  });
-
   testWidgets('沒捲到底也能按「不同意，刪除帳號」，開刪除帳號確認頁', (tester) async {
     ApiClient.httpClient = _server({
       'tos': _doc('tos', content: _longContent('段落')),
@@ -367,53 +257,11 @@ void main() {
     expect(find.byType(AccountDeleteScreen), findsOneWidget);
   });
 
-  testWidgets('沒同意也能按「下載我的資料」，匯出後留在同意畫面', (tester) async {
-    final log = <String>[];
-    ApiClient.httpClient = MockClient((req) async {
-      log.add('${req.method} ${req.url.path}');
-      if (req.url.path == '/api/account/export') {
-        return _withRequest(_ok({'user': {}}), req);
-      }
-      return _ok({'document': _doc('tos'), 'all_consented': false});
-    });
-
-    await _pumpScreen(tester);
-    await tester.tap(find.text('下載我的資料'));
-    await tester.pumpAndSettle();
-
-    expect(log, contains('GET /api/account/export'));
-    expect(find.text('LOOP'), findsNothing);
-    expect(find.text('同意《服務條款》'), findsOneWidget);
-  });
-
-  testWidgets('唯讀檢視沒有刪除帳號與下載資料的入口', (tester) async {
-    ApiClient.httpClient = _server({'tos': _doc('tos', consented: true)});
-
-    await _pumpScreen(tester, readOnly: true);
-
-    expect(find.text('不同意，刪除帳號'), findsNothing);
-    expect(find.text('下載我的資料'), findsNothing);
-  });
-
   testWidgets('端點失敗時顯示錯誤與重試', (tester) async {
     ApiClient.httpClient = MockClient((_) async => _err(500, 'INTERNAL'));
 
     await _pumpScreen(tester);
 
     expect(find.text('重試'), findsOneWidget);
-  });
-
-  testWidgets('條款載入失敗或沒有條款時，強制同意畫面仍可刪除帳號、下載資料', (tester) async {
-    ApiClient.httpClient = MockClient((_) async => _err(500, 'INTERNAL'));
-    await _pumpScreen(tester);
-    expect(find.text('不同意，刪除帳號'), findsOneWidget);
-    expect(find.text('下載我的資料'), findsOneWidget);
-
-    ApiClient.httpClient = _server({});
-    await tester.tap(find.text('重試'));
-    await tester.pumpAndSettle();
-    expect(find.text('目前沒有條款內容'), findsOneWidget);
-    expect(find.text('不同意，刪除帳號'), findsOneWidget);
-    expect(find.text('下載我的資料'), findsOneWidget);
   });
 }

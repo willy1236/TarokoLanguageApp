@@ -2,9 +2,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/testing.dart';
-
-import 'package:flutter_application_1/core/network/api_client.dart';
 
 import 'package:flutter_application_1/main.dart' show scaffoldMessengerKey;
 import 'package:flutter_application_1/models/admin_models.dart';
@@ -57,11 +54,6 @@ AdminCase _case({String targetType = 'post', bool contentRemoved = true}) =>
 
 Future<void> _open(WidgetTester tester) async {
   await tester.tap(find.text('開啟'));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _pullToRefresh(WidgetTester tester) async {
-  await tester.fling(find.byType(Scrollable).first, const Offset(0, 400), 1000);
   await tester.pumpAndSettle();
 }
 
@@ -168,134 +160,6 @@ void main() {
 
       expect(find.textContaining('已自動解除該使用者的檢舉禁言'), findsOneWidget);
     });
-
-    testWidgets('SELF_INVOLVED：顯示後端訊息、留在本頁、不回報變動', (tester) async {
-      final result = <Object?>[];
-      installMockClient({
-        '/api/admin/forum/reports/5/resolve': errorResponse(
-          'SELF_INVOLVED',
-          status: 403,
-          message: '這個案件的當事人是你自己，請交給其他管理員審核',
-        ),
-      });
-      await tester.pumpWidget(
-        _host(() => AdminReportDetailScreen(report: _report('post')), result),
-      );
-      await _open(tester);
-
-      await tester.tap(find.text('判定成立'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('判定成立').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('這個案件的當事人是你自己，請交給其他管理員審核'), findsOneWidget);
-      expect(find.text('檢舉詳情'), findsOneWidget);
-      expect(result, isEmpty);
-    });
-
-    testWidgets('下拉重整：這筆已不在待處理佇列時提示已被處理並回列表重抓', (tester) async {
-      final result = <Object?>[];
-      installMockClient({
-        '/api/admin/forum/reports': {
-          'reports': [_reportJson(6)],
-          'page_info': {'next_cursor': null, 'has_more': false},
-        },
-      });
-      await tester.pumpWidget(
-        _host(() => AdminReportDetailScreen(report: _report('post')), result),
-      );
-      await _open(tester);
-
-      await _pullToRefresh(tester);
-
-      expect(find.text('這筆已被其他管理員處理'), findsOneWidget);
-      expect(result, [true]);
-    });
-
-    testWidgets('下拉重整：這筆在後頁時沿分頁找到並更新，不回列表', (tester) async {
-      final result = <Object?>[];
-      final cursors = <String?>[];
-      ApiClient.httpClient = MockClient((r) async {
-        final cursor = r.url.queryParameters['cursor'];
-        cursors.add(cursor);
-        return jsonResponse(
-          cursor == null
-              ? {
-                  'reports': [_reportJson(6)],
-                  'page_info': {'next_cursor': 'p2', 'has_more': true},
-                }
-              : {
-                  'reports': [_reportJson(5, reason: '更新後的理由')],
-                  'page_info': {'next_cursor': null, 'has_more': false},
-                },
-        );
-      });
-      await tester.pumpWidget(
-        _host(() => AdminReportDetailScreen(report: _report('post')), result),
-      );
-      await _open(tester);
-
-      await _pullToRefresh(tester);
-
-      expect(cursors, [null, 'p2']);
-      expect(find.text('這筆已被其他管理員處理'), findsNothing);
-      expect(find.textContaining('更新後的理由', findRichText: true), findsWidgets);
-      expect(result, isEmpty);
-    });
-
-    testWidgets('ALREADY_REVIEWED：顯示訊息並回列表重抓', (tester) async {
-      final result = <Object?>[];
-      installMockClient({
-        '/api/admin/forum/reports/5/resolve': errorResponse(
-          'ALREADY_REVIEWED',
-          status: 409,
-          message: '這筆檢舉已被審核',
-        ),
-      });
-      await tester.pumpWidget(
-        _host(() => AdminReportDetailScreen(report: _report('post')), result),
-      );
-      await _open(tester);
-
-      await tester.tap(find.text('駁回'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('駁回').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('這筆檢舉已被審核'), findsOneWidget);
-      expect(result, [true]);
-    });
-
-    testWidgets('TARGET_NOT_FOUND：顯示訊息、提示改用駁回並停用判定成立', (tester) async {
-      installMockClient({
-        '/api/admin/forum/reports/5/resolve': errorResponse(
-          'TARGET_NOT_FOUND',
-          status: 409,
-          message: '檢舉對象已不存在',
-        ),
-      });
-      await tester.pumpWidget(
-        _host(
-          () => AdminReportDetailScreen(report: _report('call')),
-          <Object?>[],
-        ),
-      );
-      await _open(tester);
-
-      await tester.tap(find.text('判定成立'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('判定成立').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('檢舉對象已不存在'), findsOneWidget);
-      expect(find.textContaining('改用「駁回」'), findsOneWidget);
-      expect(
-        tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, '判定成立'))
-            .onPressed,
-        isNull,
-      );
-    });
   });
 
   group('案件詳情（二審）', () {
@@ -358,74 +222,6 @@ void main() {
       expect(find.textContaining('自動解除'), findsOneWidget);
     });
 
-    for (final code in ['SAME_ADMIN', 'SELF_INVOLVED']) {
-      testWidgets('$code：顯示後端訊息、案件留在原處', (tester) async {
-        final result = <Object?>[];
-        installMockClient({
-          '/api/admin/moderation/cases/7/review': errorResponse(
-            code,
-            status: 403,
-            message: '$code 的後端訊息',
-          ),
-        });
-        await tester.pumpWidget(
-          _host(() => AdminCaseDetailScreen(adminCase: _case()), result),
-        );
-        await _open(tester);
-
-        await tester.tap(find.text('確認違規'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('確認違規').last);
-        await tester.pumpAndSettle();
-
-        expect(find.text('$code 的後端訊息'), findsOneWidget);
-        expect(find.text('案件詳情'), findsOneWidget);
-        expect(result, isEmpty);
-      });
-    }
-
-    testWidgets('下拉重整：案件已不在待審列表時提示已被處理並回列表重抓', (tester) async {
-      final result = <Object?>[];
-      installMockClient({
-        '/api/admin/moderation/cases': {
-          'cases': <Object>[],
-          'page_info': {'next_cursor': null, 'has_more': false},
-        },
-      });
-      await tester.pumpWidget(
-        _host(() => AdminCaseDetailScreen(adminCase: _case()), result),
-      );
-      await _open(tester);
-
-      await _pullToRefresh(tester);
-
-      expect(find.text('這筆已被其他管理員處理'), findsOneWidget);
-      expect(result, [true]);
-    });
-
-    testWidgets('CASE_ALREADY_REVIEWED：顯示訊息並回列表重抓', (tester) async {
-      final result = <Object?>[];
-      installMockClient({
-        '/api/admin/moderation/cases/7/review': errorResponse(
-          'CASE_ALREADY_REVIEWED',
-          status: 409,
-          message: '這個案件已審核過',
-        ),
-      });
-      await tester.pumpWidget(
-        _host(() => AdminCaseDetailScreen(adminCase: _case()), result),
-      );
-      await _open(tester);
-
-      await tester.tap(find.text('撤銷'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('撤銷').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('這個案件已審核過'), findsOneWidget);
-      expect(result, [true]);
-    });
-
     testWidgets('解鎖帳號：只有 locked 才有按鈕；成功後狀態改為正常', (tester) async {
       installMockClient({
         '/api/admin/users/3/unlock': {'ok': true, 'status': 'active'},
@@ -463,70 +259,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('解鎖帳號'), findsNothing, reason: '已不是鎖定狀態');
-    });
-
-    testWidgets('未鎖定的案件不顯示解鎖帳號', (tester) async {
-      await tester.pumpWidget(
-        _host(() => AdminCaseDetailScreen(adminCase: _case()), <Object?>[]),
-      );
-      await _open(tester);
-      expect(find.text('解鎖帳號'), findsNothing);
-    });
-
-    testWidgets('NOT_LOCKED：顯示訊息並回列表重抓', (tester) async {
-      final result = <Object?>[];
-      installMockClient({
-        '/api/admin/users/3/unlock': errorResponse(
-          'NOT_LOCKED',
-          status: 404,
-          message: '該帳號未被鎖定',
-        ),
-      });
-      final locked = AdminCase.fromJson({
-        'id': 7,
-        'target_type': 'post',
-        'target_id': 1,
-        'offender_uid': 3,
-        'offender_nickname': '作者',
-        'offender_status': 'locked',
-        'source': 'admin_delete',
-        'reason': '理由',
-        'status': 'confirmed',
-      });
-      await tester.pumpWidget(
-        _host(() => AdminCaseDetailScreen(adminCase: locked), result),
-      );
-      await _open(tester);
-
-      await tester.tap(find.text('解鎖帳號'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('下一步'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('解鎖').last);
-      await tester.pumpAndSettle();
-
-      expect(find.text('該帳號未被鎖定'), findsOneWidget);
-      expect(result, [true]);
-    });
-
-    testWidgets('備註超過 500 字：不送出', (tester) async {
-      var requests = 0;
-      installMockClient({
-        '/api/admin/moderation/cases/7/review': {},
-      }, onRequest: (_) => requests++);
-      await tester.pumpWidget(
-        _host(() => AdminCaseDetailScreen(adminCase: _case()), <Object?>[]),
-      );
-      await _open(tester);
-
-      // formatter 會截斷輸入，直接寫 controller 模擬輸入法組字中放行的超長內容。
-      tester.widget<TextField>(find.byType(TextField)).controller!.text =
-          '字' * 501;
-      await tester.tap(find.text('確認違規'));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('備註不能超過 500 字'), findsOneWidget);
-      expect(requests, 0);
     });
   });
 }

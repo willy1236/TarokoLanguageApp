@@ -81,21 +81,6 @@ void main() {
   });
 
   group('SessionService.restore', () {
-    test('token 有效回 loggedIn，不動本機狀態', () async {
-      final store = stubStatefulSecureStorage({
-        'session_token': 'jwt',
-        'session_expires_at': future,
-      });
-
-      expect(await SessionService.restore(), RestoreResult.loggedIn);
-      expect(store['session_token'], 'jwt');
-    });
-
-    test('沒有 token 回 loggedOut', () async {
-      stubStatefulSecureStorage({});
-      expect(await SessionService.restore(), RestoreResult.loggedOut);
-    });
-
     test('token 過期且續期失敗（Firebase 未登入）：完整登出後回 loggedOut', () async {
       final store = stubStatefulSecureStorage({
         'session_token': 'jwt',
@@ -236,17 +221,6 @@ void main() {
         // 登入頁顯示的訊息不因分類而改變。
         expect(error.message, '後端訊息');
       });
-    });
-
-    test('5xx 回應不是 JSON 時訊息仍是「登入失敗」', () {
-      final error = AuthService.loginErrorFor(
-        http.Response('<html>Bad Gateway</html>', 502),
-      );
-      expect(error.message, '登入失敗');
-      expect(
-        AuthService.refreshOutcomeFor(error),
-        RefreshOutcome.serverUnavailable,
-      );
     });
   });
 

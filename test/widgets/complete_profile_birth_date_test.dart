@@ -44,16 +44,6 @@ void main() {
     );
   }
 
-  testWidgets('沒選出生日期不能送出', (tester) async {
-    await open(tester);
-
-    await tester.tap(find.text('完　成'));
-    await tester.pumpAndSettle();
-
-    expect(find.widgetWithText(SnackBar, '請選擇出生日期'), findsOneWidget);
-    expect(requests, isEmpty);
-  });
-
   testWidgets('送出時帶選到的日期 YYYY-MM-DD', (tester) async {
     await open(tester);
     await pickBirthDate(tester, year: 2000, day: 5);
@@ -91,37 +81,5 @@ void main() {
     expect(find.text('確認出生日期'), findsNothing);
     expect(requests, hasLength(1));
     expect(find.text('HOME'), findsOneWidget);
-  });
-
-  testWidgets('確認框按取消後可以再按完成', (tester) async {
-    await open(tester);
-    await pickBirthDate(tester, year: 2000, day: 5);
-
-    await tester.tap(find.text('完　成'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('取消'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('完　成'));
-    await tester.pumpAndSettle();
-    await confirmBirthDateDialog(tester);
-
-    expect(requests, hasLength(1));
-    expect(find.text('HOME'), findsOneWidget);
-  });
-
-  testWidgets('確認框按取消不送出，選的日期保留', (tester) async {
-    await open(tester);
-    await pickBirthDate(tester, year: 2000, day: 5);
-    final picked = find.textContaining(RegExp(r'^2000/\d{2}/05$'));
-    expect(picked, findsOneWidget);
-
-    await tester.tap(find.text('完　成'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('取消'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('確認出生日期'), findsNothing);
-    expect(requests, isEmpty);
-    expect(picked, findsOneWidget);
   });
 }

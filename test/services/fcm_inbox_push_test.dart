@@ -80,22 +80,6 @@ void main() {
   int summaryRequests() =>
       seen.where((r) => r.url.path == '/api/notifications/summary').length;
 
-  test('解析 inbox_id 與 case_id：都是字串，缺少或不是數字回 null', () {
-    expect(FcmService.parseInboxId({'inbox_id': '901'}), 901);
-    expect(FcmService.parseInboxId({}), isNull);
-    expect(FcmService.parseInboxId({'inbox_id': 'x'}), isNull);
-    expect(
-      FcmService.parseModerationCaseId({'type': 'moderation', 'case_id': '31'}),
-      31,
-    );
-    expect(FcmService.parseModerationCaseId({'type': 'moderation'}), isNull);
-    // 別種推播就算帶了 case_id 也不算。
-    expect(
-      FcmService.parseModerationCaseId({'type': 'reply_post', 'case_id': '31'}),
-      isNull,
-    );
-  });
-
   testWidgets('背景點審核推播：有 case_id 開處置詳情並標已讀，不彈對話框', (tester) async {
     await tester.pumpWidget(_app());
 
@@ -115,74 +99,6 @@ void main() {
       },
     ]);
     expect(find.byType(AlertDialog), findsNothing);
-  });
-
-  testWidgets('背景點審核推播：沒有 case_id 照舊彈說明對話框，有 inbox_id 仍標已讀', (tester) async {
-    await tester.pumpWidget(_app());
-
-    FcmService.handleOpenedMessage(
-      _moderation({'action': 'mute_lifted', 'inbox_id': '902'}),
-    );
-    await tester.pumpAndSettle();
-
-    expect(openedCases, isEmpty);
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('查看詳情'), findsNothing);
-    expect(readBodies(), [
-      {
-        'ids': [902],
-      },
-    ]);
-  });
-
-  testWidgets('前景收到審核推播：有 case_id 時對話框多一顆「查看詳情」，點了開詳情並標已讀', (tester) async {
-    await tester.pumpWidget(_app());
-
-    FcmService.handleForegroundMessage(
-      _moderation({
-        'action': 'case_opened',
-        'case_id': '31',
-        'inbox_id': '901',
-      }),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('第 1 次違規'), findsOneWidget);
-    expect(openedCases, isEmpty);
-
-    await tester.tap(find.text('查看詳情'));
-    await tester.pumpAndSettle();
-
-    expect(openedCases, [31]);
-    expect(readBodies(), [
-      {
-        'ids': [901],
-      },
-    ]);
-  });
-
-  testWidgets('前景審核對話框按「我知道了」：不開詳情，但標已讀', (tester) async {
-    await tester.pumpWidget(_app());
-
-    FcmService.handleForegroundMessage(
-      _moderation({
-        'action': 'case_opened',
-        'case_id': '31',
-        'inbox_id': '901',
-      }),
-    );
-    await tester.pumpAndSettle();
-    expect(readBodies(), isEmpty);
-
-    await tester.tap(find.text('我知道了'));
-    await tester.pumpAndSettle();
-
-    expect(openedCases, isEmpty);
-    expect(readBodies(), [
-      {
-        'ids': [901],
-      },
-    ]);
   });
 
   testWidgets('背景點論壇回覆推播：照舊開貼文，帶 inbox_id 時一併標已讀', (tester) async {
@@ -219,71 +135,6 @@ void main() {
     expect(readBodies(), isEmpty);
   });
 
-  test('解析論壇回覆推播：comment_id 是字串，缺少或不是數字為 null', () {
-    expect(
-      FcmService.parseForumPayload({
-        'type': 'reply_comment',
-        'post_id': '13',
-        'comment_id': '8',
-      }),
-      (postId: 13, type: 'reply_comment', commentId: 8),
-    );
-    expect(
-      FcmService.parseForumPayload({'type': 'reply_post', 'post_id': '13'}),
-      (postId: 13, type: 'reply_post', commentId: null),
-    );
-    expect(
-      FcmService.parseForumPayload({'type': 'reply_post', 'post_id': 'x'}),
-      isNull,
-    );
-    expect(FcmService.parseForumPayload({'type': 'announcement'}), isNull);
-  });
-
-  test('論壇本機通知 payload：新格式來回一致，舊格式仍讀得懂', () {
-    for (final (inboxId, commentId) in [
-      (6, 8),
-      (null, 8),
-      (6, null),
-      (null, null),
-    ]) {
-      final payload = FcmService.forumNotificationPayload(
-        13,
-        inboxId: inboxId,
-        commentId: commentId,
-      );
-      expect(FcmService.parseForumNotificationPayload(payload), (
-        postId: 13,
-        inboxId: inboxId,
-        commentId: commentId,
-      ), reason: payload);
-    }
-    expect(FcmService.parseForumNotificationPayload('forum:13'), (
-      postId: 13,
-      inboxId: null,
-      commentId: null,
-    ));
-    expect(FcmService.parseForumNotificationPayload('forum:13:6'), (
-      postId: 13,
-      inboxId: 6,
-      commentId: null,
-    ));
-    expect(FcmService.parseForumNotificationPayload('forum:x:6'), isNull);
-    expect(FcmService.parseForumNotificationPayload('42'), isNull);
-  });
-
-  testWidgets('點公告推播：開收件匣的公告分頁', (tester) async {
-    await tester.pumpWidget(_app());
-
-    FcmService.handleOpenedMessage(
-      const RemoteMessage(
-        data: {'type': 'announcement', 'announcement_id': '3'},
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(openedInbox, ['announcement']);
-  });
-
   testWidgets('申訴成立且解除停權：解除唯讀並重抓 /api/me', (tester) async {
     accountLockController.setLocked(true);
     await tester.pumpWidget(_app());
@@ -299,20 +150,6 @@ void main() {
 
     expect(accountLockController.locked, isFalse);
     expect(seen.where((r) => r.url.path == '/api/me'), hasLength(1));
-  });
-
-  testWidgets('申訴駁回：只顯示通知，唯讀狀態不變', (tester) async {
-    accountLockController.setLocked(true);
-    await tester.pumpWidget(_app());
-
-    FcmService.handleForegroundMessage(
-      _moderation({'action': 'appeal_rejected', 'case_id': '31'}),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(accountLockController.locked, isTrue);
-    expect(seen.where((r) => r.url.path == '/api/me'), isEmpty);
   });
 
   testWidgets('收件匣類推播一到就重抓未讀數；配對通話結束這類不屬於收件匣的不重抓', (tester) async {

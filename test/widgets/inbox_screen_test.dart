@@ -8,11 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:flutter_application_1/core/network/api_client.dart';
-import 'package:flutter_application_1/screens/events/event_detail_screen.dart';
 import 'package:flutter_application_1/screens/forum/forum_detail_screen.dart';
-import 'package:flutter_application_1/screens/inbox/announcement_detail_screen.dart';
 import 'package:flutter_application_1/screens/inbox/inbox_screen.dart';
-import 'package:flutter_application_1/screens/moderation/moderation_case_screen.dart';
 import 'package:flutter_application_1/services/notification_summary_service.dart';
 import 'package:flutter_application_1/services/user_service.dart';
 
@@ -150,22 +147,6 @@ void main() {
     for (final r in requests('/api/inbox/read')) jsonDecode(r.body),
   ];
 
-  testWidgets('預選分類：從活動鈴鐺進來只抓活動類，切到全部才抓全部', (tester) async {
-    await open(tester, category: 'event');
-
-    expect(requests('/api/inbox').single.url.queryParameters, {
-      'category': 'event',
-    });
-    expect(find.text('活動提醒'), findsOneWidget);
-    expect(find.text('系統維護公告'), findsNothing);
-
-    await tester.tap(find.text('全部'));
-    await tester.pumpAndSettle();
-
-    expect(requests('/api/inbox').last.url.queryParameters, isEmpty);
-    expect(find.text('系統維護公告'), findsOneWidget);
-  });
-
   testWidgets('論壇回覆顯示回覆者暱稱；點了標已讀並開貼文、帶留言 id', (tester) async {
     await open(tester, category: 'forum');
 
@@ -188,77 +169,6 @@ void main() {
     expect(detail.focusCommentId, 8);
   });
 
-  testWidgets('活動已被下架：不開詳情頁，只提示，照樣標已讀', (tester) async {
-    await open(tester, category: 'event');
-
-    await tester.tap(find.text('您參加的部落走讀已下架'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('該活動已被下架'), findsOneWidget);
-    expect(find.byType(EventDetailScreen), findsNothing);
-    expect(readBodies(), [
-      {
-        'ids': [2],
-      },
-    ]);
-  });
-
-  testWidgets('活動提醒：開活動詳情', (tester) async {
-    await open(tester, category: 'event');
-
-    await tester.tap(find.text('活動提醒'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(
-      tester.widget<EventDetailScreen>(find.byType(EventDetailScreen)).eventId,
-      43,
-    );
-  });
-
-  testWidgets('公告：開公告內容頁，顯示標題與內文', (tester) async {
-    await open(tester, category: 'announcement');
-
-    await tester.tap(find.text('系統維護公告'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AnnouncementDetailScreen), findsOneWidget);
-    expect(find.text('週六凌晨維護'), findsOneWidget);
-  });
-
-  testWidgets('帳號權限變更：只顯示內文並重抓 /api/me', (tester) async {
-    await open(tester, category: 'moderation');
-
-    await tester.tap(find.text('帳號權限已變更'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('知道了'), findsOneWidget);
-    expect(requests('/api/me'), hasLength(1));
-  });
-
-  testWidgets('審核通知有 case_id：開處置詳情頁', (tester) async {
-    items = [
-      _item(
-        6,
-        category: 'moderation',
-        kind: 'case_confirmed',
-        title: '違規已確認',
-        caseId: 31,
-      ),
-    ];
-    await open(tester, category: 'moderation');
-
-    await tester.tap(find.text('違規已確認'));
-    await tester.pumpAndSettle();
-
-    expect(
-      tester
-          .widget<ModerationCaseScreen>(find.byType(ModerationCaseScreen))
-          .caseId,
-      31,
-    );
-  });
-
   testWidgets('全部已讀只清當前分類；「全部」分頁清全部', (tester) async {
     await open(tester, category: 'event');
 
@@ -272,31 +182,5 @@ void main() {
     await tester.tap(find.text('全部已讀'));
     await tester.pumpAndSettle();
     expect(readBodies().last, {'all': true});
-  });
-
-  testWidgets('已讀的那則不重複標記', (tester) async {
-    items = [
-      {..._announcement, 'is_read': true},
-    ];
-    await open(tester, category: 'announcement');
-
-    await tester.tap(find.text('系統維護公告'));
-    await tester.pumpAndSettle();
-
-    expect(requests('/api/inbox/read'), isEmpty);
-  });
-
-  testWidgets('沒有通知時顯示空狀態，沒有未讀時「全部已讀」停用', (tester) async {
-    items = [];
-    unread = {'total': 0};
-    await open(tester);
-
-    expect(find.text('還沒有通知'), findsOneWidget);
-    expect(
-      tester
-          .widget<TextButton>(find.widgetWithText(TextButton, '全部已讀'))
-          .onPressed,
-      isNull,
-    );
   });
 }

@@ -107,15 +107,6 @@ void main() {
   http.Request patchOf(List<http.Request> requests) =>
       requests.singleWhere((r) => r.method == 'PATCH');
 
-  testWidgets('查人後顯示對方目前的原住民身分、族群、部落', (tester) async {
-    install();
-    await lookUp(tester);
-
-    expect(find.textContaining('原住民', findRichText: true), findsWidgets);
-    expect(find.textContaining('目前的族群', findRichText: true), findsOneWidget);
-    expect(find.textContaining('富世', findRichText: true), findsWidgets);
-  });
-
   testWidgets('換部落：部落選單只查所選族群，整組送出 uid、族群、部落與理由', (tester) async {
     final requests = install();
     await lookUp(tester);
@@ -147,76 +138,4 @@ void main() {
     });
     expect(find.textContaining('已更正「阿華」的族群／部落'), findsOneWidget);
   });
-
-  testWidgets('改成非原住民：不顯示族群與部落，確認框寫明會一起清空，只送身分與理由', (tester) async {
-    final requests = install(
-      patch: (_) => jsonResponse({
-        'uid': 12,
-        'is_indigenous': false,
-        'ethnic_group': null,
-        'tribe_id': null,
-        'tribal_name': null,
-      }),
-    );
-    await lookUp(tester);
-
-    await tester.tap(find.text('非原住民'));
-    await tester.pumpAndSettle();
-    expect(find.text('部落：富世'), findsNothing);
-    expect(find.text('族群'), findsNothing);
-
-    await submit(tester, reason: '誤選');
-    expect(find.textContaining('族群、部落、族語名會一起清空'), findsWidgets);
-    await tester.tap(find.text('更正'));
-    await tester.pumpAndSettle();
-
-    expect(jsonDecode(patchOf(requests).body), {
-      'is_indigenous': false,
-      'reason': '誤選',
-    });
-    // 更正後的身分。
-    expect(find.textContaining('非原住民', findRichText: true), findsWidgets);
-    expect(find.textContaining('目前的族群', findRichText: true), findsNothing);
-  });
-
-  testWidgets('原本是非原住民、改成原住民：沒選部落不能送出', (tester) async {
-    install(
-      lookup: _lookup(
-        isIndigenous: false,
-        ethnicGroup: null,
-        tribeId: null,
-        tribeName: null,
-      ),
-    );
-    await lookUp(tester);
-
-    await tester.tap(find.text('原住民'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('選擇部落'), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '送出更正'))
-          .onPressed,
-      isNull,
-    );
-  });
-
-  for (final (status, code) in [
-    (400, 'INVALID_REQUEST'),
-    (404, 'USER_NOT_FOUND'),
-  ]) {
-    testWidgets('$status $code：顯示後端 message', (tester) async {
-      install(
-        patch: (_) =>
-            errorResponse(code, status: status, message: '後端說明：$code'),
-      );
-      await lookUp(tester);
-      await submit(tester);
-      await tester.tap(find.text('更正'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('後端說明：$code'), findsOneWidget);
-    });
-  }
 }

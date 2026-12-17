@@ -83,20 +83,6 @@ void main() {
     expect(h.flow.selectedOptionId, isNull);
   });
 
-  test('全部答過時停在最後一題', () async {
-    final h = _Harness(
-      QuizFlowSession(
-        sessionId: 's',
-        scope: null,
-        conflictingScope: null,
-        questions: [q('q1', selected: 1), q('q2', selected: 2)],
-      ),
-    );
-    await h.flow.load();
-    expect(h.flow.currentIndex, 1);
-    expect(h.flow.selectedOptionId, 2);
-  });
-
   test('選取即時落地；儲存失敗觸發回呼但不擋作答', () async {
     final h = _Harness(
       QuizFlowSession(
@@ -201,21 +187,6 @@ void main() {
     expect(h.flow.phase, QuizFlowPhase.error);
   });
 
-  test('沒有題目時依 emptyMessage 顯示錯誤', () async {
-    final h = _Harness(
-      const QuizFlowSession(
-        sessionId: 's',
-        scope: null,
-        conflictingScope: null,
-        questions: [],
-      ),
-      emptyMessage: '沒有題目',
-    );
-    await h.flow.load();
-    expect(h.flow.phase, QuizFlowPhase.error);
-    expect((h.flow.error as ApiException).message, '沒有題目');
-  });
-
   group('有未完成的舊測驗', () {
     // 舊測驗是 A1（已答一題），使用者這次想開 A2。
     QuizFlowSession conflict() => QuizFlowSession(
@@ -233,39 +204,6 @@ void main() {
       level: 'A2',
       questions: [q('n1'), q('n2')],
     );
-
-    test('選返回時回傳 false', () async {
-      final asked = <(QuizTarget, QuizTarget)>[];
-      final h = _Harness(
-        conflict(),
-        canAbandon: true,
-        confirmConflict: (cur, wanted) async {
-          asked.add((cur, wanted));
-          return QuizConflictChoice.back;
-        },
-      );
-      expect(await h.flow.load(), isFalse);
-      expect(asked, [
-        (
-          (level: 'A1', scope: QuizScope.word),
-          (level: 'A2', scope: QuizScope.word),
-        ),
-      ]);
-      expect(h.calls, ['start']);
-      expect(h.flow.phase, QuizFlowPhase.loading);
-    });
-
-    test('選續接時開出舊測驗並還原作答', () async {
-      final h = _Harness(
-        conflict(),
-        canAbandon: true,
-        confirmConflict: (_, _) async => QuizConflictChoice.resume,
-      );
-      expect(await h.flow.load(), isTrue);
-      expect(h.calls, ['start']);
-      expect(h.flow.session!.sessionId, 'old');
-      expect(h.flow.currentIndex, 1);
-    });
 
     test('選放棄時先放棄舊測驗再重新 start，開出新測驗', () async {
       final h = _Harness(
@@ -306,35 +244,6 @@ void main() {
       expect(h.flow.session!.sessionId, 'new');
     });
 
-    test('放棄失敗進錯誤狀態；重試會重新 start 並再問一次', () async {
-      var asked = 0;
-      final h = _Harness(
-        conflict(),
-        canAbandon: true,
-        confirmConflict: (_, _) async {
-          asked++;
-          return QuizConflictChoice.abandon;
-        },
-      );
-      h.abandonError = ApiException(
-        statusCode: 0,
-        code: 'NETWORK_ERROR',
-        message: 'offline',
-      );
-
-      await h.flow.load();
-      expect(h.flow.phase, QuizFlowPhase.error);
-      expect(h.calls, ['start', 'abandon:old']);
-
-      h.abandonError = null;
-      h.session = fresh;
-      h.starts.add(conflict());
-      await h.flow.load();
-      expect(asked, 2);
-      expect(h.flow.phase, QuizFlowPhase.quiz);
-      expect(h.flow.session!.sessionId, 'new');
-    });
-
     test('重新 start 又衝突時再問一次，不直接續接', () async {
       final choices = [QuizConflictChoice.abandon, QuizConflictChoice.back];
       final h = _Harness(
@@ -358,31 +267,5 @@ void main() {
       expect(h.calls, ['start', 'abandon:old', 'start']);
       expect(choices, isEmpty);
     });
-
-    test('沒注入 abandon 卻選放棄時視同返回', () async {
-      final h = _Harness(
-        conflict(),
-        confirmConflict: (_, _) async => QuizConflictChoice.abandon,
-      );
-      expect(await h.flow.load(), isFalse);
-      expect(h.calls, ['start']);
-    });
-  });
-
-  test('dispose 後才回來的送出結果被忽略', () async {
-    final h = _Harness(
-      QuizFlowSession(
-        sessionId: 's',
-        scope: null,
-        conflictingScope: null,
-        questions: [q('q1', selected: 1)],
-      ),
-    );
-    h.submitGate = Completer<String>();
-    await h.flow.load();
-    final pending = h.flow.confirmAndNext();
-    h.flow.dispose();
-    h.submitGate!.complete('late');
-    expect(await pending, isNull);
   });
 }

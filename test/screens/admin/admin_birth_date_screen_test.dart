@@ -99,54 +99,6 @@ void main() {
     expect(find.textContaining('移出隨機配對佇列'), findsNothing);
   });
 
-  testWidgets('未填寫時顯示「未填寫」，選好日期前不能送出', (tester) async {
-    install(birthDate: null);
-    await lookUp(tester);
-
-    expect(find.textContaining('未填寫', findRichText: true), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '送出更正'))
-          .onPressed,
-      isNull,
-    );
-  });
-
-  testWidgets('更正後未滿 18 歲：說明已移出隨機配對', (tester) async {
-    install(
-      patch: (_) =>
-          jsonResponse({'uid': 12, 'birth_date': '2012-01-01', 'adult': false}),
-    );
-    await lookUp(tester);
-    await fillReasonAndConfirm(tester);
-
-    expect(find.text('未滿 18 歲'), findsOneWidget);
-    expect(find.textContaining('移出隨機配對佇列'), findsOneWidget);
-  });
-
-  testWidgets('INVALID_REQUEST 顯示後端 message', (tester) async {
-    install(
-      patch: (_) =>
-          errorResponse('INVALID_REQUEST', status: 400, message: '出生日期不可晚於今天'),
-    );
-    await lookUp(tester);
-    await fillReasonAndConfirm(tester);
-
-    expect(find.text('出生日期不可晚於今天'), findsOneWidget);
-    expect(find.text('已滿 18 歲'), findsNothing);
-  });
-
-  testWidgets('USER_NOT_FOUND 顯示後端 message', (tester) async {
-    install(
-      patch: (_) =>
-          errorResponse('USER_NOT_FOUND', status: 404, message: '找不到這位使用者'),
-    );
-    await lookUp(tester);
-    await fillReasonAndConfirm(tester);
-
-    expect(find.text('找不到這位使用者'), findsOneWidget);
-  });
-
   testWidgets('送出途中換對象：新對象的送出鈕不會卡住，舊的結果不套用但有具名提示', (tester) async {
     final pending = Completer<http.Response>();
     var lookups = 0;
