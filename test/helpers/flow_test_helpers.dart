@@ -15,6 +15,7 @@ import 'package:flutter_application_1/main.dart'
 import 'package:flutter_application_1/core/constants/app_colors.dart';
 import 'package:flutter_application_1/core/constants/app_typography.dart';
 import 'package:flutter_application_1/core/theme/app_theme.dart';
+import 'package:flutter_application_1/core/network/api_client.dart';
 import 'package:flutter_application_1/screens/account/account_pending_screen.dart';
 import 'package:flutter_application_1/screens/auth/birth_date_screen.dart';
 import 'package:flutter_application_1/screens/auth/complete_profile_screen.dart';
@@ -152,6 +153,7 @@ Future<void> pumpFrames(
 void resetGlobals() {
   accountLockController.setLocked(false);
   guestModeController.setGuest(false);
+  ApiClient.resetNavigationGuards();
   UserService.clearCache();
   NotificationSummaryService.clear();
 }
