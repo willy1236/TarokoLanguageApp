@@ -523,6 +523,15 @@ class ApiClient {
       _loggingOut = false;
       return;
     }
+    // 新訪客一用就 401（後端設定錯誤等）時不再換，否則每輪都會建一個匿名帳號。
+    final last = _lastGuestRenewal;
+    if (last != null &&
+        DateTime.now().difference(last) < _guestRenewalCooldown) {
+      _loggingOut = false;
+      _forceLogout();
+      return;
+    }
+    _lastGuestRenewal = DateTime.now();
     final renewed = await SessionService.renewGuest();
     _loggingOut = false;
     navigatorKey.currentState?.pushNamedAndRemoveUntil(
@@ -530,6 +539,9 @@ class ApiClient {
       (route) => false,
     );
   }
+
+  static DateTime? _lastGuestRenewal;
+  static const _guestRenewalCooldown = Duration(seconds: 30);
 
   static bool _showingReactivate = false;
 
@@ -560,6 +572,7 @@ class ApiClient {
     _loggingOut = false;
     _showingReactivate = false;
     _showingConsent = false;
+    _lastGuestRenewal = null;
   }
 
   /// 未同意新版條款時導去強制同意畫面：REST 的 CONSENT_REQUIRED（403）與
