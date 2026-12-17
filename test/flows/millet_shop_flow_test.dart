@@ -126,4 +126,38 @@ void main() {
     expect(backend.millet, 180);
     expect(inCard('頭像乙', '配戴'), findsOneWidget);
   });
+
+  testWidgets('兌換已扣款但回應斷線：再按一次就換成後端的餘額與擁有狀態；進商店一律重抓餘額', (tester) async {
+    final backend = FakeBackend(millet: 300);
+    await start(tester, backend);
+    await openShop(tester, backend);
+
+    // 兌換已在後端成立，手機沒收到回應，之後也暫時連不上。
+    var online = true;
+    backend.beforeHandle = (http.Request r) async {
+      if (r.url.path == _purchaseB && online) {
+        backend.millet -= 120;
+        backend.ownedAvatars.add('avatar_b');
+        online = false;
+      }
+      if (!online) throw const SocketException('lost');
+    };
+    await purchase(tester, '頭像乙');
+    await pumpFrames(tester, times: 10);
+    expect(find.text('300'), findsOneWidget);
+
+    backend.beforeHandle = null;
+    await purchase(tester, '頭像乙');
+    await pumpFrames(tester, times: 10);
+    expect(find.text('180'), findsOneWidget);
+    expect(inCard('頭像乙', '配戴'), findsOneWidget);
+
+    // 在別處花掉的小米幣，重開商店也要看得到。
+    await tester.tap(find.byType(AppBackButton));
+    await pumpFrames(tester, times: 10);
+    await tester.tap(find.text('180'));
+    backend.millet = 70;
+    await pumpFrames(tester, times: 10);
+    expect(find.text('70'), findsOneWidget);
+  });
 }

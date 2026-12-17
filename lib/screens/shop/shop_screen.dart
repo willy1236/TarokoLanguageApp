@@ -52,20 +52,23 @@ class _ShopScreenState extends State<ShopScreen> {
     _loadItems();
   }
 
+  /// 一律向後端重抓：快取的餘額可能是舊的，例如上次兌換成立但回應沒收到。
   Future<void> _loadUser() async {
     try {
-      final user = await UserService.fetchMe();
+      final user = await UserService.fetchMe(forceRefresh: true);
       if (!mounted) return;
       setState(() {
         _user = user;
         _loadingUser = false;
       });
     } catch (e) {
-      // 讀取失敗時退回空白/預設 UserModel，避免整個商店頁面崩潰。
+      // 讀取失敗時沿用手上的資料，都沒有才用空白 UserModel，避免整個商店頁面崩潰。
       debugPrint('ShopScreen._loadUser failed: $e');
       if (!mounted) return;
       setState(() {
-        _user = UserModel(uid: 0, email: '', createdAt: DateTime.now());
+        _user ??=
+            UserService.cachedUser ??
+            UserModel(uid: 0, email: '', createdAt: DateTime.now());
         _loadingUser = false;
       });
     }
@@ -122,15 +125,21 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
+      await _reloadAfterFailedPurchase();
     } catch (e) {
       debugPrint('ShopScreen._purchaseItem failed: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('兌換失敗，請稍後再試')));
+      await _reloadAfterFailedPurchase();
     } finally {
       if (mounted) setState(() => _busyItemIds.remove(item.id));
     }
   }
+
+  /// 兌換失敗不代表沒扣款（後端可能已成立、只是回應沒收到），餘額與擁有狀態以後端為準。
+  Future<void> _reloadAfterFailedPurchase() =>
+      Future.wait([_loadUser(), _loadItems()]);
 
   /// 把目錄中該商品標記為已擁有。必須在 setState 內呼叫。
   void _markOwnedLocally(String itemId) {
