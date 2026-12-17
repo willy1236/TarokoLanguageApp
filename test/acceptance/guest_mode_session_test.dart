@@ -5,7 +5,6 @@
 // 取代的人工重測：等訪客帳號被清掉（或手動刪掉）再開 App／繼續操作，看會不會
 // 卡在「登入已過期」；換新失敗時看會不會反覆重試。
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,9 +45,13 @@ void main() {
   });
 
   /// 觸發一次會 401 的操作（任何一支 API 都行）。
-  Future<void> poke(WidgetTester tester) async {
+  Future<void> poke(WidgetTester tester, {bool pastSplash = true}) async {
     ApiClient.get('/api/videos').then<void>((_) {}, onError: (Object _) {});
     await pumpFrames(tester, times: 15);
+    if (pastSplash) {
+      await tester.pump(const Duration(seconds: 3));
+      await pumpFrames(tester, times: 10);
+    }
   }
 
   group('使用中 401', () {
@@ -91,7 +94,7 @@ void main() {
       await startAsMember(tester, backend);
       backend.revokeMemberTokens();
 
-      await poke(tester);
+      await poke(tester, pastSplash: false);
 
       expect(find.text('Google'), findsOneWidget);
       expect(find.text('登入已過期，請重新登入'), findsOneWidget);
@@ -118,6 +121,8 @@ void main() {
         usePhoneSurface(tester);
 
         await relaunch(tester, backend);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pump(const Duration(seconds: 1));
         await pumpFrames(tester, times: 20);
 
         expect(backend.guestSignIns, 2, reason: '只換新一次，不重複');
