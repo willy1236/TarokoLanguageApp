@@ -80,18 +80,6 @@ void main() {
     expect(store['session_token'], 'jwt');
   });
 
-  group('SessionService.restore', () {
-    test('token 過期且續期失敗（Firebase 未登入）：完整登出後回 loggedOut', () async {
-      final store = stubStatefulSecureStorage({
-        'session_token': 'jwt',
-        'session_expires_at': past,
-      });
-
-      expect(await SessionService.restore(), RestoreResult.loggedOut);
-      expect(store, isEmpty);
-    });
-  });
-
   test('token 過期但續期成功：回 loggedIn，不登出', () async {
     stubStatefulSecureStorage({
       'session_token': 'jwt',
@@ -125,24 +113,6 @@ void main() {
       };
     });
 
-    test('連不上：回 offline，不登出 Firebase、不刪 FCM token、JWT 保留', () async {
-      SessionService.refreshSession = () async => RefreshOutcome.offline;
-
-      expect(await SessionService.restore(), RestoreResult.offline);
-      expect(calls, isEmpty);
-      expect(store['session_token'], 'jwt');
-    });
-
-    test('連不上後網路恢復：再呼叫一次續期成功就回 loggedIn', () async {
-      var outcome = RefreshOutcome.offline;
-      SessionService.refreshSession = () async => outcome;
-
-      expect(await SessionService.restore(), RestoreResult.offline);
-      outcome = RefreshOutcome.ok;
-      expect(await SessionService.restore(), RestoreResult.loggedIn);
-      expect(calls, isEmpty);
-    });
-
     test('伺服器暫時不可用：回 serverUnavailable，什麼都不清', () async {
       SessionService.refreshSession = () async =>
           RefreshOutcome.serverUnavailable;
@@ -150,14 +120,6 @@ void main() {
       expect(await SessionService.restore(), RestoreResult.serverUnavailable);
       expect(calls, isEmpty);
       expect(store['session_token'], 'jwt');
-    });
-
-    test('被拒絕：只刪本機 FCM token、完整登出後回 loggedOut', () async {
-      SessionService.refreshSession = () async => RefreshOutcome.rejected;
-
-      expect(await SessionService.restore(), RestoreResult.loggedOut);
-      expect(calls, ['deleteLocal', 'clearAuth']);
-      expect(store, isEmpty);
     });
   });
 

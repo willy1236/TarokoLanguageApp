@@ -92,8 +92,14 @@ void main() {
     );
     await pumpFrames(tester);
     await tapText(tester, find.text('刪除帳號'));
+    final submit = find.widgetWithText(ElevatedButton, '刪除帳號');
+    expect(
+      tester.widget<ElevatedButton>(submit).onPressed,
+      isNull,
+      reason: '勾選已了解之前不能送出',
+    );
     await tapText(tester, find.byType(CheckboxListTile));
-    await tapText(tester, find.widgetWithText(ElevatedButton, '刪除帳號'));
+    await tapText(tester, submit);
 
     expect(find.text('已申請刪除帳號'), findsOneWidget);
     expect(find.text('2027/01/31'), findsOneWidget);

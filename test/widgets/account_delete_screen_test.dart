@@ -35,17 +35,6 @@ void main() {
     UserService.clearCache();
   });
 
-  testWidgets('未勾選同意時送出鈕停用，勾選後才啟用', (tester) async {
-    await tester.pumpWidget(_app(const AccountDeleteScreen()));
-
-    expect(_submitButton(tester).onPressed, isNull);
-
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pump();
-
-    expect(_submitButton(tester).onPressed, isNotNull);
-  });
-
   testWidgets('後端拒絕時留在確認頁並顯示錯誤，按鈕恢復可按', (tester) async {
     installMockClient({
       '/api/account': errorResponse(

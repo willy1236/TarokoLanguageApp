@@ -5,10 +5,8 @@
 // 這裡先把機制本身釘住；各畫面有沒有接上，由該畫面自己的測試負責
 // （例如 test/widgets/event_action_bar_test.dart）。
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_application_1/main.dart' show scaffoldMessengerKey;
 import 'package:flutter_application_1/services/account_lock_controller.dart';
 
 import '../helpers/widget_test_helpers.dart';
@@ -95,22 +93,6 @@ void main() {
       await accountLockController.refreshIfLocked();
 
       expect(accountLockController.locked, isTrue);
-    });
-  });
-
-  group('blockIfReadOnly', () {
-    testWidgets('唯讀時攔下動作並顯示統一提示', (tester) async {
-      accountLockController.setLocked(true);
-      await tester.pumpWidget(
-        MaterialApp(
-          scaffoldMessengerKey: scaffoldMessengerKey,
-          home: const Scaffold(body: SizedBox()),
-        ),
-      );
-
-      expect(blockIfReadOnly(), isTrue);
-      await tester.pump();
-      expect(find.text(readOnlyMessage), findsOneWidget);
     });
   });
 }

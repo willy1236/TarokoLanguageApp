@@ -181,7 +181,13 @@ class FakeBackend {
           'all_consented': _allConsented,
         });
       }
-      if (request.method == 'POST') consented.add(type);
+      if (request.method == 'POST') {
+        // 後端只收使用者畫面上看到的那一版。
+        if (body['version'] != 1) {
+          return errorResponse('VERSION_REQUIRED', status: 400);
+        }
+        consented.add(type);
+      }
       return jsonResponse({
         'document': _document(type),
         'all_consented': _allConsented,

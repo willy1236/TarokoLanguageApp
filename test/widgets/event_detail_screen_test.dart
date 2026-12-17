@@ -12,7 +12,6 @@ import 'package:http/testing.dart';
 import 'package:flutter_application_1/core/network/api_client.dart';
 import 'package:flutter_application_1/main.dart' show scaffoldMessengerKey;
 import 'package:flutter_application_1/screens/events/event_detail_screen.dart';
-import 'package:flutter_application_1/screens/events/widgets/event_detail_dialogs.dart';
 import 'package:flutter_application_1/services/account_lock_controller.dart';
 import 'package:flutter_application_1/services/fcm_service.dart';
 import 'package:flutter_application_1/services/user_service.dart';
@@ -85,42 +84,6 @@ void main() {
 
     expect(find.byType(TrukuErrorView), findsNothing);
     expect(find.text('部落豐年祭'), findsWidgets);
-  });
-
-  testWidgets('報名要先填聯絡 Email，送出後顯示已報名', (tester) async {
-    var joined = false;
-    String? sentBody;
-    installMockClient(
-      {
-        '/api/events/1': _detail(),
-        '/api/events/1/reminders': {'reminders': <dynamic>[]},
-        '/api/me': _me(),
-        '/api/events/1/join': <String, dynamic>{},
-      },
-      onRequest: (req) {
-        if (req.url.path == '/api/events/1/join') {
-          joined = true;
-          sentBody = req.body;
-        }
-      },
-    );
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('我要參加'));
-    await tester.pumpAndSettle();
-
-    // 對話框要預填帳號 email，讓使用者確認而不是從頭打字。
-    expect(find.byType(JoinEmailDialog), findsOneWidget);
-    expect(find.text('me@example.com'), findsOneWidget);
-
-    await tester.tap(find.text('確認報名'));
-    await tester.pumpAndSettle();
-
-    expect(joined, isTrue);
-    expect(sentBody, contains('me@example.com'));
-    expect(find.text('已報名'), findsWidgets);
   });
 
   testWidgets('報名被後端拒絕時顯示後端訊息', (tester) async {

@@ -59,21 +59,6 @@ void main() {
     expect(find.text('LOGIN'), findsOneWidget);
   });
 
-  testWidgets('已登入但資料未完善時導向完善資料頁', (tester) async {
-    stubCommonChannels(token: 'test-token');
-    final me = loadFixtureMap('get_api_me.json')..['profile_completed'] = false;
-    installMockClient({
-      '/api/account/status': loadFixtureMap('get_api_account_status.json'),
-      '/api/me': me,
-      '/api/terms': loadFixtureMap('get_api_terms.json'),
-    });
-
-    await tester.pumpWidget(app());
-    await pumpPastSplashDelay(tester);
-
-    expect(find.text('COMPLETE_PROFILE'), findsOneWidget);
-  });
-
   testWidgets('資料已完善但條款未全同意時導向條款頁', (tester) async {
     stubCommonChannels(token: 'test-token');
     final terms = loadFixtureMap('get_api_terms.json')

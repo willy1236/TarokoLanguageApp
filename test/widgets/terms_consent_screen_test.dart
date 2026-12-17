@@ -95,45 +95,6 @@ void main() {
   ElevatedButton button(WidgetTester tester) =>
       tester.widget<ElevatedButton>(find.byType(ElevatedButton));
 
-  testWidgets('兩份都未同意：一次一份，同意後才進下一份，最後進首頁', (tester) async {
-    final log = <String>[];
-    final bodies = <String>[];
-    ApiClient.httpClient = _server(
-      {'tos': _doc('tos'), 'privacy': _doc('privacy')},
-      log: log,
-      onConsent: (req) {
-        bodies.add('${req.url.path} ${req.body}');
-        final type = req.url.pathSegments[2];
-        return _ok({
-          'document': _doc(type, consented: true),
-          'all_consented': type == 'privacy',
-        });
-      },
-    );
-
-    await _pumpScreen(tester);
-
-    expect(find.text('第 1 份／共 2 份'), findsOneWidget);
-    expect(find.text('tos 內文 v1'), findsOneWidget);
-    expect(find.text('privacy 內文 v1'), findsNothing);
-    expect(find.byType(TabBar), findsNothing);
-
-    await tester.tap(find.text('同意《服務條款》'));
-    await tester.pumpAndSettle();
-
-    expect(bodies, ['/api/terms/tos/consent {"version":1}']);
-    expect(find.text('第 2 份／共 2 份'), findsOneWidget);
-    expect(find.text('privacy 內文 v1'), findsOneWidget);
-    expect(find.text('HOME'), findsNothing);
-
-    await tester.tap(find.text('同意《隱私權政策》'));
-    await tester.pumpAndSettle();
-
-    expect(bodies.last, '/api/terms/privacy/consent {"version":1}');
-    expect(find.text('HOME'), findsOneWidget);
-    expect(log.contains('POST /api/terms/consent'), isFalse);
-  });
-
   testWidgets('只有一份改版：已同意的那份不出現，顯示第 1 份／共 1 份', (tester) async {
     ApiClient.httpClient = _server(
       {
