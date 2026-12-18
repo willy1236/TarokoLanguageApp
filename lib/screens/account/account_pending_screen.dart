@@ -15,6 +15,7 @@ import '../../core/network/api_client.dart';
 import '../../core/utils/date_format.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/account_service.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/session_service.dart';
 import '../../services/user_service.dart';
 import '../auth/entry_route.dart';
@@ -83,7 +84,11 @@ class _AccountPendingScreenState extends State<AccountPendingScreen> {
         return;
       }
       Navigator.of(context).pushNamedAndRemoveUntil(
-        entryRouteFor(user, allConsented: true),
+        entryRouteFor(
+          user,
+          allConsented: true,
+          isGuest: guestModeController.isGuest,
+        ),
         (_) => false,
       );
       ScaffoldMessenger.of(context)

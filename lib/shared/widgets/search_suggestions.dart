@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_typography.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/search_assist_service.dart';
 import 'module_search_bar.dart';
 
@@ -42,7 +43,12 @@ class _SearchSuggestionsState extends State<SearchSuggestions> {
   Future<void> _load() async {
     // 各自失敗不互相影響：歷史拿不到仍可顯示熱門，反之亦然。
     final results = await Future.wait([
-      SearchAssistService.history(widget.module).catchError((_) => <String>[]),
+      // 訪客的搜尋不留紀錄，沒有歷史可查。
+      if (guestModeController.isGuest)
+        Future.value(const <String>[])
+      else
+        SearchAssistService.history(widget.module)
+            .catchError((_) => <String>[]),
       SearchAssistService.popular(widget.module).catchError((_) => <String>[]),
     ]);
     if (!mounted) return;

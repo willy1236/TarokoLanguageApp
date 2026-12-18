@@ -5,6 +5,7 @@ import '../../core/network/api_client.dart';
 import '../../models/history_models.dart';
 import '../../models/level_info.dart';
 import '../../models/quiz_scope.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/history_service.dart';
 import '../../services/learn_refresh_notifier.dart';
 import '../../services/display_mode_controller.dart';
@@ -35,6 +36,9 @@ class ListeningModeScreen extends StatefulWidget {
 }
 
 class _ListeningModeScreenState extends State<ListeningModeScreen> {
+  /// 建立時讀一次：身分切換一律靠導頁重建，與 GuestGate 一致。
+  final bool _isGuest = guestModeController.isGuest;
+
   late Future<List<LevelInfo>> _levelsFuture;
   late Future<HistoryListResult> _recentListeningFuture;
   String? _listeningSuggestedLevel;
@@ -58,6 +62,7 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
 
   void _assignFutures() {
     _levelsFuture = LearnService.fetchLevels();
+    if (_isGuest) return; // 訪客不留練習紀錄
     _recentListeningFuture = HistoryService.fetchHistory(
       type: 'listening',
       limit: 5,
@@ -72,6 +77,8 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
   }
 
   Future<void> _loadSuggestedLevel() async {
+    // 訪客沒有分級測驗；維持未載入，兩種分級橫幅都不會出現。
+    if (_isGuest) return;
     try {
       // 分級測驗會在後端改寫建議等級，快取的 user 是舊的，必須強制重抓。
       final user = await UserService.fetchMe(forceRefresh: true);
@@ -149,10 +156,12 @@ class _ListeningModeScreenState extends State<ListeningModeScreen> {
                         : null,
                     onStart: _start,
                   ),
-                  const SizedBox(height: 28),
-                  _buildSectionLabel(context.modeText('最近練習', kids: '最近玩過的')),
-                  const SizedBox(height: 10),
-                  _buildRecentPractice(),
+                  if (!_isGuest) ...[
+                    const SizedBox(height: 28),
+                    _buildSectionLabel(context.modeText('最近練習', kids: '最近玩過的')),
+                    const SizedBox(height: 10),
+                    _buildRecentPractice(),
+                  ],
                 ],
               ),
             );

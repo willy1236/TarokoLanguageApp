@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../shared/widgets/guest_gate.dart';
 import '../../shared/widgets/pill_segmented_toggle.dart';
 import '../../shared/widgets/swipe_segment_switcher.dart';
 import '../community/community_screen.dart';
@@ -57,7 +58,10 @@ class _ProfileVideoScreenState extends State<ProfileVideoScreen> {
           sizing: StackFit.expand,
           children: [
             ProfileScreen(topToggle: toggle),
-            CommunityScreen(topToggle: toggle),
+            GuestGate(
+              topToggle: toggle,
+              child: CommunityScreen(topToggle: toggle),
+            ),
           ],
         ),
       ),

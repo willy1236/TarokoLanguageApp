@@ -15,6 +15,7 @@ import '../../models/shop_item.dart';
 import '../../models/user_model.dart';
 import '../../services/notification_summary_service.dart';
 import '../../services/display_mode_controller.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/shop_service.dart';
 import '../../services/survey_service.dart';
 import '../../services/user_service.dart';
@@ -25,6 +26,7 @@ import '../admin/admin_home_screen.dart';
 import 'about_app_screen.dart';
 import 'profile_info_screen.dart';
 import 'widgets/display_mode_segmented.dart';
+import 'widgets/guest_profile_hero.dart';
 import 'widgets/profile_hero.dart';
 import 'widgets/profile_logout_button.dart';
 import 'widgets/profile_rows.dart';
@@ -61,6 +63,9 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  // 只在建立時讀一次，原因見 GuestGate。
+  final bool _isGuest = guestModeController.isGuest;
+
   /// 有收件網址才顯示問卷入口。
   bool _surveyAvailable = false;
   UserModel? _user;
@@ -72,6 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    if (_isGuest) return;
     _loadUser();
     _loadSurveyEntry();
     _loadItemCatalog();
@@ -149,34 +155,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             ListView(
               padding: EdgeInsets.zero,
-              children: [
-                ProfileHero(
-                  user: _user,
-                  itemCatalogById: _itemCatalogById,
-                  seniorMode: seniorMode,
-                  onAvatarTap: _openAvatarOptions,
-                  onTribalNameTap: () => _openProfileInfo(editTribalName: true),
-                  topToggle: widget.topToggle,
-                ),
-                ProfileCoinBanner(
-                  user: _user,
-                  seniorMode: seniorMode,
-                  onTap: _openMilletLedger,
-                ),
-                ProfileStatsRow(user: _user, seniorMode: seniorMode),
-                _buildQuickLinksGrid(seniorMode: seniorMode),
-                _buildMoreSection(seniorMode: seniorMode),
-                _buildAppSettingsSection(seniorMode: seniorMode),
-                _buildOtherSection(seniorMode: seniorMode),
-                const ProfileLogoutButton(),
-                profileDangerRow(
-                  icon: Icons.delete_forever_outlined,
-                  label: '刪除帳號',
-                  seniorMode: seniorMode,
-                  onTap: _openDeleteAccount,
-                ),
-                const SizedBox(height: 40),
-              ],
+              children: _isGuest
+                  ? _guestSections(seniorMode)
+                  : [
+                      ProfileHero(
+                        user: _user,
+                        itemCatalogById: _itemCatalogById,
+                        seniorMode: seniorMode,
+                        onAvatarTap: _openAvatarOptions,
+                        onTribalNameTap: () =>
+                            _openProfileInfo(editTribalName: true),
+                        topToggle: widget.topToggle,
+                      ),
+                      ProfileCoinBanner(
+                        user: _user,
+                        seniorMode: seniorMode,
+                        onTap: _openMilletLedger,
+                      ),
+                      ProfileStatsRow(user: _user, seniorMode: seniorMode),
+                      _buildQuickLinksGrid(seniorMode: seniorMode),
+                      _buildMoreSection(seniorMode: seniorMode),
+                      _buildAppSettingsSection(seniorMode: seniorMode),
+                      _buildOtherSection(seniorMode: seniorMode),
+                      const ProfileLogoutButton(),
+                      profileDangerRow(
+                        icon: Icons.delete_forever_outlined,
+                        label: '刪除帳號',
+                        seniorMode: seniorMode,
+                        onTap: _openDeleteAccount,
+                      ),
+                      const SizedBox(height: 40),
+                    ],
             ),
             Positioned(
               top: 0,
@@ -190,6 +199,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+
+  /// 訪客只看得到不需要帳號的項目。
+  List<Widget> _guestSections(bool seniorMode) => [
+    GuestProfileHero(seniorMode: seniorMode, topToggle: widget.topToggle),
+    _buildAppSettingsSection(seniorMode: seniorMode),
+    _buildOtherSection(seniorMode: seniorMode),
+    const SizedBox(height: 40),
+  ];
 
   // ── 背包／小米幣 ──────────────────────────────────────────────────────────
 
@@ -569,9 +586,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (_surveyAvailable) ('使用者回饋問卷', _openSurvey),
       ('聯絡我們／回報不當內容', _openContactEmail),
       ('關於語見太魯閣', _openAboutApp),
-      ('已隱藏的貼文', _openHiddenPosts),
+      if (!_isGuest) ('已隱藏的貼文', _openHiddenPosts),
       ('服務條款與隱私權政策', _openTermsView),
-      ('下載我的資料', () => exportMyData(context)),
+      if (!_isGuest) ('下載我的資料', () => exportMyData(context)),
     ];
     return profileSection(
       'DUMA · 其他',

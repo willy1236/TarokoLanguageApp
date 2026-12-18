@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../models/history_models.dart';
 import '../../models/quiz_models.dart';
 import '../../models/quiz_scope.dart';
 import '../../services/display_mode_controller.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/learn_service.dart';
 import '../history/history_screen.dart';
+import '../history/quiz_history_detail_screen.dart';
 import '../../shared/widgets/app_toast.dart';
 import 'quiz_flow/quiz_conflict_dialog.dart';
 import 'quiz_flow/quiz_flow_adapters.dart';
 import 'quiz_flow/quiz_flow_controller.dart';
 import 'quiz_flow/quiz_flow_view.dart';
+import 'quiz_flow/quiz_scope_label.dart';
 import '../../core/constants/app_typography.dart';
 
 /// 單字測驗（指定級別與範圍）。作答流程見 [QuizFlowController]；完成後在本頁顯示分數。
@@ -26,6 +30,9 @@ class LessonCardScreen extends StatefulWidget {
 }
 
 class _LessonCardScreenState extends State<LessonCardScreen> {
+  /// 建立時讀一次：身分切換一律靠導頁重建，與 GuestGate 一致。
+  final bool _isGuest = guestModeController.isGuest;
+
   final _audio = QuizAudio();
 
   /// questionId → 出題方向，題卡說明用。
@@ -118,8 +125,29 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
     );
   }
 
+  /// 訪客沒有測驗紀錄可查，直接用交卷回應顯示詳解。
+  Widget _guestReview(BuildContext context, QuizResult result) {
+    final session = _flow.session!;
+    return QuizHistoryDetailScreen(
+      sessionId: session.sessionId,
+      level: _displayLevel,
+      scopeLabel: quizScopeLabel(context, session.scope ?? widget.scope),
+      detail: QuizHistoryDetail(
+        sessionId: session.sessionId,
+        score: result.score,
+        total: result.total,
+        completedAt: null,
+        results: [
+          for (final item in result.results)
+            QuizHistoryResultItem.fromJson(item as Map<String, dynamic>),
+        ],
+      ),
+    );
+  }
+
   Widget _buildResult(BuildContext context) {
     final result = _flow.result!;
+    final isGuest = _isGuest;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -168,10 +196,16 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
             GestureDetector(
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const HistoryScreen()),
+                MaterialPageRoute(
+                  builder: (routeContext) => isGuest
+                      ? _guestReview(routeContext, result)
+                      : const HistoryScreen(),
+                ),
               ),
               child: Text(
-                context.modeText('查看測驗紀錄 →', kids: '看看我答得怎麼樣 →'),
+                isGuest
+                    ? context.modeText('查看詳解', kids: '看看我答得怎麼樣')
+                    : context.modeText('查看測驗紀錄 →', kids: '看看我答得怎麼樣 →'),
                 style: AppTypography.serif(
                   fontSize: AppTypography.body,
                   fontWeight: FontWeight.w500,

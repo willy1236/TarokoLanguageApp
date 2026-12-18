@@ -5,6 +5,7 @@ import '../../core/network/api_client.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/auth_service.dart';
 import '../../services/fcm_service.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/session_service.dart';
 import '../../services/terms_service.dart';
 import '../../services/user_service.dart';
@@ -18,9 +19,13 @@ class LoginScreen extends StatefulWidget {
   /// Google 登入的來源；測試沒有 Google／Firebase SDK，換成假的。
   final Future<LoginResult> Function() signInWithGoogle;
 
+  /// 同 [signInWithGoogle]，以訪客身分進入。
+  final Future<LoginResult> Function() signInAsGuest;
+
   const LoginScreen({
     super.key,
     this.signInWithGoogle = AuthService.signInWithGoogle,
+    this.signInAsGuest = AuthService.signInAsGuest,
   });
 
   @override
@@ -28,8 +33,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  /// 登入進行中的方式（'google'／'apple'），null 表示閒置。
+  /// 登入進行中的方式（'google'／'apple'／'guest'），null 表示閒置。
   String? _loggingProvider;
+
+  /// 已換成新身分。底下可能還疊著訪客的畫面，之後就算卡在本頁也不能退回去。
+  bool _signedIn = false;
 
   Future<void> _handleLogin(
     String provider,
@@ -39,6 +47,9 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _loggingProvider = provider);
     try {
       final result = await signIn();
+      // 訪客登入成正式帳號時沒有經過登出，要在任何分流之前清掉訪客的資料。
+      SessionService.clearUserState();
+      _signedIn = true;
       if (!mounted) return;
       // 非 active 帳號的 token 打一般 API 都會被狀態閘擋下，不能照常進 App。
       if (result.isPendingDeletion) {
@@ -76,9 +87,14 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
       if (!mounted) return;
-      Navigator.pushReplacementNamed(
+      Navigator.pushNamedAndRemoveUntil(
         context,
-        entryRouteFor(user, allConsented: allConsented),
+        entryRouteFor(
+          user,
+          allConsented: allConsented,
+          isGuest: guestModeController.isGuest,
+        ),
+        (_) => false,
       );
     } on ApiException catch (e) {
       // 未同意條款：ApiClient 已導去同意畫面，同意後由該畫面接續導頁，這裡不再報錯。
@@ -107,6 +123,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(canPop: !_signedIn, child: _buildPage());
+  }
+
+  Widget _buildPage() {
     return StatusBarScope.onDark(
       child: Scaffold(
         backgroundColor: AppColors.midnight,
@@ -289,7 +309,32 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 16),
+        _buildGuestButton(),
       ],
+    );
+  }
+
+  /// 從訪客畫面過來的人按了只是返回，不重新登入。
+  Widget _buildGuestButton() {
+    final returning =
+        !_signedIn && guestModeController.isGuest && Navigator.canPop(context);
+    return TextButton(
+      onPressed: _loggingProvider != null
+          ? null
+          : returning
+          ? () => Navigator.pop(context)
+          : () => _handleLogin('guest', widget.signInAsGuest),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.gold,
+        minimumSize: const Size(140, 48),
+      ),
+      child: _loggingProvider == 'guest'
+          ? _loadingIcon()
+          : Text(
+              returning ? '繼續逛逛' : '先逛逛',
+              style: AppTypography.bodyLargeStyle(color: AppColors.gold),
+            ),
     );
   }
 

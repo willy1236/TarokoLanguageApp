@@ -15,6 +15,7 @@ import 'package:flutter_application_1/main.dart'
 import 'package:flutter_application_1/core/constants/app_colors.dart';
 import 'package:flutter_application_1/core/constants/app_typography.dart';
 import 'package:flutter_application_1/core/theme/app_theme.dart';
+import 'package:flutter_application_1/core/network/api_client.dart';
 import 'package:flutter_application_1/screens/account/account_pending_screen.dart';
 import 'package:flutter_application_1/screens/auth/birth_date_screen.dart';
 import 'package:flutter_application_1/screens/auth/complete_profile_screen.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_application_1/screens/shop/shop_screen.dart';
 import 'package:flutter_application_1/screens/splash/splash_screen.dart';
 import 'package:flutter_application_1/screens/terms/terms_consent_screen.dart';
 import 'package:flutter_application_1/services/account_lock_controller.dart';
+import 'package:flutter_application_1/services/guest_mode_controller.dart';
 import 'package:flutter_application_1/services/notification_summary_service.dart';
 import 'package:flutter_application_1/services/display_mode_controller.dart';
 import 'package:flutter_application_1/services/user_service.dart';
@@ -150,6 +152,8 @@ Future<void> pumpFrames(
 /// accountLockController 是沒有重設 API 的全域單例（account_lock_controller.dart:26）。
 void resetGlobals() {
   accountLockController.setLocked(false);
+  guestModeController.setGuest(false);
+  ApiClient.resetNavigationGuards();
   UserService.clearCache();
   NotificationSummaryService.clear();
 }

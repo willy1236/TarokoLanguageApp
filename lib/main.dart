@@ -40,6 +40,7 @@ import 'services/checkin_service.dart';
 import 'services/app_badge.dart';
 import 'services/app_update/app_update_service.dart';
 import 'services/fcm_service.dart';
+import 'services/guest_mode_controller.dart';
 import 'services/notification_summary_service.dart';
 import 'services/display_mode_controller.dart';
 import 'services/playback_rate_controller.dart';
@@ -48,6 +49,7 @@ import 'services/survey_service.dart';
 import 'services/user_service.dart';
 import 'services/video_call_service.dart';
 import 'shared/widgets/app_update_prompt.dart';
+import 'shared/widgets/guest_gate.dart';
 import 'shared/widgets/scroll_to_top_scope.dart';
 import 'shared/widgets/status_bar_scope.dart';
 import 'shared/widgets/truku_bottom_tab.dart';
@@ -135,6 +137,12 @@ Future<void> main() async {
   // 點好友相關通知（私訊、邀請、接受、連結展示）→ 導到對應畫面。
   FcmService.onFriendPushTapped = (type, friendCode) =>
       openFriendPush(routeStack, type, friendCode);
+  // 還原訪客狀態。要在 FCM 掛載之前：推播 token 更換會立刻打 API。
+  try {
+    await guestModeController.load();
+  } catch (e) {
+    debugPrint('GuestModeController.load 失敗（不影響 App 啟動）：$e');
+  }
   // FCM 掛載（掛前景/點擊監聽，通知權限延到首頁才問）。失敗不阻斷 App 啟動；token 上傳待登入後。
   try {
     await FcmService.init();
@@ -300,6 +308,9 @@ class _MainContainerState extends State<MainContainer>
   static const int _profileVideoIndex = 4;
   static const int _tabCount = 5;
 
+  // 只在建立時讀一次，原因見 GuestGate。
+  final bool _isGuest = guestModeController.isGuest;
+
   int _currentIndex = 0;
   // 精簡模式首頁省略「族語學習」卡，學習影音分頁預設改開文化影音（1）。
   late bool _seniorMode = displayModeController.isSenior;
@@ -329,11 +340,17 @@ class _MainContainerState extends State<MainContainer>
   @override
   void initState() {
     super.initState();
+    AppBadge.clear();
+    WidgetsBinding.instance.addObserver(this);
+    displayModeController.addListener(_onSeniorModeChanged);
+    UserService.userNotifier.addListener(_onUserChanged);
+    NotificationSummaryService.notifier.addListener(_onSummaryChanged);
+    // 以下都是會員才有的資料與推播。
+    if (_isGuest) return;
     _fetchUserSummary();
     _loadItemCatalog();
     _loadCheckinStatus();
     NotificationSummaryService.refresh();
-    AppBadge.clear();
     // 通知權限放在進首頁時才問：大多數情況首頁在同意條款之後才進得來。
     // 例外是登入時條款狀態查詢失敗（login_screen.dart 的 fetchStatus），或在
     // 別台裝置重新啟用帳號後直接回首頁（account_pending_screen.dart 的
@@ -342,10 +359,6 @@ class _MainContainerState extends State<MainContainer>
     FcmService.requestPermission().catchError(
       (Object e) => debugPrint('FcmService.requestPermission 失敗：$e'),
     );
-    WidgetsBinding.instance.addObserver(this);
-    displayModeController.addListener(_onSeniorModeChanged);
-    UserService.userNotifier.addListener(_onUserChanged);
-    NotificationSummaryService.notifier.addListener(_onSummaryChanged);
   }
 
   @override
@@ -363,7 +376,7 @@ class _MainContainerState extends State<MainContainer>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
+    if (state != AppLifecycleState.resumed || _isGuest) return;
     NotificationSummaryService.refresh();
     // 背景過夜回來要能簽到。每次回前景都查，不在前端判斷跨日：裝置時區與
     // 後端換日時間不一定一致。
@@ -576,6 +589,7 @@ class _MainContainerState extends State<MainContainer>
 
   List<Widget> _tabList() => [
     HomeScreen(
+      isGuest: _isGuest,
       displayName: _displayName,
       millet: _millet,
       avatarId: _avatarId,
@@ -595,11 +609,13 @@ class _MainContainerState extends State<MainContainer>
       reselectSignal: _learnCultureReselect,
       active: _currentIndex == _learnCultureIndex,
     ),
-    PlazaEventScreen(
-      key: ValueKey('plaza_event_$_plazaEventSubTab'),
-      initialTabIndex: _plazaEventSubTab,
+    GuestGate(
+      child: PlazaEventScreen(
+        key: ValueKey('plaza_event_$_plazaEventSubTab'),
+        initialTabIndex: _plazaEventSubTab,
+      ),
     ),
-    const FriendsListScreen(showBackButton: false),
+    const GuestGate(child: FriendsListScreen(showBackButton: false)),
     ProfileVideoScreen(
       key: ValueKey('profile_video_$_profileVideoSubTab'),
       initialTabIndex: _profileVideoSubTab,

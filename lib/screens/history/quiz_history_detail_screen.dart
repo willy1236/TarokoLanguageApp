@@ -15,11 +15,15 @@ class QuizHistoryDetailScreen extends StatefulWidget {
   final String level;
   final String? scopeLabel;
 
+  /// 已經有詳解內容時直接顯示、不查歷史。訪客沒有測驗紀錄，用交卷回應帶進來。
+  final QuizHistoryDetail? detail;
+
   const QuizHistoryDetailScreen({
     super.key,
     required this.sessionId,
     required this.level,
     required this.scopeLabel,
+    this.detail,
   });
 
   @override
@@ -34,7 +38,10 @@ class _QuizHistoryDetailScreenState extends State<QuizHistoryDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _future = HistoryService.fetchQuizDetail(widget.sessionId);
+    final detail = widget.detail;
+    _future = detail != null
+        ? Future.value(detail)
+        : HistoryService.fetchQuizDetail(widget.sessionId);
   }
 
   @override

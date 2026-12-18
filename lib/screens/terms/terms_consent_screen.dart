@@ -21,6 +21,8 @@ import '../../core/network/api_client.dart';
 import '../../models/terms_models.dart';
 import '../../models/user_model.dart';
 import '../../services/fcm_service.dart';
+import '../../services/guest_mode_controller.dart';
+import '../../services/session_service.dart';
 import '../../services/terms_service.dart';
 import '../../services/user_service.dart';
 import '../../core/constants/app_typography.dart';
@@ -175,7 +177,11 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
       debugPrint('TermsConsentScreen: fetchMe 失敗，略過完善資料檢查：$e');
     }
     if (!mounted) return;
-    final route = entryRouteFor(user, allConsented: true);
+    final route = entryRouteFor(
+      user,
+      allConsented: true,
+      isGuest: guestModeController.isGuest,
+    );
     // 帳號重新啟用後被條款擋下時，route arguments 帶著「已重新啟用」的提示。
     final notice = ModalRoute.of(context)?.settings.arguments;
     final messenger = ScaffoldMessenger.of(context);
@@ -254,7 +260,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
               const SizedBox(height: 16),
               ElevatedButton(onPressed: _load, child: const Text('重試')),
               // 強制同意不能返回：條款載不到時也要能行使刪除權、查詢權。
-              if (!readOnly) ...[const SizedBox(height: 8), _accountActions()],
+              if (!readOnly) ...[const SizedBox(height: 8), _actions()],
             ],
           ),
         ),
@@ -275,7 +281,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
             if (!readOnly)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: _accountActions(),
+                child: _actions(),
               ),
           ],
         ),
@@ -410,11 +416,29 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            _accountActions(),
+            _actions(),
           ],
         ),
       ),
     );
+  }
+
+  /// 訪客沒有帳號可刪、沒有資料可下載，三種狀態（載入失敗、沒有條款、逐份同意）都改為返回登入頁。
+  Widget _actions() =>
+      guestModeController.isGuest ? _guestActions() : _accountActions();
+
+  Widget _guestActions() => TextButton(
+    onPressed: _submitting ? null : _backToLogin,
+    child: Text(
+      '返回登入頁',
+      style: AppTypography.bodyStyle(color: AppColors.inkSoft),
+    ),
+  );
+
+  Future<void> _backToLogin() async {
+    final navigator = Navigator.of(context);
+    await SessionService.signOut(unregisterDevice: false);
+    navigator.pushNamedAndRemoveUntil('/login', (_) => false);
   }
 
   /// 「不同意，刪除帳號」「下載我的資料」：不必先同意條款。

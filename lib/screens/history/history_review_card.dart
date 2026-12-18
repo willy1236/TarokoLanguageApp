@@ -7,6 +7,7 @@ import '../../core/network/api_client.dart';
 import '../../core/utils/audio_url.dart';
 import '../../models/history_models.dart';
 import '../../services/display_mode_controller.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/history_service.dart';
 import '../../shared/widgets/report_sheet.dart';
 import '../../core/constants/app_typography.dart';
@@ -293,30 +294,35 @@ class ReviewCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => _report(context),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              icon: const Icon(
-                Icons.flag_outlined,
-                size: 14,
-                color: AppColors.inkMuted,
-              ),
-              label: Text(
-                context.modeText('回報問題', kids: '這題怪怪的'),
-                style: const TextStyle(
-                  fontSize: AppTypography.caption,
+          if (!guestModeController.isGuest) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _report(context),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(
+                  Icons.flag_outlined,
+                  size: 14,
                   color: AppColors.inkMuted,
+                ),
+                label: Text(
+                  context.modeText('回報問題', kids: '這題怪怪的'),
+                  style: const TextStyle(
+                    fontSize: AppTypography.caption,
+                    color: AppColors.inkMuted,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

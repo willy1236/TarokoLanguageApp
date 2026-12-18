@@ -10,6 +10,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
 import '../../models/user_model.dart';
 import '../../services/fcm_service.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/display_mode_controller.dart';
 import '../../services/session_service.dart';
 import '../../services/terms_service.dart';
@@ -80,7 +81,11 @@ class _BirthDateScreenState extends State<BirthDateScreen> {
       debugPrint('BirthDateScreen: fetchStatus 失敗，略過同意條款檢查：$e');
     }
     if (!mounted) return;
-    final route = entryRouteFor(user, allConsented: allConsented);
+    final route = entryRouteFor(
+      user,
+      allConsented: allConsented,
+      isGuest: guestModeController.isGuest,
+    );
     Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
     // 冷啟動被擋在這頁時，splash 沒處理通知深連結，進首頁後補上。
     if (route == '/home') FcmService.consumePendingInitialMessage();

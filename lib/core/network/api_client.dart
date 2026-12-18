@@ -18,6 +18,7 @@ import '../utils/date_format.dart';
 import '../../main.dart';
 import '../../services/account_lock_controller.dart';
 import '../../services/auth_service.dart';
+import '../../services/guest_mode_controller.dart';
 import '../../services/session_service.dart';
 
 /// multipart 的單一檔案。bytes 由呼叫端準備好（論壇附圖在 App 端壓縮後上傳，
@@ -476,7 +477,9 @@ class ApiClient {
     } else if (error.isAccountLocked) {
       _enterReadOnly();
     } else if (error.isUnauthorized) {
-      _forceLogout();
+      guestModeController.isGuest
+          ? _renewGuest(resp.request?.headers['Authorization'])
+          : _forceLogout();
     } else if (error.isConsentRequired &&
         path != '/api/terms' &&
         !path.startsWith('/api/terms/')) {
@@ -506,6 +509,42 @@ class ApiClient {
     });
   }
 
+  /// 訪客帳號由後端定期清除，之後的 401 是預期中的：換一個新訪客從啟動畫面重來，
+  /// 換不到才回登入頁。與 [_forceLogout] 共用 _loggingOut，同一批 401 只處理一次；
+  /// 換新途中訪客狀態會先被清掉，後到的 401 會走進 [_forceLogout]，也由它擋下。
+  ///
+  /// [authorization] 是收到 401 的那個請求帶的標頭。換新後，用舊 JWT 送出、
+  /// 晚到的 401 已經不代表目前的訪客失效，不能再換一次。
+  static Future<void> _renewGuest(String? authorization) async {
+    if (_loggingOut) return;
+    _loggingOut = true;
+    final current = await AuthService.currentToken();
+    if (current == null || authorization != 'Bearer $current') {
+      _loggingOut = false;
+      return;
+    }
+    // 新訪客一用就 401（後端設定錯誤等）時不再換，否則每輪都會建一個匿名帳號；
+    // 當成換新失敗，安靜地回登入頁。
+    final last = _lastGuestRenewal;
+    final bool renewed;
+    if (last != null &&
+        DateTime.now().difference(last) < _guestRenewalCooldown) {
+      await SessionService.signOut(unregisterDevice: false);
+      renewed = false;
+    } else {
+      _lastGuestRenewal = DateTime.now();
+      renewed = await SessionService.renewGuest();
+    }
+    _loggingOut = false;
+    navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      renewed ? '/splash' : '/login',
+      (route) => false,
+    );
+  }
+
+  static DateTime? _lastGuestRenewal;
+  static const _guestRenewalCooldown = Duration(seconds: 30);
+
   static bool _showingReactivate = false;
 
   /// ACCOUNT_PENDING_DELETION（403）時導去「帳號刪除中」畫面，清掉整個 stack，
@@ -528,6 +567,15 @@ class ApiClient {
   }
 
   static bool _showingConsent = false;
+
+  /// 測試結束時若停在條款或刪除中畫面，路由不會完成，旗標會留到下一個測試。
+  @visibleForTesting
+  static void resetNavigationGuards() {
+    _loggingOut = false;
+    _showingReactivate = false;
+    _showingConsent = false;
+    _lastGuestRenewal = null;
+  }
 
   /// 未同意新版條款時導去強制同意畫面：REST 的 CONSENT_REQUIRED（403）與
   /// 即時連線的 close code 4003 共用這個入口。

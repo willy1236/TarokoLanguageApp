@@ -3,11 +3,17 @@
 
 import '../../models/user_model.dart';
 
-/// 依序檢查：未完成基本資料 → 補填出生日期 → 未同意條款 → 首頁。
+/// 訪客沒有個人資料要填，只檢查條款。其他人依序檢查：未完成基本資料 → 補填出生日期 → 未同意條款 → 首頁。
 /// [user] 為 null 代表查不到（離線等），不擋既有使用者。
-String entryRouteFor(UserModel? user, {required bool allConsented}) {
-  if (user != null && !user.profileCompleted) return '/complete-profile';
-  if (user != null && user.needsBirthDate) return '/birth-date';
+String entryRouteFor(
+  UserModel? user, {
+  required bool allConsented,
+  required bool isGuest,
+}) {
+  if (user != null && !isGuest) {
+    if (!user.profileCompleted) return '/complete-profile';
+    if (user.needsBirthDate) return '/birth-date';
+  }
   if (!allConsented) return '/terms-consent';
   return '/home';
 }
