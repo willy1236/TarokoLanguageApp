@@ -2,7 +2,8 @@
 // 這個檔案。Apps Script 依收到的 id 自動建欄，不用跟著改。
 //
 // id 是試算表欄名：改措辭不換 id；題意實質改變才換新 id。
-// SUS（sus_1～sus_10）的順序與正反向不可變，計分靠它。
+// 題組是 TAM 的四個構面，id 前綴（tam_pu／tam_peou／tam_att／tam_bi）就是構面代號，
+// 分析時依前綴分組計算信效度。
 // 選項代碼寫進試算表，改顯示文字不用換代碼。
 // id 與代碼的格式受收件端限制，由 test/services/survey_questions_format_test.dart 檢查。
 
@@ -42,29 +43,36 @@ const surveyScaleMinLabel = '非常不同意';
 const surveyScaleMaxLabel = '非常同意';
 
 const surveyLikertSections = <SurveySection>[
-  // SUS（Brooke, 1996）
-  SurveySection('使用感受', [
-    SurveyItem('sus_1', '我想我會願意經常使用這個 App'),
-    SurveyItem('sus_2', '我覺得這個 App 過於複雜'),
-    SurveyItem('sus_3', '我覺得這個 App 很容易使用'),
-    SurveyItem('sus_4', '我想我需要有人協助才能使用這個 App'),
-    SurveyItem('sus_5', '我覺得這個 App 的各項功能整合得很好'),
-    SurveyItem('sus_6', '我覺得這個 App 有太多不一致的地方'),
-    SurveyItem('sus_7', '我想大部分的人能很快學會使用這個 App'),
-    SurveyItem('sus_8', '我覺得這個 App 使用起來很不順手'),
-    SurveyItem('sus_9', '使用這個 App 時我很有信心'),
-    SurveyItem('sus_10', '我需要先學很多東西才能開始使用這個 App'),
-  ]),
-  // 知覺有用性（改寫自 TAM, Davis 1989）
+  // 認知有用性（改寫自 Davis, 1989）
   SurveySection('對你的幫助', [
-    SurveyItem('pu_1', '使用這個 App 有助於我學習太魯閣族語'),
-    SurveyItem('pu_2', '使用這個 App 讓我更認識太魯閣族文化'),
-    SurveyItem('pu_3', '使用這個 App 讓我更願意和其他人交流族語與文化'),
-    SurveyItem('pu_4', '整體而言，這個 App 對我是有用的'),
+    SurveyItem('tam_pu_1', '使用這個 App 能讓我更快學會太魯閣族語'),
+    SurveyItem('tam_pu_2', '使用這個 App 能提升我的族語學習成效'),
+    SurveyItem('tam_pu_3', '使用這個 App 能提高我學習族語的效率'),
+    SurveyItem('tam_pu_4', '使用這個 App 能增進我對太魯閣族文化的了解'),
+    SurveyItem('tam_pu_5', '使用這個 App 讓學習族語變得更容易'),
+    SurveyItem('tam_pu_6', '整體而言，這個 App 對我學習族語有幫助'),
   ]),
-  SurveySection('整體評價', [
-    SurveyItem('sat_1', '整體而言，我對這個 App 感到滿意'),
-    SurveyItem('rec_1', '我願意推薦這個 App 給其他人'),
+  // 認知易用性（改寫自 Davis, 1989）
+  SurveySection('操作感受', [
+    SurveyItem('tam_peou_1', '學習操作這個 App 對我來說很容易'),
+    SurveyItem('tam_peou_2', '我能輕易用這個 App 做到我想做的事'),
+    SurveyItem('tam_peou_3', '這個 App 的操作方式清楚易懂'),
+    SurveyItem('tam_peou_4', '我覺得這個 App 的操作很有彈性'),
+    SurveyItem('tam_peou_5', '我能很快熟練使用這個 App'),
+    SurveyItem('tam_peou_6', '整體而言，這個 App 容易使用'),
+  ]),
+  // 使用態度（改寫自 Davis et al., 1989；Taylor & Todd, 1995）
+  SurveySection('整體看法', [
+    SurveyItem('tam_att_1', '我認為使用這個 App 是個好主意'),
+    SurveyItem('tam_att_2', '我喜歡使用這個 App 學習族語'),
+    SurveyItem('tam_att_3', '使用這個 App 讓我感到愉快'),
+    SurveyItem('tam_att_4', '我對使用這個 App 抱持正面的看法'),
+  ]),
+  // 行為意圖（改寫自 Davis et al., 1989；Venkatesh & Davis, 2000）
+  SurveySection('未來使用', [
+    SurveyItem('tam_bi_1', '未來我打算繼續使用這個 App'),
+    SurveyItem('tam_bi_2', '我預期未來會經常使用這個 App'),
+    SurveyItem('tam_bi_3', '我會推薦其他人使用這個 App'),
   ]),
 ];
 

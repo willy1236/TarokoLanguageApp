@@ -24,7 +24,7 @@ App 的回饋問卷直接 POST 到這支 Google Apps Script Web App，寫進 Goo
 | `respondent_hash` | 填答者雜湊，只用來擋重複填 |
 | `submitted_at` | 送出時間（UTC，ISO 8601） |
 | `app_version`、`platform` | 版本+build、`android`／`ios`／`web` |
-| `sus_1`～`sus_10`、`pu_1`～`pu_4`、`sat_1`、`rec_1` | 1–5 分 |
+| `tam_pu_1`～`tam_pu_6`、`tam_peou_1`～`tam_peou_6`、`tam_att_1`～`tam_att_4`、`tam_bi_1`～`tam_bi_3` | 1–5 分，依前綴分屬 TAM 的認知有用性、認知易用性、使用態度、行為意圖 |
 | `bg_age`、`bg_truku`、`bg_language` | 選項代碼，對照 [survey_questions.dart](../../lib/screens/survey/survey_questions.dart)，`decline` 是不願透露 |
 | `comment` | 文字意見 |
 
@@ -33,7 +33,6 @@ App 的回饋問卷直接 POST 到這支 Google Apps Script Web App，寫進 Goo
 - 同一個雜湊第二次送出會拒收，保留第一次。欄位可以插入或搬動，但不要改 `respondent_hash` 的欄名，否則之後的送出一律拒收。
 - 網址是不驗身分的公開端點，知道網址的人可以送假資料，分析前要清理。
 - 雜湊的 salt 在 App 裡，能列出 Firebase uid 的專案管理者算得回是誰；對外引用時宜寫「去識別化」。
-- SUS 計分：奇數題取「分數−1」，偶數題取「5−分數」，加總後乘 2.5。
 
 ## 匯出 CSV
 

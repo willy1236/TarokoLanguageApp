@@ -33,7 +33,7 @@ class SurveyService {
   SurveyService._();
 
   // 改掉會讓填過的人雜湊不同、能再填一次。
-  static const _salt = 'taroko-survey-v1';
+  static const _salt = 'taroko-survey-v2';
   static const _remoteConfigKey = 'survey_url';
   static const _timeout = Duration(seconds: 20);
 

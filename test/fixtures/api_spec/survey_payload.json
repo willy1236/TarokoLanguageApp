@@ -1,15 +1,14 @@
 {
-  "_source": "docs/tickets/2026-12-16_使用者回饋問卷_任務拆解.md T-01 payload（respondent_hash = SHA-256('taroko-survey-v1:firebase-uid-abc')）",
-  "respondent_hash": "3ce2091162bccf8420fab7bac9571377d45f06fa85de62211664ef100b1a7bde",
+  "_source": "docs/tickets/2026-12-16_使用者回饋問卷_任務拆解.md T-01 payload（respondent_hash = SHA-256('taroko-survey-v2:firebase-uid-abc')）",
+  "respondent_hash": "074c2d9ff0a2530e6bb4b8f7a8d4b5b2741b27b1d84321a6f0f1b8c0e59a1a20",
   "submitted_at": "2026-12-16T08:30:00.000Z",
   "app_version": "1.1.3+26",
   "platform": "android",
   "answers": {
-    "sus_1": 1, "sus_2": 2, "sus_3": 3, "sus_4": 4, "sus_5": 5,
-    "sus_6": 1, "sus_7": 2, "sus_8": 3, "sus_9": 4, "sus_10": 5,
-    "pu_1": 4, "pu_2": 4, "pu_3": 5, "pu_4": 3,
-    "sat_1": 5,
-    "rec_1": 4
+    "tam_pu_1": 1, "tam_pu_2": 2, "tam_pu_3": 3, "tam_pu_4": 4, "tam_pu_5": 5, "tam_pu_6": 4,
+    "tam_peou_1": 1, "tam_peou_2": 2, "tam_peou_3": 3, "tam_peou_4": 4, "tam_peou_5": 5, "tam_peou_6": 3,
+    "tam_att_1": 4, "tam_att_2": 4, "tam_att_3": 5, "tam_att_4": 3,
+    "tam_bi_1": 5, "tam_bi_2": 4, "tam_bi_3": 2
   },
   "background": {
     "bg_age": "25_34",

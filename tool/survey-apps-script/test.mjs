@@ -198,7 +198,7 @@ test('given 同一雜湊已送過 when 再送 then 回 duplicate，不新增也�
   const before = script.table();
 
   assert.deepEqual(
-    script.post({ ...fixture, comment: '改掉', answers: { sus_1: 5, new_1: 1 } }),
+    script.post({ ...fixture, comment: '改掉', answers: { tam_pu_1: 5, new_1: 1 } }),
     { ok: false, error: 'duplicate' },
   );
   assert.deepEqual(script.table(), before);
@@ -207,7 +207,7 @@ test('given 同一雜湊已送過 when 再送 then 回 duplicate，不新增也�
 test('given 研究者在最左邊插欄 when 同一雜湊再送 then 仍拒收', () => {
   const script = load();
   script.post(fixture);
-  script.sheet().prependColumn('sus_score');
+  script.sheet().prependColumn('tam_pu_mean');
 
   assert.deepEqual(script.post(fixture), { ok: false, error: 'duplicate' });
   assert.equal(script.table()[1].length, 1);
@@ -233,7 +233,7 @@ test('given 題目增刪 when 送出 then 新 id 加在右邊、缺的題目留�
   const script = load();
   script.post(fixture);
   const [oldHeader, [first]] = script.table();
-  const { sus_1: _removed, ...answers } = fixture.answers;
+  const { tam_pu_1: _removed, ...answers } = fixture.answers;
 
   assert.deepEqual(
     script.post({
@@ -247,9 +247,9 @@ test('given 題目增刪 when 送出 then 新 id 加在右邊、缺的題目留�
   const [header, rows] = script.table();
   assert.deepEqual(header, [...oldHeader, 'new_1']);
   assert.deepEqual(rows[0], { ...first, new_1: '' });
-  assert.equal(rows[1].sus_1, '');
+  assert.equal(rows[1].tam_pu_1, '');
   assert.equal(Number(rows[1].new_1), 2);
-  assert.equal(Number(rows[1].sus_2), fixture.answers.sus_2);
+  assert.equal(Number(rows[1].tam_pu_2), fixture.answers.tam_pu_2);
 });
 
 test('given 格線不夠 when 欄或列超出 then 先擴充再寫', () => {
@@ -309,9 +309,9 @@ test('given 格式錯誤 when 送出 then 回 invalid 且不寫入', () => {
     '非 JSON': 'not json',
     雜湊太短: { ...fixture, respondent_hash: 'abc' },
     雜湊非hex: { ...fixture, respondent_hash: hash('z') },
-    分數0: { ...fixture, ...answers({ sus_1: 0 }) },
-    分數6: { ...fixture, ...answers({ sus_1: 6 }) },
-    分數非整數: { ...fixture, ...answers({ sus_1: 2.5 }) },
+    分數0: { ...fixture, ...answers({ tam_pu_1: 0 }) },
+    分數6: { ...fixture, ...answers({ tam_pu_1: 6 }) },
+    分數非整數: { ...fixture, ...answers({ tam_pu_1: 2.5 }) },
     答案覆寫中繼欄: { ...fixture, ...answers({ respondent_hash: 3 }) },
     背景覆寫中繼欄: {
       ...fixture,
