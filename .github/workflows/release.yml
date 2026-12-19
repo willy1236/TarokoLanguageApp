@@ -156,7 +156,8 @@ jobs:
     runs-on: xcode-27
     # 需在 repo Settings → Environments 設定 required reviewers，才會停下來等核准
     environment: codemagic
-    timeout-minutes: 90
+    # 編譯上傳約 15 分鐘，加上 publish 最多等 30 分鐘找 build、60 分鐘等處理。
+    timeout-minutes: 120
     env:
       DRY_RUN: ${{ needs.diff.outputs.dry_run }}
     steps:
@@ -227,6 +228,8 @@ jobs:
       - name: 上傳 TestFlight 並送審
         # --whats-new 同時寫入 TestFlight 的測試內容與 App Store 的「此版本的新功能」。
         # --release-type AFTER_APPROVAL：審核通過後自動上架；不給時工具不設定，沿用 App Store Connect 的值。
+        # --max-find-build-wait：上傳後 Apple 要處理一段時間 API 才查得到 build，平常約 5 分鐘，
+        # 預設 10 分鐘上限曾逾時；逾時後不能重跑（同 build 號會被拒收），只能到 App Store Connect 手動送審。
         if: env.DRY_RUN != 'true'
         env:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -238,6 +241,7 @@ jobs:
             --testflight \
             --app-store --release-type AFTER_APPROVAL \
             --locale zh-Hant --whats-new @file:distribution/whatsnew/whatsnew-zh-TW \
+            --max-find-build-wait 30 \
             --max-build-processing-wait 60
 
       - name: 摘要
