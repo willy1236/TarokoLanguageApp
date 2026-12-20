@@ -108,6 +108,13 @@ class ChatSocketEvent {
 }
 
 class ChatController extends ChangeNotifier {
+  /// [openChannel] 只給測試換成假連線；HttpOverrides 攔不到 WebSocket。
+  ChatController({
+    @visibleForTesting this._openChannel = WebSocketChannel.connect,
+  });
+
+  final WebSocketChannel Function(Uri uri) _openChannel;
+
   WebSocketChannel? _channel;
   StreamSubscription? _sub;
   Timer? _reconnectTimer;
@@ -147,12 +154,23 @@ class ChatController extends ChangeNotifier {
     if (_channel != null) return;
     _reconnectTimer?.cancel();
     final generation = _generation;
-    final token = await AuthService.currentToken();
+    final String? token;
+    try {
+      token = await AuthService.currentToken();
+    } catch (e) {
+      // iOS 裝置鎖定時 Keychain 讀不到（-25308）：稍後再試，不能就此停止重連。
+      debugPrint('ChatController.connect 讀取 token 失敗：$e');
+      if (generation == _generation && _channel == null) _scheduleReconnect();
+      return;
+    }
     if (token == null || generation != _generation || _channel != null) return;
     final wsBase = ApiConfig.baseUrl.replaceFirst(RegExp(r'^https'), 'wss');
     final uri = Uri.parse('$wsBase/ws');
     try {
-      final channel = WebSocketChannel.connect(uri);
+      final channel = _openChannel(uri);
+      // 連線失敗會同時從 ready 與 stream 送出；重連由下面的 onError 處理，
+      // ready 沒人接會變成未處理的例外，離線時每次重連都被記成一次當機。
+      channel.ready.ignore();
       // 10 秒內沒送驗證會被後端以 4001 關閉；連上前 sink 會先暫存這則訊息。
       channel.sink.add(jsonEncode({'type': 'auth', 'token': token}));
       _channel = channel;

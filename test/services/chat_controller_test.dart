@@ -1,11 +1,17 @@
 // ChatController 的連線狀態機：登出時的重設、重連間隔，以及 4003 導去條款頁。
 //
-// 不真的連 WebSocket：用 debugSimulateClosed 模擬斷線，只驗狀態。
+// 不真的連 WebSocket：用 debugSimulateClosed 模擬斷線，或注入必定連不上的
+// 假連線，只驗狀態。
+
+import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:web_socket_channel/adapter_web_socket_channel.dart';
 
 import 'package:flutter_application_1/core/network/api_client.dart';
 import 'package:flutter_application_1/main.dart' show navigatorKey;
@@ -58,6 +64,65 @@ void main() {
       controller.debugSimulateClosed(4003, 'consent required');
       await tester.pumpAndSettle();
       expect(find.text('consent'), findsOneWidget);
+    });
+  });
+
+  group('連線失敗', () {
+    const storageChannel = MethodChannel(
+      'plugins.it_nomads.com/flutter_secure_storage',
+    );
+
+    void stubTokenRead(Future<Object?> Function() read) {
+      final messenger =
+          TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(storageChannel, (_) => read());
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(storageChannel, null),
+      );
+    }
+
+    test('WebSocket 連不上：排重連，且不漏出未處理的例外', () async {
+      stubTokenRead(() async => 'token');
+      final controller = ChatController(
+        openChannel: (_) => AdapterWebSocketChannel(
+          Future.error(const SocketException('Failed host lookup')),
+        ),
+      );
+      final uncaught = <Object>[];
+
+      await runZonedGuarded(() async {
+        await controller.connect();
+        await pumpEventQueue();
+      }, (error, _) => uncaught.add(error));
+
+      expect(controller.hasPendingReconnect, isTrue);
+      expect(controller.reconnectAttempts, 1);
+      expect(uncaught, isEmpty);
+      controller.dispose();
+    });
+
+    test('iOS 鎖定時 Keychain 讀不到 token：不丟例外，排重連', () async {
+      stubTokenRead(() async => throw PlatformException(code: '-25308'));
+      final controller = ChatController();
+
+      await controller.connect();
+
+      expect(controller.hasPendingReconnect, isTrue);
+      controller.dispose();
+    });
+
+    test('讀 token 途中已登出：讀取失敗也不重連', () async {
+      final read = Completer<Object?>();
+      stubTokenRead(() => read.future);
+      final controller = ChatController();
+
+      final connecting = controller.connect();
+      controller.disconnect();
+      read.completeError(PlatformException(code: '-25308'));
+      await connecting;
+
+      expect(controller.hasPendingReconnect, isFalse);
+      controller.dispose();
     });
   });
 
