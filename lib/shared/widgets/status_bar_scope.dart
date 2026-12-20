@@ -27,13 +27,37 @@ class StatusBarScope extends StatelessWidget {
   final SystemUiOverlayStyle style;
   final Widget child;
 
-  const StatusBarScope.onDark({super.key, required this.child})
+  /// 狀態列後方固定的底色，給深色區塊會跟著內容捲走的畫面：沒有它，捲動後淺色圖示
+  /// 會疊在淺色內容上看不見。傳頂端區塊的顏色；頂端區塊不會捲走時不用傳。
+  final Color? bandColor;
+
+  const StatusBarScope.onDark({super.key, this.bandColor, required this.child})
     : style = darkBackgroundStyle;
 
   const StatusBarScope.onLight({super.key, required this.child})
-    : style = lightBackgroundStyle;
+    : style = lightBackgroundStyle,
+      bandColor = null;
 
   @override
-  Widget build(BuildContext context) =>
-      AnnotatedRegion<SystemUiOverlayStyle>(value: style, child: child);
+  Widget build(BuildContext context) {
+    final color = bandColor;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: style,
+      child: color == null
+          ? child
+          : Stack(
+              children: [
+                child,
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: MediaQuery.paddingOf(context).top,
+                  // 不攔點擊：iOS 點狀態列捲回頂端由底下的 Scaffold 處理。
+                  child: IgnorePointer(child: ColoredBox(color: color)),
+                ),
+              ],
+            ),
+    );
+  }
 }

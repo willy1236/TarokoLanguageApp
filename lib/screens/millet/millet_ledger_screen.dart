@@ -102,6 +102,7 @@ class _MilletLedgerScreenState extends State<MilletLedgerScreen> {
       onRefresh: _pager.refresh,
       child: ListView.builder(
         controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         itemCount: transactions.length + 1,
         itemBuilder: (context, index) {

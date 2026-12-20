@@ -150,7 +150,7 @@ class _ListeningQuizScreenState extends State<ListeningQuizScreen> {
       builder: (context, _) => QuizFlowView(
         controller: _flow,
         audio: _audio,
-        unitCaption: 'LISTENING · ${_displayLevel.toUpperCase()}',
+        unitCaption: 'LISTENING',
         unitTitle: context.modeText(
           '聽力測驗 · $_displayLevel',
           kids: '聽力練習 · $_displayLevel',

@@ -118,6 +118,7 @@ class _BackpackScreenState extends State<BackpackScreen> {
     final frameList = ownedItems.where((i) => i.type == 'frame').toList();
 
     return StatusBarScope.onDark(
+      bandColor: AppColors.primary,
       child: Scaffold(
         backgroundColor: AppColors.creamLight,
         body: CustomScrollView(

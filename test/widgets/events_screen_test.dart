@@ -122,4 +122,48 @@ void main() {
 
     expect(find.text(readOnlyMessage), findsOneWidget);
   });
+
+  testWidgets('活動少到不滿一個螢幕時仍能下拉重新整理', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    installMockClient(_routes());
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    installMockClient(
+      _routes(
+        events: {
+          'events': [_event(id: 2, title: '新的聚會')],
+        },
+      ),
+    );
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 600),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('新的聚會'), findsOneWidget);
+  });
+
+  testWidgets('App 回到前景時重抓活動', (tester) async {
+    installMockClient(_routes());
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    installMockClient(
+      _routes(
+        events: {
+          'events': [_event(id: 2, title: '新的聚會')],
+        },
+      ),
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.text('新的聚會'), findsOneWidget);
+  });
 }

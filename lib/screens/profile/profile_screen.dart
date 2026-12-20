@@ -146,55 +146,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildScaffold(bool seniorMode) {
-    // 頂部是深色 hero，狀態列圖示改用淺色；往下捲時內容會跑到透明狀態列底下，
-    // 所以狀態列區域另外蓋一條 hero 同色的底，圖示才不會疊在內容上。
     return StatusBarScope.onDark(
+      bandColor: AppColors.midnight,
       child: Scaffold(
         backgroundColor: AppColors.creamLight,
-        body: Stack(
-          children: [
-            ListView(
-              padding: EdgeInsets.zero,
-              children: _isGuest
-                  ? _guestSections(seniorMode)
-                  : [
-                      ProfileHero(
-                        user: _user,
-                        itemCatalogById: _itemCatalogById,
-                        seniorMode: seniorMode,
-                        onAvatarTap: _openAvatarOptions,
-                        onTribalNameTap: () =>
-                            _openProfileInfo(editTribalName: true),
-                        topToggle: widget.topToggle,
-                      ),
-                      ProfileCoinBanner(
-                        user: _user,
-                        seniorMode: seniorMode,
-                        onTap: _openMilletLedger,
-                      ),
-                      ProfileStatsRow(user: _user, seniorMode: seniorMode),
-                      _buildQuickLinksGrid(seniorMode: seniorMode),
-                      _buildMoreSection(seniorMode: seniorMode),
-                      _buildAppSettingsSection(seniorMode: seniorMode),
-                      _buildOtherSection(seniorMode: seniorMode),
-                      const ProfileLogoutButton(),
-                      profileDangerRow(
-                        icon: Icons.delete_forever_outlined,
-                        label: '刪除帳號',
-                        seniorMode: seniorMode,
-                        onTap: _openDeleteAccount,
-                      ),
-                      const SizedBox(height: 40),
-                    ],
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: MediaQuery.paddingOf(context).top,
-              child: const ColoredBox(color: AppColors.midnight),
-            ),
-          ],
+        body: ListView(
+          padding: EdgeInsets.zero,
+          children: _isGuest
+              ? _guestSections(seniorMode)
+              : [
+                  ProfileHero(
+                    user: _user,
+                    itemCatalogById: _itemCatalogById,
+                    seniorMode: seniorMode,
+                    onAvatarTap: _openAvatarOptions,
+                    onTribalNameTap: () =>
+                        _openProfileInfo(editTribalName: true),
+                    topToggle: widget.topToggle,
+                  ),
+                  ProfileCoinBanner(
+                    user: _user,
+                    seniorMode: seniorMode,
+                    onTap: _openMilletLedger,
+                  ),
+                  ProfileStatsRow(user: _user, seniorMode: seniorMode),
+                  _buildQuickLinksGrid(seniorMode: seniorMode),
+                  _buildMoreSection(seniorMode: seniorMode),
+                  _buildAppSettingsSection(seniorMode: seniorMode),
+                  _buildOtherSection(seniorMode: seniorMode),
+                  const ProfileLogoutButton(),
+                  profileDangerRow(
+                    icon: Icons.delete_forever_outlined,
+                    label: '刪除帳號',
+                    seniorMode: seniorMode,
+                    onTap: _openDeleteAccount,
+                  ),
+                  const SizedBox(height: 40),
+                ],
         ),
       ),
     );

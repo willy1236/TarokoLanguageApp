@@ -19,11 +19,13 @@ class AppBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tapTarget = AppIconSize.tapTargetOf(context);
     return ListenableBuilder(
       listenable: displayModeController,
       builder: (context, _) => IconButton(
         onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
         tooltip: '返回',
+        constraints: BoxConstraints(minWidth: tapTarget, minHeight: tapTarget),
         iconSize: AppIconSize.action(displayModeController.isSenior),
         icon: Icon(
           Icons.arrow_back,

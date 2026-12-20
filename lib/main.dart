@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/constants/app_colors.dart';
+import 'core/constants/app_icon_size.dart';
 import 'core/constants/app_typography.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
@@ -212,7 +213,9 @@ class KariTrukuApp extends StatelessWidget {
             // Flutter 不會重設，上一個畫面的圖示顏色會一直殘留。
             child: StatusBarScope.onLight(
               child: AppUpdatePromptLayer(
-                child: _ReadOnlyBannerFrame(child: child!),
+                child: _ReadOnlyBannerFrame(
+                  child: _LargeScreenTheme(child: child!),
+                ),
               ),
             ),
           ),
@@ -232,6 +235,28 @@ class KariTrukuApp extends StatelessWidget {
         '/shop': (_) => const ShopScreen(),
         '/backpack': (_) => const BackpackScreen(),
       },
+    );
+  }
+}
+
+/// 大螢幕上加寬所有 AppBar 的返回鍵欄位，讓觸控範圍跟著變大；手機維持原樣。
+class _LargeScreenTheme extends StatelessWidget {
+  final Widget child;
+
+  const _LargeScreenTheme({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: AppIconSize.isLargeScreen(context)
+          ? theme.copyWith(
+              appBarTheme: theme.appBarTheme.copyWith(
+                leadingWidth: AppIconSize.largeScreenLeadingWidth,
+              ),
+            )
+          : theme,
+      child: child,
     );
   }
 }

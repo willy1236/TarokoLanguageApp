@@ -202,6 +202,7 @@ class _ShopScreenState extends State<ShopScreen> {
     }
 
     return StatusBarScope.onDark(
+      bandColor: AppColors.primary,
       child: Scaffold(
         backgroundColor: AppColors.creamLight,
         body: CustomScrollView(

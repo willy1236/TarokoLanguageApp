@@ -87,6 +87,7 @@ class _ArticleLikedBookmarkedListState
       color: AppColors.gold,
       child: ListView.separated(
         controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: articles.length + (_pager.hasMore ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 12),

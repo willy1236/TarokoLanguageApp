@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -75,86 +77,99 @@ class ShopItemCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           color: isGold ? const Color(0xFF2A1A15) : AppColors.cream,
+        ),
+        // 外框粗細依擁有狀態不同，畫在前景才不佔版面，同列內容不會差半個像素。
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: borderColor, width: owned ? 1.5 : 1),
         ),
         child: Stack(
           children: [
             // 圖片／名稱／價格內容排最前面，讓後面的 owned／locked 標籤畫在上層，不被蓋住。
+            // 按鈕貼齊卡片底部：已擁有的卡片少一行價格，同列按鈕仍要對齊。
             Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Center(
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isGold
-                          ? AppColors.gold.withValues(alpha: 0.1)
-                          : AppColors.creamDeep,
-                      border: owned
-                          ? Border.all(color: _ownedColor, width: 2)
-                          : null,
+                Column(
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isGold
+                              ? AppColors.gold.withValues(alpha: 0.1)
+                              : AppColors.creamDeep,
+                          border: owned
+                              ? Border.all(color: _ownedColor, width: 2)
+                              : null,
+                        ),
+                        child: ClipOval(child: _buildItemImage()),
+                      ),
                     ),
-                    child: ClipOval(child: _buildItemImage()),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  name,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.serif(
-                    fontSize: AppTypography.caption,
-                    fontWeight: FontWeight.w600,
-                    color: isGold ? AppColors.creamLight : AppColors.ink,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle!,
-                    style: TextStyle(
-                      fontSize: AppTypography.caption,
-                      color: isGold ? AppColors.gold : accentColor,
-                      letterSpacing: 1,
+                    const SizedBox(height: 6),
+                    Text(
+                      name,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.serif(
+                        fontSize: AppTypography.caption,
+                        fontWeight: FontWeight.w600,
+                        color: isGold ? AppColors.creamLight : AppColors.ink,
+                        letterSpacing: 0.5,
+                      ),
                     ),
-                  ),
-                ],
-                if (showPrice && !owned) ...[
-                  const SizedBox(height: 2),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const MilletCoinIcon(size: 13),
-                      const SizedBox(width: 2),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 1),
                       Text(
-                        '$price',
+                        subtitle!,
                         style: TextStyle(
                           fontSize: AppTypography.caption,
-                          fontWeight: FontWeight.w700,
-                          color: isGold ? AppColors.gold : AppColors.primary,
+                          color: isGold ? AppColors.gold : accentColor,
+                          letterSpacing: 1,
                         ),
                       ),
                     ],
+                    if (showPrice && !owned) ...[
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const MilletCoinIcon(size: 13),
+                          const SizedBox(width: 2),
+                          Text(
+                            '$price',
+                            style: TextStyle(
+                              fontSize: AppTypography.caption,
+                              fontWeight: FontWeight.w700,
+                              color: isGold
+                                  ? AppColors.gold
+                                  : AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (lockedText != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        lockedText!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: AppTypography.caption,
+                          // 金色卡是深底，淺底專用的 inkMuted 在這裡對比不夠。
+                          color: isGold ? AppColors.fog : AppColors.inkMuted,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (lockedText == null && actionLabel != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: _buildActionButton(),
                   ),
-                ],
-                if (lockedText != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    lockedText!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: AppTypography.caption,
-                      // 金色卡是深底，淺底專用的 inkMuted 在這裡對比不夠。
-                      color: isGold ? AppColors.fog : AppColors.inkMuted,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ],
-                if (lockedText == null && actionLabel != null) ...[
-                  const SizedBox(height: 4),
-                  _buildActionButton(),
-                ],
               ],
             ),
             if (owned)
@@ -211,22 +226,19 @@ class ShopItemCard extends StatelessWidget {
     final purchase = actionKind == ShopActionKind.purchase;
     final Color background;
     final Color foreground;
-    final Border? border;
+    final Color borderColor;
     if (!enabled) {
       background = AppColors.creamDeep;
       foreground = AppColors.inkMuted;
-      border = null;
+      borderColor = background;
     } else if (purchase) {
       background = AppColors.primary;
       foreground = AppColors.creamLight;
-      border = null;
+      borderColor = background;
     } else {
       background = Colors.transparent;
       foreground = isGold ? AppColors.gold : AppColors.inkSoft;
-      border = Border.all(
-        color: isGold ? AppColors.gold : AppColors.inkSoft,
-        width: 1.2,
-      );
+      borderColor = foreground;
     }
     return Pressable(
       onTap: onAction,
@@ -236,7 +248,8 @@ class ShopItemCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
           color: background,
-          border: border,
+          // 外框會佔高度，每種按鈕都畫才會一樣高。
+          border: Border.all(color: borderColor, width: 1.2),
         ),
         child: Text(
           actionLabel!,
@@ -276,8 +289,8 @@ class ShopItemCard extends StatelessWidget {
 }
 
 /// 商店頁、背包頁共用的道具格線：依可用寬度決定欄數（最少 3 欄），
-/// 讓每格寬度維持在手機尺寸附近。固定 3 欄在 Web 寬螢幕上會把卡片等比拉高、
-/// 但卡片內容尺寸固定，導致下方大片留白。
+/// 讓每格寬度維持在手機尺寸附近。每列高度跟著該列最高的卡片走，
+/// 名稱換行、解鎖條件、系統字級放大都放得下，也不會在下方留白。
 class ShopItemGrid extends StatelessWidget {
   final List<Widget> children;
 
@@ -285,29 +298,35 @@ class ShopItemGrid extends StatelessWidget {
 
   static const int _minColumns = 3;
   static const double _targetCellWidth = 130;
-  static const double _minCellHeight = 210;
+  static const double _spacing = 8;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final fit = (constraints.maxWidth / _targetCellWidth).floor();
-        final columns = fit < _minColumns ? _minColumns : fit;
-        final cellWidth = (constraints.maxWidth - 8 * (columns - 1)) / columns;
-        // 窄螢幕時等比例高度塞不下圖示＋名稱＋價格＋按鈕，保底一個內容高度。
-        final minExtent = MediaQuery.textScalerOf(context)
-            .scale(_minCellHeight);
-        final ratioExtent = cellWidth / 0.66;
-        return GridView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            mainAxisExtent: ratioExtent > minExtent ? ratioExtent : minExtent,
-          ),
-          children: children,
+        final columns = max(
+          _minColumns,
+          constraints.maxWidth ~/ _targetCellWidth,
+        );
+        return Column(
+          spacing: _spacing,
+          children: [
+            for (var start = 0; start < children.length; start += columns)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: _spacing,
+                  children: [
+                    for (var i = start; i < start + columns; i++)
+                      Expanded(
+                        child: i < children.length
+                            ? children[i]
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
+                ),
+              ),
+          ],
         );
       },
     );

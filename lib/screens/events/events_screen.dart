@@ -26,7 +26,7 @@ import '../../shared/widgets/load_more_retry.dart';
 import '../../shared/widgets/filter_pill.dart';
 
 /// 活動列表 —— 真資料版（GET /api/events，往下捲帶游標翻頁）。
-/// 活動有異動（[EventService.eventsChanged]）或從詳情帶著變動返回時安靜重抓；
+/// 活動有異動（[EventService.eventsChanged]）、App 回到前景或從詳情帶著變動返回時安靜重抓；
 /// 下拉可重新整理。需登入（未登入 API 會 401 導回登入）。
 class EventsScreen extends StatefulWidget {
   /// 由外層（合併分頁的膠囊切換）注入，顯示在標題與篩選 chips 之間。
@@ -38,7 +38,8 @@ class EventsScreen extends StatefulWidget {
   State<EventsScreen> createState() => _EventsScreenState();
 }
 
-class _EventsScreenState extends State<EventsScreen> {
+class _EventsScreenState extends State<EventsScreen>
+    with WidgetsBindingObserver {
   // 後端列表只回尚未開始的活動、依開始時間升冪（Truku_backend 決策 A22），前端不重排。
   // 「全部」之外的篩選是後端分類表（GET /api/events/categories）裡目前有活動的分類，
   // 選了就帶 category 從第一頁重查，由後端篩選、可一路翻頁到底。
@@ -79,6 +80,7 @@ class _EventsScreenState extends State<EventsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     NotificationSummaryService.notifier.addListener(_rebuild);
     UserService.userNotifier.addListener(_rebuild);
     EventService.eventsChanged.addListener(_onEventsChanged);
@@ -93,6 +95,7 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     NotificationSummaryService.notifier.removeListener(_rebuild);
     UserService.userNotifier.removeListener(_rebuild);
     EventService.eventsChanged.removeListener(_onEventsChanged);
@@ -100,6 +103,12 @@ class _EventsScreenState extends State<EventsScreen> {
     _scrollController.dispose();
     _pager.dispose();
     super.dispose();
+  }
+
+  /// 本頁活在 IndexedStack 內不會自己重抓；回前景時更新，才看得到別人新增的活動。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _onEventsChanged();
   }
 
   void _rebuild() {
@@ -198,6 +207,7 @@ class _EventsScreenState extends State<EventsScreen> {
           color: AppColors.primary,
           child: CustomScrollView(
             controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(child: _buildHeader(seniorMode)),
               if (widget.topToggle != null)

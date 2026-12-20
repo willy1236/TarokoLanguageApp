@@ -30,6 +30,7 @@ class AboutAppScreen extends StatelessWidget {
 
   Widget _buildScaffold(BuildContext context, bool seniorMode) {
     return StatusBarScope.onDark(
+      bandColor: AppColors.midnight,
       child: Scaffold(
         backgroundColor: AppColors.creamLight,
         body: CustomScrollView(

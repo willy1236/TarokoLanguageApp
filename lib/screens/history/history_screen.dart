@@ -228,6 +228,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       onRefresh: _loadFirstPage,
       child: ListView.builder(
         controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         itemCount: _records.length + 1,
         itemBuilder: (context, index) {

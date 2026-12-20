@@ -82,6 +82,8 @@ class ForumImageGrid extends StatelessWidget {
     return GridView.count(
       crossAxisCount: urls.length == 2 ? 2 : 3,
       shrinkWrap: true,
+      // 不給 padding 時 GridView 會自動補上狀態列與手勢列的高度。
+      padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 4,
       crossAxisSpacing: 4,

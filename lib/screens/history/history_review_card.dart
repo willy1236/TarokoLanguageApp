@@ -3,6 +3,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_icon_size.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/audio_url.dart';
 import '../../models/history_models.dart';
@@ -411,36 +412,50 @@ class ScoreHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(24, leading == null ? 28 : 4, 24, 24),
       color: AppColors.primary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (leading != null)
-            // IconButton 的 48px 觸控區讓箭頭內縮 12px，往左抵銷讓箭頭與標題左緣對齊。
-            Transform.translate(offset: const Offset(-12, 0), child: leading!),
-          Text(
-            title,
-            style: AppTypography.latin(
-              fontSize: AppTypography.size(
-                AppTypography.caption,
-                seniorMode: seniorMode,
+            // 觸控區比箭頭大，左邊距扣掉內縮量，讓箭頭與標題左緣對齊。
+            // 不用 Transform 平移：移出父層範圍的部分會點不到。
+            Padding(
+              padding: EdgeInsets.only(
+                left: 36 - AppIconSize.tapTargetOf(context) / 2,
+                top: 4,
               ),
-              fontStyle: FontStyle.italic,
-              color: AppColors.gold,
-              letterSpacing: 2.0,
+              child: leading!,
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(24, leading == null ? 28 : 0, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.latin(
+                    fontSize: AppTypography.size(
+                      AppTypography.caption,
+                      seniorMode: seniorMode,
+                    ),
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.gold,
+                    letterSpacing: 2.0,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$score / $total',
+                  style: AppTypography.serif(
+                    fontSize: AppTypography.display36,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.creamLight,
+                  ),
+                ),
+                if (footer != null) ...[const SizedBox(height: 16), footer!],
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            '$score / $total',
-            style: AppTypography.serif(
-              fontSize: AppTypography.display36,
-              fontWeight: FontWeight.w700,
-              color: AppColors.creamLight,
-            ),
-          ),
-          if (footer != null) ...[const SizedBox(height: 16), footer!],
         ],
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_icon_size.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
 import '../../core/platform/platform_features.dart';
@@ -544,8 +545,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   letterSpacing: 1.5,
                 ),
               ),
-              GestureDetector(
-                onTap: () => Navigator.push(
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  padding: const EdgeInsets.only(left: 12),
+                  minimumSize: Size.square(AppIconSize.tapTargetOf(context)),
+                ),
+                onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const FriendsListScreen()),
                 ),
@@ -559,7 +565,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
           if (_friendsLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 20),

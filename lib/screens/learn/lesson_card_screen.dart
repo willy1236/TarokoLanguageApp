@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_icon_size.dart';
 import '../../models/history_models.dart';
 import '../../models/quiz_models.dart';
 import '../../models/quiz_scope.dart';
@@ -112,8 +113,11 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
       builder: (context, _) => QuizFlowView(
         controller: _flow,
         audio: _audio,
-        unitCaption: 'LEVEL · ${_displayLevel.toUpperCase()}',
-        unitTitle: _displayLevel,
+        unitCaption: 'VOCABULARY',
+        unitTitle: context.modeText(
+          '單字測驗 · $_displayLevel',
+          kids: '單字練習 · $_displayLevel',
+        ),
         cardCaption: (context, question) =>
             _directions[question.id] == 'zh_to_truku'
             ? context.modeText('看中文 · 選出族語', kids: '看一看，找出族語')
@@ -192,9 +196,14 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            GestureDetector(
-              onTap: () => Navigator.push(
+            const SizedBox(height: 8),
+            TextButton(
+              // 整列寬都可按，不只文字本身。
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                minimumSize: Size.fromHeight(AppIconSize.tapTargetOf(context)),
+              ),
+              onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (routeContext) => isGuest

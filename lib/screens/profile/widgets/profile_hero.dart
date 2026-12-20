@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_icon_size.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../models/shop_item.dart';
 import '../../../models/user_model.dart';
@@ -76,7 +77,11 @@ class ProfileHero extends StatelessWidget {
                   ),
                   child: topToggle,
                 ),
-              _buildProfileRow(seniorMode: seniorMode, tribeLine: tribeLine),
+              _buildProfileRow(
+                context,
+                seniorMode: seniorMode,
+                tribeLine: tribeLine,
+              ),
             ],
           ),
         ],
@@ -84,7 +89,8 @@ class ProfileHero extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileRow({
+  Widget _buildProfileRow(
+    BuildContext context, {
     required bool seniorMode,
     required String? tribeLine,
   }) {
@@ -116,9 +122,7 @@ class ProfileHero extends StatelessWidget {
                         ),
                       ),
                 ),
-                const SizedBox(height: 2),
-                _buildTribalName(seniorMode: seniorMode),
-                const SizedBox(height: 4),
+                _buildTribalName(context, seniorMode: seniorMode),
                 if (tribeLine != null)
                   Text(
                     tribeLine,
@@ -137,27 +141,35 @@ class ProfileHero extends StatelessWidget {
 
   /// 族語名只開放原住民（與完善資料頁一致）：有填顯示族語斜體，
   /// 未填顯示淡色引導字，點了開編輯；非原住民整行不顯示。
-  Widget _buildTribalName({required bool seniorMode}) {
-    if (user?.isIndigenous != true) return const SizedBox.shrink();
+  Widget _buildTribalName(BuildContext context, {required bool seniorMode}) {
+    if (user?.isIndigenous != true) return const SizedBox(height: 6);
     final name = user!.tribalName;
     final hasName = name != null && name.isNotEmpty;
     return GestureDetector(
       onTap: onTribalNameTap,
       behavior: HitTestBehavior.opaque,
-      child: Text(
-        hasName ? name : '+ 新增族語名',
-        style: hasName
-            ? AppTypography.latin(fontStyle: FontStyle.italic).copyWith(
-                fontSize: AppTypography.size(
-                  AppTypography.subtitle,
+      child: Container(
+        width: double.infinity,
+        alignment: Alignment.centerLeft,
+        // 夾在暱稱與部落之間，用滿整個熱區高度版面會太鬆；左右已是整列寬。
+        constraints: BoxConstraints(
+          minHeight: AppIconSize.tapTargetOf(context) * 0.75,
+        ),
+        child: Text(
+          hasName ? name : '+ 新增族語名',
+          style: hasName
+              ? AppTypography.latin(fontStyle: FontStyle.italic).copyWith(
+                  fontSize: AppTypography.size(
+                    AppTypography.subtitle,
+                    seniorMode: seniorMode,
+                  ),
+                  color: AppColors.gold,
+                )
+              : AppTypography.bodyStyle(
                   seniorMode: seniorMode,
+                  color: AppColors.creamLight.withValues(alpha: 0.5),
                 ),
-                color: AppColors.gold,
-              )
-            : AppTypography.bodyStyle(
-                seniorMode: seniorMode,
-                color: AppColors.creamLight.withValues(alpha: 0.5),
-              ),
+        ),
       ),
     );
   }
