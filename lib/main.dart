@@ -74,7 +74,8 @@ Future<void> main() async {
     );
     FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
     PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      // 漏接的非同步例外不會讓 App 閃退，記成 non-fatal，免得拉低 crash-free。
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: false);
       return true;
     };
   }
