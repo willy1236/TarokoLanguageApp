@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_icon_size.dart';
 import '../../models/history_models.dart';
 import '../../models/quiz_models.dart';
 import '../../models/quiz_scope.dart';
@@ -192,9 +193,14 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            GestureDetector(
-              onTap: () => Navigator.push(
+            const SizedBox(height: 8),
+            TextButton(
+              // 整列寬都可按，不只文字本身。
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                minimumSize: Size.fromHeight(AppIconSize.tapTargetOf(context)),
+              ),
+              onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (routeContext) => isGuest

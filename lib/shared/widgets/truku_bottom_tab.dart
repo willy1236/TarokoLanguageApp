@@ -58,80 +58,97 @@ class TrukuBottomTab extends StatelessWidget {
               top: BorderSide(color: AppColors.creamDeep, width: 1),
             ),
           ),
-          padding: EdgeInsets.fromLTRB(8, 10, 8, 28 + bottomPad),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          // 剩餘寬度平均分進每一格、上下留白也算在格內，整條導航列都點得到。
+          // 不用 Expanded 等分：窄螢幕精簡模式的四字標籤會放不下。
+          child: Table(
+            defaultColumnWidth: const IntrinsicColumnWidth(flex: 1),
             children: [
-              for (final i in visibleIndices)
-                Builder(
-                  builder: (context) {
-                    final isActive = i == currentIndex;
-                    final color = isActive
-                        ? AppColors.primary
-                        : AppColors.inkMuted;
-                    final unread = badges[i] ?? 0;
-                    return Semantics(
-                      button: true,
-                      selected: isActive,
-                      label: unread > 0
-                          ? '${_labels[i]}，$unread 則未讀'
-                          : _labels[i],
-                      onTap: () => onTap(i),
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        onTap: () => onTap(i),
-                        behavior: HitTestBehavior.opaque,
-                        child: ConstrainedBox(
-                          // 觸控範圍：一般模式至少 48×48dp，精簡模式 56。
-                          constraints: BoxConstraints(
-                            minWidth: seniorMode ? 56 : 48,
-                            minHeight: seniorMode ? 56 : 48,
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: horizontalPadding,
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    CustomPaint(
-                                      size: Size(iconSize, iconSize),
-                                      painter: _TabIconPainter(_keys[i], color),
-                                    ),
-                                    if ((badges[i] ?? 0) > 0)
-                                      Positioned(
-                                        top: -4,
-                                        right: seniorMode ? -12 : -10,
-                                        child: _TabBadge(
-                                          count: badges[i]!,
-                                          seniorMode: seniorMode,
+              TableRow(
+                children: [
+                  for (final i in visibleIndices)
+                    Builder(
+                      builder: (context) {
+                        final isActive = i == currentIndex;
+                        final color = isActive
+                            ? AppColors.primary
+                            : AppColors.inkMuted;
+                        final unread = badges[i] ?? 0;
+                        return Semantics(
+                          button: true,
+                          selected: isActive,
+                          label: unread > 0
+                              ? '${_labels[i]}，$unread 則未讀'
+                              : _labels[i],
+                          onTap: () => onTap(i),
+                          excludeSemantics: true,
+                          child: GestureDetector(
+                            onTap: () => onTap(i),
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                top: 10,
+                                bottom: 28 + bottomPad,
+                              ),
+                              child: ConstrainedBox(
+                                // 觸控範圍：一般模式至少 48×48dp，精簡模式 56。
+                                constraints: BoxConstraints(
+                                  minWidth: seniorMode ? 56 : 48,
+                                  minHeight: seniorMode ? 56 : 48,
+                                ),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: horizontalPadding,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          CustomPaint(
+                                            size: Size(iconSize, iconSize),
+                                            painter: _TabIconPainter(
+                                              _keys[i],
+                                              color,
+                                            ),
+                                          ),
+                                          if ((badges[i] ?? 0) > 0)
+                                            Positioned(
+                                              top: -4,
+                                              right: seniorMode ? -12 : -10,
+                                              child: _TabBadge(
+                                                count: badges[i]!,
+                                                seniorMode: seniorMode,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        _labels[i],
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: labelStyle.copyWith(
+                                          letterSpacing: 1.0,
+                                          fontWeight: isActive
+                                              ? FontWeight.w600
+                                              : FontWeight.w400,
+                                          color: color,
                                         ),
                                       ),
-                                  ],
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  _labels[i],
-                                  style: labelStyle.copyWith(
-                                    letterSpacing: 1.0,
-                                    fontWeight: isActive
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: color,
+                                    ],
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                        );
+                      },
+                    ),
+                ],
+              ),
             ],
           ),
         ),
