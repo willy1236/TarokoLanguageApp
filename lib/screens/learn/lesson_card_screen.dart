@@ -113,8 +113,11 @@ class _LessonCardScreenState extends State<LessonCardScreen> {
       builder: (context, _) => QuizFlowView(
         controller: _flow,
         audio: _audio,
-        unitCaption: 'LEVEL · ${_displayLevel.toUpperCase()}',
-        unitTitle: _displayLevel,
+        unitCaption: 'VOCABULARY',
+        unitTitle: context.modeText(
+          '單字測驗 · $_displayLevel',
+          kids: '單字練習 · $_displayLevel',
+        ),
         cardCaption: (context, question) =>
             _directions[question.id] == 'zh_to_truku'
             ? context.modeText('看中文 · 選出族語', kids: '看一看，找出族語')
