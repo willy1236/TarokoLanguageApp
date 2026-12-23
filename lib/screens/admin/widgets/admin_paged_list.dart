@@ -188,7 +188,7 @@ class _AdminPagedListViewState<T> extends State<AdminPagedListView<T>> {
       );
     }
     final items = c.items;
-    return RefreshIndicator(
+    final list = RefreshIndicator(
       color: AppColors.primary,
       onRefresh: c.reload,
       child: items.isEmpty
@@ -221,6 +221,36 @@ class _AdminPagedListViewState<T> extends State<AdminPagedListView<T>> {
                 return widget.itemBuilder(context, items[i]);
               },
             ),
+    );
+    // 列表上方多半緊接篩選列：留間距，捲動時卡片在上緣淡出，不會貼著按鈕被硬切。
+    // 淡出高度等於列表的上內距，沒捲動時蓋不到第一張卡片。
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Stack(
+        children: [
+          Positioned.fill(child: list),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: AppSpacing.sm,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.creamLight,
+                      AppColors.creamLight.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

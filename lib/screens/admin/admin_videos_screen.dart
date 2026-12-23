@@ -459,7 +459,7 @@ class _AdminVideosScreenState extends State<AdminVideosScreen> {
       AppSpacing.md,
       AppSpacing.sm,
       AppSpacing.md,
-      0,
+      AppSpacing.sm,
     ),
     child: TextField(
       controller: _search,
