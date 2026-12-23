@@ -304,7 +304,7 @@ class CultureArticleSectionState extends State<CultureArticleSection> {
                 child: CultureArticleCard(
                   item: a,
                   seniorMode: seniorMode,
-                  onTap: () => _openArticle(a.id),
+                  onTap: () => _openArticle(a),
                 ),
               ),
             )
@@ -313,9 +313,14 @@ class CultureArticleSectionState extends State<CultureArticleSection> {
     );
   }
 
-  void _openArticle(int id) {
+  void _openArticle(ArticleSummary article) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ArticleDetailScreen(articleId: id)),
+      MaterialPageRoute(
+        builder: (_) => ArticleDetailScreen(
+          articleId: article.id,
+          coverUrl: article.coverImageUrl,
+        ),
+      ),
     );
   }
 }

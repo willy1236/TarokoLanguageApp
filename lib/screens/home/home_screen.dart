@@ -13,6 +13,8 @@ import '../../shared/widgets/mode_card.dart';
 import '../../shared/widgets/millet_coin_icon.dart';
 import '../../shared/widgets/display_mode_toggle_icon.dart';
 import '../profile/about_app_screen.dart';
+import '../../core/constants/app_motion.dart';
+import '../../shared/widgets/animated_count.dart';
 import '../shop/shop_screen.dart';
 
 // 五張模式卡資料（依設計稿）
@@ -563,8 +565,8 @@ class _TodayProgressCard extends StatelessWidget {
                           children: [
                             MilletCoinIcon(size: seniorMode ? 24 : 18),
                             const SizedBox(width: 4),
-                            Text(
-                              '${millet ?? 0}',
+                            AnimatedCount(
+                              value: millet,
                               style: AppTypography.serif(
                                 fontSize: AppTypography.size(
                                   AppTypography.body,
@@ -614,7 +616,9 @@ class _TodayProgressCard extends StatelessWidget {
                   children: List.generate(
                     7,
                     (i) => Expanded(
-                      child: Container(
+                      child: AnimatedContainer(
+                        duration: AppMotion.normal(context),
+                        curve: AppMotion.curve,
                         height: 6,
                         margin: EdgeInsets.only(right: i < 6 ? 4 : 0),
                         decoration: BoxDecoration(

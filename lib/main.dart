@@ -53,6 +53,7 @@ import 'shared/widgets/app_update_prompt.dart';
 import 'shared/widgets/guest_gate.dart';
 import 'shared/widgets/scroll_to_top_scope.dart';
 import 'shared/widgets/status_bar_scope.dart';
+import 'shared/widgets/cross_fade_indexed_stack.dart';
 import 'shared/widgets/truku_bottom_tab.dart';
 import 'shared/widgets/confirm_dialog.dart';
 
@@ -683,7 +684,7 @@ class _MainContainerState extends State<MainContainer>
           },
           child: Scaffold(
             extendBody: false,
-            body: IndexedStack(
+            body: CrossFadeIndexedStack(
               index: _currentIndex,
               children: [
                 for (final (i, tab) in _buildTabs().indexed)

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_typography.dart';
+import 'cover_page_transitions_builder.dart';
 
 /// App 全域主題。
 ///
@@ -43,6 +44,12 @@ abstract class AppTheme {
       primaryColor: AppColors.primary,
       hintColor: AppColors.inkMuted,
       dividerColor: AppColors.mist,
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...const PageTransitionsTheme().builders,
+          TargetPlatform.android: const CoverPageTransitionsBuilder(),
+        },
+      ),
       dialogTheme: const DialogThemeData(
         backgroundColor: AppColors.creamLight,
         surfaceTintColor: Colors.transparent,

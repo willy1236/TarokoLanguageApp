@@ -7,6 +7,7 @@ import '../../models/video_models.dart';
 import '../../services/search_assist_service.dart';
 import '../../services/video_service.dart';
 import 'culture_search_screen.dart';
+import '../../shared/widgets/fade_in.dart';
 import 'video_detail_screen.dart';
 
 class VideoSearchScreen extends StatelessWidget {
@@ -68,7 +69,11 @@ class _VideoResultTile extends StatelessWidget {
                 ),
               ),
               child: video.thumbnailUrl != null
-                  ? Image.network(video.thumbnailUrl!, fit: BoxFit.cover)
+                  ? Image.network(
+                      video.thumbnailUrl!,
+                      fit: BoxFit.cover,
+                      frameBuilder: fadeInImageFrame,
+                    )
                   : null,
             ),
             const SizedBox(width: 12),

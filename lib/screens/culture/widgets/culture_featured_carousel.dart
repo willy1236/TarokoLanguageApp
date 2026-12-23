@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
+import '../../../shared/widgets/fade_in.dart';
 import '../../../shared/widgets/truku_painters.dart';
 
 class CultureFeaturedItem {
@@ -183,6 +184,7 @@ class _CultureFeaturedCarouselState extends State<CultureFeaturedCarousel> {
             Image.network(
               item!.imageUrl!,
               fit: BoxFit.cover,
+              frameBuilder: fadeInImageFrame,
               errorBuilder: (_, _, _) => _fallbackDecoration(),
             )
           else

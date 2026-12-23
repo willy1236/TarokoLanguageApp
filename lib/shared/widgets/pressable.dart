@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_motion.dart';
+
 /// 可點擊的區塊：按下時淡出的回饋＋button 無障礙語意。
 ///
 /// 取代裸的 `GestureDetector(onTap:, child:)`。卡片、chip 的外框是有底色的
@@ -73,7 +75,8 @@ class _PressableState extends State<Pressable> {
         onTapCancel: enabled ? () => _setDown(false) : null,
         child: AnimatedOpacity(
           opacity: _down ? 0.6 : 1.0,
-          duration: const Duration(milliseconds: 80),
+          // 按下要立刻有反應，放開才慢慢回來。
+          duration: _down ? Duration.zero : AppMotion.quick(context),
           child: widget.child,
         ),
       ),

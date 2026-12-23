@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import 'millet_coin_icon.dart';
 import 'pressable.dart';
+import 'fade_in.dart';
 import '../../core/constants/app_typography.dart';
 
 /// 共用道具卡片：頭像與頭像框在商店頁、背包頁都用這個 widget 呈現
@@ -279,6 +280,7 @@ class ShopItemCard extends StatelessWidget {
       width: 64,
       height: 64,
       fit: BoxFit.cover,
+      frameBuilder: fadeInImageFrame,
       errorBuilder: (_, _, _) => Icon(
         icon,
         size: 44,

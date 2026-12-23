@@ -11,6 +11,7 @@ import '../../services/display_mode_controller.dart';
 import '../../services/guest_mode_controller.dart';
 import '../../services/history_service.dart';
 import '../../shared/widgets/report_sheet.dart';
+import '../../shared/widgets/animated_count.dart';
 import '../../core/constants/app_typography.dart';
 
 /// 閱讀與聽力詳解共用的 [ReviewCard] 詳解區文字，單字與句子兩種格式。
@@ -398,6 +399,9 @@ class ScoreHeader extends StatelessWidget {
   /// 標題上方的返回鍵，各詳解畫面都用 `AppBackButton(onDark: true)`。
   final Widget? leading;
 
+  /// 剛交卷的結算頁傳 true，分數從 0 累加；回看紀錄直接顯示。
+  final bool justFinished;
+
   const ScoreHeader({
     super.key,
     required this.title,
@@ -406,6 +410,7 @@ class ScoreHeader extends StatelessWidget {
     this.footer,
     this.seniorMode = false,
     this.leading,
+    this.justFinished = false,
   });
 
   @override
@@ -444,8 +449,10 @@ class ScoreHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '$score / $total',
+                AnimatedCount(
+                  value: score,
+                  from: justFinished ? 0 : null,
+                  suffix: ' / $total',
                   style: AppTypography.serif(
                     fontSize: AppTypography.display36,
                     fontWeight: FontWeight.w700,

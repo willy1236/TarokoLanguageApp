@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_typography.dart';
 import '../../services/notification_summary_service.dart' show badgeLabel;
 
@@ -70,9 +71,6 @@ class TrukuBottomTab extends StatelessWidget {
                     Builder(
                       builder: (context) {
                         final isActive = i == currentIndex;
-                        final color = isActive
-                            ? AppColors.primary
-                            : AppColors.inkMuted;
                         final unread = badges[i] ?? 0;
                         return Semantics(
                           button: true,
@@ -100,45 +98,54 @@ class TrukuBottomTab extends StatelessWidget {
                                   padding: EdgeInsets.symmetric(
                                     horizontal: horizontalPadding,
                                   ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Stack(
-                                        clipBehavior: Clip.none,
-                                        children: [
-                                          CustomPaint(
-                                            size: Size(iconSize, iconSize),
-                                            painter: _TabIconPainter(
-                                              _keys[i],
-                                              color,
-                                            ),
-                                          ),
-                                          if ((badges[i] ?? 0) > 0)
-                                            Positioned(
-                                              top: -4,
-                                              right: seniorMode ? -12 : -10,
-                                              child: _TabBadge(
-                                                count: badges[i]!,
-                                                seniorMode: seniorMode,
+                                  child: TweenAnimationBuilder<Color?>(
+                                    tween: ColorTween(
+                                      end: isActive
+                                          ? AppColors.primary
+                                          : AppColors.inkMuted,
+                                    ),
+                                    duration: AppMotion.quick(context),
+                                    builder: (context, color, _) => Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            CustomPaint(
+                                              size: Size(iconSize, iconSize),
+                                              painter: _TabIconPainter(
+                                                _keys[i],
+                                                color!,
                                               ),
                                             ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        _labels[i],
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        style: labelStyle.copyWith(
-                                          letterSpacing: 1.0,
-                                          fontWeight: isActive
-                                              ? FontWeight.w600
-                                              : FontWeight.w400,
-                                          color: color,
+                                            if ((badges[i] ?? 0) > 0)
+                                              Positioned(
+                                                top: -4,
+                                                right: seniorMode ? -12 : -10,
+                                                child: _TabBadge(
+                                                  count: badges[i]!,
+                                                  seniorMode: seniorMode,
+                                                ),
+                                              ),
+                                          ],
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          _labels[i],
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: labelStyle.copyWith(
+                                            letterSpacing: 1.0,
+                                            fontWeight: isActive
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
+                                            color: color,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
