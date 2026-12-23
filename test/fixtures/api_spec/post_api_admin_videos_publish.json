@@ -1,0 +1,4 @@
+{
+  "_source": "Truku_backend 說明文件/API/內部管理.md §6.2 POST /api/admin/videos/:id/publish 回 200 { video }；欄位取自 backend/routes/admin-videos.ts 的 VIDEO_COLUMNS。上架會寫正式資料，不錄製，照實作手寫。",
+  "video": { "id": 7, "title": "Alang 有話想說", "description": null, "category": "cultural", "source": "youtube", "status": "ready", "fail_reason": null, "duration_sec": null, "thumbnail_url": null, "youtube_video_id": "zyxwvutsrqp", "embeddable": true, "tribe_id": null, "view_count": 0, "like_count": 0, "original_size_mb": null, "uploaded_by": "youtube-import", "published_at": "2026-12-23T03:00:00.000Z", "created_at": "2026-12-22T03:00:00.000Z", "updated_at": "2026-12-23T03:00:00.000Z", "license_until": "2027-12-18" }
+}

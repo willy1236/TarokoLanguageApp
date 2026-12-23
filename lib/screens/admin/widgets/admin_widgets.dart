@@ -10,6 +10,7 @@ import '../../../services/admin_service.dart';
 import '../../../services/display_mode_controller.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/pick_field.dart';
 import '../admin_error.dart';
 import 'admin_paged_list.dart';
 import '../../../shared/widgets/filter_pill.dart';
@@ -42,6 +43,7 @@ class AdminScaffold extends StatelessWidget {
             leading: const AppBackButton(),
             backgroundColor: AppColors.creamLight,
             elevation: 0,
+            scrolledUnderElevation: 0,
             foregroundColor: AppColors.ink,
             title: Text(
               title,
@@ -74,9 +76,14 @@ ThemeData _lightTheme(ThemeData base) {
     surface: AppColors.creamLight,
     onSurface: AppColors.ink,
   );
-  final border = OutlineInputBorder(
-    borderSide: BorderSide(color: AppColors.ink.withValues(alpha: 0.35)),
-  );
+  // 外框與 PickField（相關部落、授權到期日）一致。各輸入框自己寫的 border 只給框型，
+  // 顏色與圓角由這裡的各狀態邊框決定，所以每個狀態都要列。
+  OutlineInputBorder outline(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(PickField.radius),
+        borderSide: BorderSide(color: color, width: width),
+      );
+  final border = outline(PickField.borderColor);
   return base.copyWith(
     colorScheme: scheme,
     // 下拉選單、彈出選單的底色取自 canvasColor／cardColor，copyWith 不會跟著 scheme 變。
@@ -89,9 +96,10 @@ ThemeData _lightTheme(ThemeData base) {
     inputDecorationTheme: InputDecorationTheme(
       border: border,
       enabledBorder: border,
-      focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
-      ),
+      disabledBorder: border,
+      errorBorder: outline(scheme.error),
+      focusedErrorBorder: outline(scheme.error, 1.5),
+      focusedBorder: outline(AppColors.primary, 1.5),
       labelStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.7)),
       hintStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.45)),
       helperStyle: TextStyle(color: AppColors.ink.withValues(alpha: 0.6)),

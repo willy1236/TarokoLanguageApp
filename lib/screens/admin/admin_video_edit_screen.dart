@@ -1,4 +1,4 @@
-// 編輯影片：改標題、說明、分類、部落（後台影片 T-07）。不能換影片檔。
+// 編輯影片：改標題、說明、分類、部落，YouTube 影片另有授權到期日。不能換影片檔。
 // 規格：Truku_backend 說明文件/API/內部管理.md §6.2 PATCH /api/admin/videos/:id。
 //
 // 只送有改動的欄位（AdminVideoMeta.patchFrom）；沒有改動不送出，因為後端會回 400。
@@ -14,7 +14,9 @@ import '../../models/admin_video_meta.dart';
 import '../../models/content_category.dart';
 import '../../services/admin_service.dart';
 import '../../services/category_service.dart';
+import '../../shared/utils/birth_date.dart';
 import 'admin_error.dart';
+import 'widgets/admin_license_until_field.dart';
 import 'widgets/admin_video_meta_fields.dart';
 import 'widgets/admin_widgets.dart';
 
@@ -51,6 +53,7 @@ class _AdminVideoEditScreenState extends State<AdminVideoEditScreen> {
     category: widget.video.category,
     tribeId: widget.video.tribeId,
   );
+  late DateTime? _licenseUntil = widget.video.licenseUntil;
   bool _busy = false;
 
   @override
@@ -61,7 +64,12 @@ class _AdminVideoEditScreenState extends State<AdminVideoEditScreen> {
 
   Future<void> _save() async {
     if (!_meta.validate()) return;
-    final fields = _meta.value.patchFrom(_original);
+    final license = _licenseUntil;
+    final fields = {
+      ..._meta.value.patchFrom(_original),
+      if (license != widget.video.licenseUntil)
+        'license_until': license == null ? null : formatApiDate(license),
+    };
     if (fields.isEmpty) {
       showAdminMessage('沒有變更');
       return;
@@ -101,10 +109,23 @@ class _AdminVideoEditScreenState extends State<AdminVideoEditScreen> {
       title: '編輯影片',
       body: (context, senior) => SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.md),
-        child: AdminVideoMetaFields(
-          initial: _original,
-          controller: _meta,
-          seniorMode: senior,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AdminVideoMetaFields(
+              initial: _original,
+              controller: _meta,
+              seniorMode: senior,
+            ),
+            if (widget.video.isYouTube) ...[
+              const SizedBox(height: AppSpacing.md),
+              AdminLicenseUntilField(
+                value: _licenseUntil,
+                onChanged: (date) => setState(() => _licenseUntil = date),
+                seniorMode: senior,
+              ),
+            ],
+          ],
         ),
       ),
       bottom: (context, senior) => AdminActionBar(
