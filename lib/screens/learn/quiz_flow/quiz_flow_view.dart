@@ -6,6 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_motion.dart';
 import '../../../core/utils/audio_url.dart';
 import '../../../services/display_mode_controller.dart';
 import '../../../services/playback_rate_controller.dart';
@@ -14,6 +15,7 @@ import '../../../shared/widgets/truku_painters.dart';
 import '../../../shared/widgets/truku_widgets.dart';
 import 'quiz_flow_controller.dart';
 import 'quiz_rate_dial.dart';
+import '../../../shared/widgets/fade_in.dart';
 import '../../../core/constants/app_typography.dart';
 
 /// 題目發音播放。失敗時呼叫 [onError]（畫面顯示 SnackBar）。
@@ -147,50 +149,57 @@ class QuizFlowView extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Column(
-              children: [
-                _QuestionCard(
-                  caption: cardCaption(context, question),
-                  question: question,
-                  onPlay: () => audio.play(
-                    question.audioUrl,
-                    rate: playbackRateController.rate,
-                    onError: () {
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            pickModeText('發音播放失敗，請稍後再試', kids: '聲音放不出來，等一下再試試'),
+            // 換題淡入；選項也跟著重建，上一題的選取顏色不會帶過來。
+            child: FadeIn(
+              key: ValueKey(controller.currentIndex),
+              child: Column(
+                children: [
+                  _QuestionCard(
+                    caption: cardCaption(context, question),
+                    question: question,
+                    onPlay: () => audio.play(
+                      question.audioUrl,
+                      rate: playbackRateController.rate,
+                      onError: () {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              pickModeText(
+                                '發音播放失敗，請稍後再試',
+                                kids: '聲音放不出來，等一下再試試',
+                              ),
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 14),
-                for (final option in question.options) ...[
-                  _OptionTile(
-                    label: option.text,
-                    selected: option.id == controller.selectedOptionId,
-                    onTap: () => controller.select(option.id),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    QuizBottomButton(
-                      label: controller.isLast
-                          ? context.modeText('完成測驗 →', kids: '做完了 →')
-                          : '下一題 →',
-                      primary: true,
-                      onTap: controller.selectedOptionId == null
-                          ? null
-                          : onConfirm,
+                        );
+                      },
                     ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final option in question.options) ...[
+                    _OptionTile(
+                      label: option.text,
+                      selected: option.id == controller.selectedOptionId,
+                      onTap: () => controller.select(option.id),
+                    ),
+                    const SizedBox(height: 10),
                   ],
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      QuizBottomButton(
+                        label: controller.isLast
+                            ? context.modeText('完成測驗 →', kids: '做完了 →')
+                            : '下一題 →',
+                        primary: true,
+                        onTap: controller.selectedOptionId == null
+                            ? null
+                            : onConfirm,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -232,7 +241,9 @@ class _ProgressBar extends StatelessWidget {
               child: Container(
                 height: 6,
                 color: AppColors.creamDeep,
-                child: FractionallySizedBox(
+                child: AnimatedFractionallySizedBox(
+                  duration: AppMotion.normal(context),
+                  curve: AppMotion.curve,
                   alignment: Alignment.centerLeft,
                   widthFactor: widthFactor,
                   child: Container(
@@ -381,6 +392,7 @@ class _QuestionCard extends StatelessWidget {
                       imageUrl,
                       width: double.infinity,
                       fit: BoxFit.contain,
+                      frameBuilder: fadeInImageFrame,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
@@ -492,7 +504,8 @@ class QuizBottomButton extends StatelessWidget {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: AppMotion.quick(context),
           height: 50,
           decoration: BoxDecoration(
             color: primary
@@ -537,7 +550,8 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppMotion.quick(context),
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(

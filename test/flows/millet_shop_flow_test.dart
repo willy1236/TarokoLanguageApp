@@ -64,7 +64,8 @@ void main() {
     await start(tester, backend);
 
     await tester.tap(find.text('立即簽到'));
-    await pumpFrames(tester);
+    // 餘額數字會累加，等它跑完。
+    await pumpFrames(tester, times: 10);
     expect(find.text('150'), findsOneWidget);
 
     await openShop(tester, backend);

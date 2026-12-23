@@ -119,6 +119,7 @@ class _PlacementResultScreenState extends State<PlacementResultScreen> {
       title: widget.title,
       score: widget.result.score,
       total: widget.result.total,
+      justFinished: true,
       seniorMode: seniorMode,
       footer: _buildSuggestedLevel(context, seniorMode),
     );

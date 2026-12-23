@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_typography.dart';
 import 'pressable.dart';
 
@@ -28,14 +29,18 @@ class FilterPill extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       selected: selected,
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppMotion.quick(context),
         // 觸控高度：一般模式 40、精簡模式 48。
         constraints: BoxConstraints(minHeight: seniorMode ? 48 : 40),
         padding: EdgeInsets.symmetric(horizontal: seniorMode ? 18 : 14),
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : Colors.transparent,
+          color: selected ? AppColors.ink : AppColors.ink.withValues(alpha: 0),
           borderRadius: BorderRadius.circular(24),
-          border: selected ? null : Border.all(color: AppColors.creamDeep),
+          // 選中也留框，切換時寬度才不會差 2dp 而推動旁邊的 pill。
+          border: Border.all(
+            color: selected ? AppColors.ink : AppColors.creamDeep,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_icon_size.dart';
+import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_typography.dart';
 
 class EngagementIconButton extends StatelessWidget {
@@ -39,7 +40,24 @@ class EngagementIconButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: AppIconSize.inline(seniorMode), color: color),
+          // 按讚／收藏換圖示時輕輕彈一下。
+          AnimatedSwitcher(
+            duration: AppMotion.normal(context),
+            switchInCurve: AppMotion.curve,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.7, end: 1).animate(animation),
+                child: child,
+              ),
+            ),
+            child: Icon(
+              icon,
+              key: ValueKey(icon),
+              size: AppIconSize.inline(seniorMode),
+              color: color,
+            ),
+          ),
           if (count != null) ...[
             const SizedBox(width: 5),
             Text(

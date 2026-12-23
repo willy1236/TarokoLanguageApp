@@ -56,6 +56,7 @@ class _ListeningCorrectionScreenState extends State<ListeningCorrectionScreen> {
                 ),
                 score: result.score,
                 total: result.total,
+                justFinished: true,
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
