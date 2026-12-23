@@ -14,6 +14,7 @@ import '../../shared/widgets/load_more_retry.dart';
 import '../../shared/widgets/article_cover_placeholder.dart';
 import '../../shared/widgets/async_state_view.dart';
 import '../../shared/widgets/truku_empty_state.dart';
+import '../../shared/widgets/fade_in.dart';
 import 'article_detail_screen.dart';
 
 enum ArticleListMode { liked, bookmarked }
@@ -189,6 +190,7 @@ class _ArticleListItem extends StatelessWidget {
                     ? Image.network(
                         article.coverImageUrl!,
                         fit: BoxFit.cover,
+                        frameBuilder: fadeInImageFrame,
                         errorBuilder: (_, _, _) =>
                             ArticleCoverPlaceholder(category: article.category),
                       )

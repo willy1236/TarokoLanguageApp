@@ -16,6 +16,7 @@ import '../../services/video_service.dart';
 import '../../shared/widgets/engagement_icon_button.dart';
 import '../../shared/widgets/guest_gate.dart';
 import '../../shared/widgets/hls_web_player/hls_web_player.dart';
+import '../../shared/widgets/async_state_view.dart';
 import '../../shared/widgets/app_back_button.dart';
 
 class VideoDetailScreen extends StatefulWidget {
@@ -254,9 +255,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.gold),
-            );
+            return const TrukuLoadingView(color: AppColors.gold);
           }
           if (_error != null) {
             return _buildError(_error, seniorMode);

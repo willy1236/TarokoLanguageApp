@@ -18,11 +18,25 @@ import '../../services/display_mode_controller.dart';
 import '../../shared/widgets/engagement_icon_button.dart';
 import '../../shared/widgets/guest_gate.dart';
 import '../../shared/widgets/app_back_button.dart';
+import '../../shared/widgets/fade_in.dart';
+import '../../shared/widgets/async_state_view.dart';
 import 'widgets/article_markdown.dart';
 
 class ArticleDetailScreen extends StatefulWidget {
   final int articleId;
-  const ArticleDetailScreen({super.key, required this.articleId});
+
+  /// 從列表卡片點進來時傳封面網址：載入期間先顯示，封面從卡片位置移過來。
+  final String? coverUrl;
+
+  const ArticleDetailScreen({
+    super.key,
+    required this.articleId,
+    this.coverUrl,
+  });
+
+  /// 列表封面與詳情封面共用的 Hero tag。同一個 route 內不能有兩個相同的 tag，
+  /// 所以只有文章總覽的卡片用，輪播等可能重複出現同一篇的地方不用。
+  static Object coverHeroTag(int articleId) => 'article-cover-$articleId';
 
   @override
   State<ArticleDetailScreen> createState() => _ArticleDetailScreenState();
@@ -196,8 +210,14 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.gold),
+            const loading = TrukuLoadingView(color: AppColors.gold);
+            final coverUrl = widget.coverUrl;
+            if (coverUrl == null) return loading;
+            return Column(
+              children: [
+                _buildCover(coverUrl),
+                const Expanded(child: loading),
+              ],
             );
           }
           if (_error != null) {
@@ -262,158 +282,169 @@ class _ArticleDetailScreenState extends State<ArticleDetailScreen> {
     );
   }
 
+  Widget _buildCover(String url) => AspectRatio(
+    aspectRatio: 16 / 9,
+    child: Hero(
+      tag: ArticleDetailScreen.coverHeroTag(widget.articleId),
+      child: Image.network(
+        url,
+        fit: BoxFit.cover,
+        frameBuilder: fadeInImageFrame,
+        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+      ),
+    ),
+  );
+
   Widget _buildContent(ArticleDetail article, bool seniorMode) {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (article.coverImageUrl != null)
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Image.network(
-                article.coverImageUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
-                    const SizedBox.shrink(),
-              ),
-            ),
-          Padding(
-            padding: EdgeInsets.all(seniorMode ? AppSpacing.lg : 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  article.title,
-                  style: AppTypography.serif(
-                    fontSize: AppTypography.size(
-                      AppTypography.title,
-                      seniorMode: seniorMode,
+            _buildCover(article.coverImageUrl!),
+          // 封面在載入時就看得到，只有內文淡入。
+          FadeIn(
+            child: Padding(
+              padding: EdgeInsets.all(seniorMode ? AppSpacing.lg : 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    article.title,
+                    style: AppTypography.serif(
+                      fontSize: AppTypography.size(
+                        AppTypography.title,
+                        seniorMode: seniorMode,
+                      ),
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.creamLight,
+                      height: 1.3,
                     ),
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.creamLight,
-                    height: 1.3,
                   ),
-                ),
-                const SizedBox(height: 8),
-                seniorMode
-                    ? Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          _tag(ArticleCategory.label(article.category), true),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.visibility,
-                                size: 22,
-                                color: AppColors.fog,
-                              ),
-                              const SizedBox(width: 4),
+                  const SizedBox(height: 8),
+                  seniorMode
+                      ? Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            _tag(ArticleCategory.label(article.category), true),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.visibility,
+                                  size: 22,
+                                  color: AppColors.fog,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${article.viewCount}',
+                                  style: TextStyle(
+                                    color: AppColors.fog,
+                                    fontSize: AppTypography.bodyLarge,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (article.publishedAt != null)
                               Text(
-                                '${article.viewCount}',
+                                formatDate(article.publishedAt!),
                                 style: TextStyle(
                                   color: AppColors.fog,
                                   fontSize: AppTypography.bodyLarge,
                                 ),
                               ),
-                            ],
-                          ),
-                          if (article.publishedAt != null)
-                            Text(
-                              formatDate(article.publishedAt!),
-                              style: TextStyle(
-                                color: AppColors.fog,
-                                fontSize: AppTypography.bodyLarge,
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                EngagementIconButton(
+                                  icon: article.isLiked
+                                      ? Icons.favorite
+                                      : Icons.favorite_border,
+                                  color: article.isLiked
+                                      ? AppColors.gold
+                                      : AppColors.fog,
+                                  count: article.likeCount,
+                                  onTap: _toggleLike,
+                                  seniorMode: true,
+                                ),
+                                EngagementIconButton(
+                                  icon: article.isBookmarked
+                                      ? Icons.bookmark
+                                      : Icons.bookmark_border,
+                                  color: article.isBookmarked
+                                      ? AppColors.gold
+                                      : AppColors.fog,
+                                  onTap: _toggleBookmark,
+                                  seniorMode: true,
+                                ),
+                              ],
                             ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              EngagementIconButton(
-                                icon: article.isLiked
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                color: article.isLiked
-                                    ? AppColors.gold
-                                    : AppColors.fog,
-                                count: article.likeCount,
-                                onTap: _toggleLike,
-                                seniorMode: true,
-                              ),
-                              EngagementIconButton(
-                                icon: article.isBookmarked
-                                    ? Icons.bookmark
-                                    : Icons.bookmark_border,
-                                color: article.isBookmarked
-                                    ? AppColors.gold
-                                    : AppColors.fog,
-                                onTap: _toggleBookmark,
-                                seniorMode: true,
-                              ),
-                            ],
-                          ),
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          _tag(ArticleCategory.label(article.category), false),
-                          const SizedBox(width: 8),
-                          Icon(
-                            Icons.visibility,
-                            size: 14,
-                            color: AppColors.fog,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${article.viewCount}',
-                            style: TextStyle(
-                              color: AppColors.fog,
-                              fontSize: AppTypography.caption,
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            _tag(
+                              ArticleCategory.label(article.category),
+                              false,
                             ),
-                          ),
-                          if (article.publishedAt != null) ...[
                             const SizedBox(width: 8),
+                            Icon(
+                              Icons.visibility,
+                              size: 14,
+                              color: AppColors.fog,
+                            ),
+                            const SizedBox(width: 4),
                             Text(
-                              formatDate(article.publishedAt!),
+                              '${article.viewCount}',
                               style: TextStyle(
                                 color: AppColors.fog,
                                 fontSize: AppTypography.caption,
                               ),
                             ),
+                            if (article.publishedAt != null) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                formatDate(article.publishedAt!),
+                                style: TextStyle(
+                                  color: AppColors.fog,
+                                  fontSize: AppTypography.caption,
+                                ),
+                              ),
+                            ],
+                            const Spacer(),
+                            EngagementIconButton(
+                              icon: article.isLiked
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: article.isLiked
+                                  ? AppColors.gold
+                                  : AppColors.fog,
+                              count: article.likeCount,
+                              onTap: _toggleLike,
+                              seniorMode: false,
+                            ),
+                            const SizedBox(width: 8),
+                            EngagementIconButton(
+                              icon: article.isBookmarked
+                                  ? Icons.bookmark
+                                  : Icons.bookmark_border,
+                              color: article.isBookmarked
+                                  ? AppColors.gold
+                                  : AppColors.fog,
+                              onTap: _toggleBookmark,
+                              seniorMode: false,
+                            ),
                           ],
-                          const Spacer(),
-                          EngagementIconButton(
-                            icon: article.isLiked
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: article.isLiked
-                                ? AppColors.gold
-                                : AppColors.fog,
-                            count: article.likeCount,
-                            onTap: _toggleLike,
-                            seniorMode: false,
-                          ),
-                          const SizedBox(width: 8),
-                          EngagementIconButton(
-                            icon: article.isBookmarked
-                                ? Icons.bookmark
-                                : Icons.bookmark_border,
-                            color: article.isBookmarked
-                                ? AppColors.gold
-                                : AppColors.fog,
-                            onTap: _toggleBookmark,
-                            seniorMode: false,
-                          ),
-                        ],
-                      ),
-                const SizedBox(height: 20),
-                ArticleMarkdown(
-                  data: article.contentMd,
-                  seniorMode: seniorMode,
-                ),
-              ],
+                        ),
+                  const SizedBox(height: 20),
+                  ArticleMarkdown(
+                    data: article.contentMd,
+                    seniorMode: seniorMode,
+                  ),
+                ],
+              ),
             ),
           ),
         ],

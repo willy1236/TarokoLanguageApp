@@ -8,6 +8,8 @@ import '../../../models/article_models.dart';
 import '../../../models/video_models.dart';
 import '../../../shared/widgets/truku_painters.dart';
 import '../video_detail_screen.dart';
+import '../../../shared/widgets/fade_in.dart';
+import '../article_detail_screen.dart';
 import 'culture_icons.dart';
 
 /// 分類 chip 列：影音與文章分頁共用的橫向捲動外框。
@@ -411,6 +413,7 @@ class CultureVideoCard extends StatelessWidget {
           Image.network(
             video.thumbnailUrl!,
             fit: BoxFit.cover,
+            frameBuilder: fadeInImageFrame,
             errorBuilder: (_, _, _) => _fallbackBackground(),
           )
         else
@@ -505,11 +508,15 @@ class CultureArticleCard extends StatelessWidget {
     final coverUrl = item.coverImageUrl;
     return CultureCoverCard(
       cover: coverUrl != null
-          ? Image.network(
-              coverUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  const CultureWeaveCover(),
+          ? Hero(
+              tag: ArticleDetailScreen.coverHeroTag(item.id),
+              child: Image.network(
+                coverUrl,
+                fit: BoxFit.cover,
+                frameBuilder: fadeInImageFrame,
+                errorBuilder: (context, error, stackTrace) =>
+                    const CultureWeaveCover(),
+              ),
             )
           : const CultureWeaveCover(),
       category: ArticleCategory.label(item.category),

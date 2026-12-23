@@ -7,22 +7,31 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
+import 'fade_in.dart';
+import 'weave_loader.dart';
 
-/// 置中的品牌色轉圈。[topPadding] 給放在捲動區頂端（例如 sliver 內）時使用，
+/// 置中的織紋載入動畫。[topPadding] 給放在捲動區頂端（例如 sliver 內）時使用，
 /// 不給則直接置中。
 class TrukuLoadingView extends StatelessWidget {
   final double? topPadding;
 
-  const TrukuLoadingView({super.key, this.topPadding});
+  /// 深色底的畫面傳金色。
+  final Color color;
+
+  const TrukuLoadingView({
+    super.key,
+    this.topPadding,
+    this.color = AppColors.primary,
+  });
 
   @override
   Widget build(BuildContext context) {
-    const spinner = CircularProgressIndicator(color: AppColors.primary);
+    final loader = FadeIn(delayed: true, child: WeaveLoader(color: color));
     final top = topPadding;
-    if (top == null) return const Center(child: spinner);
+    if (top == null) return Center(child: loader);
     return Padding(
       padding: EdgeInsets.only(top: top),
-      child: const Center(child: spinner),
+      child: Center(child: loader),
     );
   }
 }
@@ -164,7 +173,7 @@ class AsyncStateView<T> extends StatelessWidget {
         if (emptyView != null && (isEmpty?.call(data) ?? false)) {
           return emptyView;
         }
-        return builder(context, data);
+        return FadeIn(child: builder(context, data));
       },
     );
   }

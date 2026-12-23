@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/shop_item.dart';
 import '../../models/user_model.dart';
+import 'fade_in.dart';
 import '../../services/user_service.dart';
 
 // 使用者頭像渲染邏輯（與個人資料頁一致，見 頭像商店.md §5）：
@@ -39,6 +40,7 @@ class UserAvatar extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
+          frameBuilder: fadeInImageFrame,
           errorBuilder: (_, _, _) => fallbackIcon,
         );
       }
@@ -51,6 +53,7 @@ class UserAvatar extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
+        frameBuilder: fadeInImageFrame,
         errorBuilder: (_, _, _) => fallbackIcon,
       );
     }
@@ -143,6 +146,7 @@ class FramedUserAvatar extends StatelessWidget {
             width: frameSize,
             height: frameSize,
             fit: BoxFit.contain,
+            frameBuilder: fadeInImageFrame,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
           avatar,

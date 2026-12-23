@@ -13,6 +13,7 @@ import '../../shared/utils/pager_scroll_loader.dart';
 import '../../shared/widgets/load_more_retry.dart';
 import '../../shared/widgets/async_state_view.dart';
 import '../../shared/widgets/truku_empty_state.dart';
+import '../../shared/widgets/fade_in.dart';
 import 'video_detail_screen.dart';
 
 enum VideoListMode { liked, bookmarked }
@@ -187,6 +188,7 @@ class _VideoListItem extends StatelessWidget {
                     ? Image.network(
                         video.thumbnailUrl!,
                         fit: BoxFit.cover,
+                        frameBuilder: fadeInImageFrame,
                         errorBuilder: (_, _, _) => Container(
                           color: AppColors.midnight,
                           child: const Icon(

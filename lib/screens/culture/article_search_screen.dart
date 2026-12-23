@@ -8,6 +8,7 @@ import '../../services/article_service.dart';
 import '../../services/search_assist_service.dart';
 import '../../shared/widgets/article_cover_placeholder.dart';
 import 'article_detail_screen.dart';
+import '../../shared/widgets/fade_in.dart';
 import 'culture_search_screen.dart';
 
 class ArticleSearchScreen extends StatelessWidget {
@@ -65,7 +66,11 @@ class _ArticleResultTile extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
               child: article.coverImageUrl != null
-                  ? Image.network(article.coverImageUrl!, fit: BoxFit.cover)
+                  ? Image.network(
+                      article.coverImageUrl!,
+                      fit: BoxFit.cover,
+                      frameBuilder: fadeInImageFrame,
+                    )
                   : ArticleCoverPlaceholder(category: article.category),
             ),
             const SizedBox(width: 12),
