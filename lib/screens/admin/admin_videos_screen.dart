@@ -4,6 +4,7 @@
 // 處理中的影片靠下拉重新整理看狀態，不自動輪詢。
 // 右上角「上傳影片」開上傳頁，上架成功回來重抓第一頁。
 // 列尾選單由之後的功能加項目（編輯、下架、重新上傳），見 _rowActions。
+// 已下架的 YouTube 影片有「上架」；授權過期的後端會擋，要先在編輯頁改授權到期日。
 // 下架回 files_deleted: false 時，「再刪一次檔案」只記在本次畫面（後端沒有欄位記錄）。
 // 失敗的自家影片有「重新上傳」（後台影片 T-09）：送出後該列就地變處理中，狀態已改變就重抓。
 // 上方顯示 App 正在傳的影片檔（VideoUploadManager），點它回進度頁；看過完成畫面後就移除。
@@ -21,6 +22,7 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/network/api_client.dart';
 import '../../core/platform/platform_features.dart';
+import '../../core/utils/date_format.dart';
 import '../../models/admin_models.dart';
 import '../../models/content_category.dart';
 import '../../services/admin_service.dart';
@@ -86,6 +88,9 @@ class _AdminVideosScreenState extends State<AdminVideosScreen> {
 
   /// 下架請求送出中的影片 id：選單項目停用並顯示進行中，避免連點重送。
   final Set<int> _archiving = {};
+
+  /// 上架請求送出中的影片 id（後端可能要讀片長，最多約 6 秒）：該列選單換成讀取圈。
+  final Set<int> _publishing = {};
 
   /// 正在準備續傳的那支（檢查檔案、重選檔案）；期間所有「繼續上傳」停用，避免連點。
   int? _resumingId;
@@ -376,6 +381,28 @@ class _AdminVideosScreenState extends State<AdminVideosScreen> {
     }
   }
 
+  /// 重新上架，成功後就地換成後端回的資料（不再符合篩選也先留著，下拉重整後才消失）。
+  Future<void> _publish(AdminVideo video) async {
+    if (_publishing.contains(video.id)) return;
+    setState(() => _publishing.add(video.id));
+    try {
+      final updated = await AdminService.publishVideo(video.id);
+      if (!mounted) return;
+      _list.replace((v) => v.id == updated.id, updated);
+      showAdminMessage('已上架');
+    } catch (e) {
+      if (!mounted) return;
+      if (e is ApiException && e.code == 'VIDEO_NOT_FOUND') {
+        showAdminMessage('這支影片已不存在');
+        await _list.reload();
+        return;
+      }
+      handleAdminError(context, e);
+    } finally {
+      if (mounted) setState(() => _publishing.remove(video.id));
+    }
+  }
+
   /// 重新上傳回來：已開始上傳就地換成處理中的那一列；狀態已改變或影片不存在就重抓第一頁。
   Future<void> _reupload(AdminVideo video) async {
     final result = await pushAdmin<AdminVideoReuploadResult>(
@@ -402,6 +429,7 @@ class _AdminVideosScreenState extends State<AdminVideosScreen> {
       // 後端只讓失敗的自家影片重新上傳（其他回 409 VIDEO_NOT_FAILED）。
       if (video.isFailed && video.isHls)
         (label: '重新上傳', onSelected: () => _reupload(video)),
+      if (video.canPublish) (label: '上架', onSelected: () => _publish(video)),
       if (!video.isArchived)
         busy
             ? (label: '下架中…', onSelected: null)
@@ -447,6 +475,7 @@ class _AdminVideosScreenState extends State<AdminVideosScreen> {
               video: video,
               seniorMode: senior,
               actions: _rowActions(video),
+              busy: _publishing.contains(video.id),
             ),
           ),
         ),
@@ -769,16 +798,22 @@ class _AdminVideoTile extends StatelessWidget {
   final bool seniorMode;
   final List<_RowAction> actions;
 
+  /// 請求送出中：選單鈕換成讀取圈。
+  final bool busy;
+
   const _AdminVideoTile({
     super.key,
     required this.video,
     required this.seniorMode,
     required this.actions,
+    required this.busy,
   });
 
   @override
   Widget build(BuildContext context) {
     final failReason = video.failReason;
+    final licenseUntil = video.licenseUntil;
+    final licenseExpired = video.isLicenseExpired();
     return AdminCard(
       seniorMode: seniorMode,
       child: Row(
@@ -821,6 +856,16 @@ class _AdminVideoTile extends StatelessWidget {
                       ),
                       seniorMode: seniorMode,
                     ),
+                    if (licenseUntil != null)
+                      AdminBadge(
+                        licenseExpired
+                            ? '授權已到期'
+                            : '授權至 ${formatDate(licenseUntil)}',
+                        color: licenseExpired
+                            ? AppColors.dangerDark
+                            : AppColors.inkSoft,
+                        seniorMode: seniorMode,
+                      ),
                   ],
                 ),
                 if (video.isFailed && failReason != null && failReason != '')
@@ -837,7 +882,18 @@ class _AdminVideoTile extends StatelessWidget {
               ],
             ),
           ),
-          if (actions.isNotEmpty)
+          if (busy)
+            const SizedBox.square(
+              dimension: kMinInteractiveDimension,
+              child: Padding(
+                padding: EdgeInsets.all(14),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  semanticsLabel: '處理中',
+                ),
+              ),
+            )
+          else if (actions.isNotEmpty)
             PopupMenuButton<int>(
               tooltip: '更多操作',
               icon: const Icon(Icons.more_vert, color: AppColors.inkSoft),

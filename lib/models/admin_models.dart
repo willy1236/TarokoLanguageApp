@@ -729,6 +729,9 @@ class AdminVideo {
   /// 僅 YouTube：擁有者是否允許嵌入。
   final bool? embeddable;
   final int? tribeId;
+
+  /// 授權的最後一天（台灣時間，當天仍可播）；null＝沒有期限。僅 YouTube。
+  final DateTime? licenseUntil;
   final DateTime? createdAt;
 
   const AdminVideo({
@@ -744,6 +747,7 @@ class AdminVideo {
     this.youtubeVideoId,
     this.embeddable,
     this.tribeId,
+    this.licenseUntil,
     this.createdAt,
   });
 
@@ -753,6 +757,13 @@ class AdminVideo {
   bool get isHls => source == 'hls';
   bool get isFailed => status == 'failed';
   bool get isArchived => status == 'archived';
+
+  /// 能不能重新上架：自家影片下架時播放檔已刪，只有 YouTube 可以。
+  bool get canPublish => isArchived && isYouTube;
+
+  /// 授權是否已過期，以台灣時間的今天判斷。
+  bool isLicenseExpired({DateTime? now}) =>
+      licenseUntil?.isBefore(taiwanToday(now: now)) ?? false;
 
   /// 只換狀態的複本。下架 API 不回影片資料，列表用它就地改成已下架。
   AdminVideo withStatus(String status) => AdminVideo(
@@ -768,6 +779,7 @@ class AdminVideo {
     youtubeVideoId: youtubeVideoId,
     embeddable: embeddable,
     tribeId: tribeId,
+    licenseUntil: licenseUntil,
     createdAt: createdAt,
   );
 
@@ -784,6 +796,7 @@ class AdminVideo {
     youtubeVideoId: j['youtube_video_id'] as String?,
     embeddable: j['embeddable'] as bool?,
     tribeId: _int(j['tribe_id']),
+    licenseUntil: parseApiDate(j['license_until']),
     createdAt: _date(j['created_at']),
   );
 }

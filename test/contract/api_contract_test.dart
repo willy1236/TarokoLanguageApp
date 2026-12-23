@@ -568,5 +568,6 @@ void main() {
       isNull,
     );
     expect(videos.firstWhere((v) => v.isYouTube).embeddable, isNotNull);
+    expect(videos.last.licenseUntil, DateTime(2027, 12, 18));
   });
 }

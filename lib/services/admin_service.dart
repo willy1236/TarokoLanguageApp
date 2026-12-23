@@ -410,7 +410,8 @@ class AdminService {
   );
 
   /// 修改影片的標題、說明、分類、部落，回傳修改後的影片。[fields] 只放有改的欄位
-  /// （`title`／`description`／`category`／`tribe_id`），說明、部落清除傳 null 值；
+  /// （`title`／`description`／`category`／`tribe_id`／`license_until`），說明、部落、授權到期日清除傳
+  /// null 值；`license_until` 只限 YouTube 影片（自家影片 400）；
   /// 不能是空的（後端回 400）。不存在 404 VIDEO_NOT_FOUND；新分類後端會自動加進分類表。
   static Future<AdminVideo> updateVideo(
     int id,
@@ -426,6 +427,14 @@ class AdminService {
   static Future<bool> archiveVideo(int id) async {
     final json = await ApiClient.post(ApiConfig.adminVideoArchive(id));
     return json['files_deleted'] as bool? ?? false;
+  }
+
+  /// 把已下架的 YouTube 影片重新上架（沒有 body），回傳上架後的影片；已上架的再呼叫也成功。
+  /// 沒有片長時後端會順便讀 YouTube，最多約 6 秒。其他影片 409 VIDEO_NOT_PUBLISHABLE；
+  /// 授權已到期 409 VIDEO_LICENSE_EXPIRED（先用 [updateVideo] 改到期日）；不存在 404 VIDEO_NOT_FOUND。
+  static Future<AdminVideo> publishVideo(int id) async {
+    final json = await ApiClient.post(ApiConfig.adminVideoPublish(id));
+    return AdminVideo.fromJson(json['video'] as Map<String, dynamic>);
   }
 
   // ── 小米幣查帳（內部管理.md §4、§5）唯讀，不寫操作紀錄 ─────────────────

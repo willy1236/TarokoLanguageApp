@@ -1842,6 +1842,7 @@ Future<void> _inspectAdminVideos(String query, String? fixtureAs) => _inspect(
     'youtube_video_id': F.string,
     'embeddable': F.boolean,
     'tribe_id': F.number,
+    'license_until': F.string,
     'created_at': F.string,
   },
   itemNullable: const {
@@ -1852,6 +1853,7 @@ Future<void> _inspectAdminVideos(String query, String? fixtureAs) => _inspect(
     'youtube_video_id',
     'embeddable',
     'tribe_id',
+    'license_until',
   },
   fixtureAs: fixtureAs,
 );
